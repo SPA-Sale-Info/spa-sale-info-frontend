@@ -15,6 +15,7 @@ import type {
   WebImageSearchResult,
   NotificationItem,
   PagedResponse,
+  PriceForecast,
   PriceInsight,
   SimilarProducts,
   WatchlistItem,
@@ -111,6 +112,10 @@ export function markNotificationRead(notificationId: string): Promise<Notificati
 
 export function getPriceInsight(productId: string): Promise<PriceInsight> {
   return fetchAPI<PriceInsight>(`/api/v1/products/${productPath(productId)}/price-insight`);
+}
+
+export function getPriceForecast(productId: string): Promise<PriceForecast> {
+  return fetchAPI<PriceForecast>(`/api/v1/products/${productPath(productId)}/price-forecast`);
 }
 
 export function getSimilarProducts(

@@ -35,6 +35,7 @@ import { BRAND_METADATA } from '../../types'
 import type { Brand, Category, Gender, Product } from '../../types'
 import NotificationToast from '../../components/NotificationToast'
 import BuySignal from '../../components/BuySignal'
+import PriceForecastSignal from '../../components/PriceForecastSignal'
 import NotificationBell from '../../components/NotificationBell'
 import PriceAlertPanel from '../../components/PriceAlertPanel'
 import SimilarProducts from '../../components/SimilarProducts'
@@ -347,6 +348,8 @@ export default function ProductDetail() {
             {/* CTA 버튼 */}
             {/* 추적 기간 기준으로 현재 가격의 위치를 한 줄로 알려줍니다. */}
             <BuySignal productId={String(product.id)} />
+            {/* 같은 브랜드의 인하 간격으로 추정한 추가 인하 확률 (지원 브랜드만, 아니면 그리지 않음) */}
+            <PriceForecastSignal productId={String(product.id)} />
 
             <div className={styles.actions}>
               {/* 반전 pill 버튼 — 이모지 없이 텍스트만 (에디토리얼 톤) */}

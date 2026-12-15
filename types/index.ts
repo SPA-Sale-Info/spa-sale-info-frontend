@@ -618,6 +618,27 @@ export interface PriceInsight {
   verdict: PriceVerdict;
 }
 
+/** 추가 인하 확률 판정 (백엔드 PriceForecastResponse.Verdict) */
+export type ForecastVerdict =
+  | 'UNSUPPORTED_BRAND' // 아직 예측하지 않는 브랜드 (현재 UNIQLO만)
+  | 'NOT_ON_SALE'       // 세일이 끝난 상품
+  | 'NO_OPEN_MARKDOWN'  // 관측된 인하가 없거나 마지막 변화가 인상
+  | 'INSUFFICIENT_DATA' // 브랜드 표본 부족
+  | 'FORECAST';
+
+/** 추가 인하 확률 (GET /api/v1/products/{id}/price-forecast). 같은 브랜드의 인하 간격으로 추정한 값입니다. */
+export interface PriceForecast {
+  productId: string;
+  verdict: ForecastVerdict;
+  lastDropDate: string | null;      // YYYY-MM-DD
+  daysSinceLastDrop: number | null;
+  horizonDays: number;
+  dropProbability: number | null;   // 0~1
+  medianDaysToNextDrop: number | null;
+  typicalDropPercent: number | null;
+  sampleSize: number;
+}
+
 /** 비슷한 상품 (GET /api/v1/products/{id}/similar). strategy가 METADATA면 이미지 유사도가 아닙니다. */
 export interface SimilarProducts {
   productId: string;
