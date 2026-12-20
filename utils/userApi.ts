@@ -127,7 +127,7 @@ export async function garmentMask(image: Blob): Promise<Blob | null> {
   const form = new FormData();
   form.append('image', image, 'photo.jpg');
   form.append('region', 'MASK');
-  const encoded = await postForm<string | null>('/api/v1/products/search/by-image/garment', form);
+  const encoded = await inferForm<string | null>('/api/v1/products/search/by-image/garment', form);
   if (!encoded) return null;
   return new Blob([Uint8Array.from(atob(encoded), char => char.charCodeAt(0))], { type: 'image/png' });
 }
@@ -156,20 +156,23 @@ export async function searchByImage(image: Blob, filters: ImageSearchFilters = {
   if (filters.subCategory) form.append('subCategory', filters.subCategory);
   if (filters.gender) form.append('gender', filters.gender);
   if (filters.limit) form.append('limit', String(filters.limit));
-  const path = '/api/v1/products/search/by-image';
+  return inferForm<ImageSearchResult>('/api/v1/products/search/by-image', form);
+}
+
+/** 모델을 처음 불러올 때 프록시가 먼저 종료될 수 있어 내부 추론만 한 번 재시도합니다. */
+async function inferForm<T>(path: string, form: FormData): Promise<T> {
   try {
-    return await postForm<ImageSearchResult>(path, form);
+    return await postForm<T>(path, form);
   } catch (error) {
-    // 추론 서버가 처음 시작될 때 프록시가 먼저 연결을 끊으면 SPA 검색만 한 번 더 시도합니다.
     if (error instanceof ApiRequestError && [502, 503, 504].includes(error.status ?? 0)) {
-      return postForm<ImageSearchResult>(path, form);
+      return postForm<T>(path, form);
     }
     throw error;
   }
 }
 
 /**
- * 사진과 비슷한 이미지를 웹 전체에서 찾아, 공식몰 페이지와 Google 유사 이미지를 받습니다.
+ * 사진과 비슷한 이미지를 웹 전체에서 찾아, 구매 가능한 공식몰 의류를 받습니다.
  * 사진은 서버를 거쳐 외부 이미지 검색 서비스(Google)로 전송됩니다.
  */
 export async function searchWebByImage(image: Blob): Promise<WebImageSearchResult> {
