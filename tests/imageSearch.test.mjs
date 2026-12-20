@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validateImageFile, fitWithin, describeDetection, describeSearchOutcome, describeSearchFailure, CATEGORY_FILTERS, MAX_UPLOAD_BYTES,
+  catalogPhotoPath, validateImageFile, fitWithin, describeDetection, describeSearchOutcome, describeSearchFailure, CATEGORY_FILTERS, MAX_UPLOAD_BYTES,
 } from '../utils/imageSearch.ts';
 
 test('이미지 파일만, 15MB 이하만 받는다', () => {
@@ -135,4 +135,12 @@ test('레이어와 하의 선택은 같은 사진에서 서로 다른 검색 대
   assert.equal(match('상의'), parts[1]);
   assert.equal(match('하의'), parts[2]);
   assert.equal(match('가방'), undefined);
+});
+
+test('공식 사진 경로와 품번이 일치할 때만 외부 검색용으로 사용한다', () => {
+  const photo = 'https://image.uniqlo.com/UQ/ST3/kr/imagesgoods/487883/item/krgoods_08_487883_3x4.jpg';
+  assert.ok(catalogPhotoPath(photo).startsWith('/_next/image?'));
+  for (const invalid of [null, photo + '?private=1', photo.replace('487883', '111111'), photo.replace('.com', '.com.evil.org')]) {
+    assert.equal(catalogPhotoPath(invalid), undefined);
+  }
 });

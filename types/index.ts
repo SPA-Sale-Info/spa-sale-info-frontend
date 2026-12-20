@@ -655,7 +655,7 @@ export interface SimilarProducts {
 export interface ImageSearchResult {
   strategy: 'IMAGE';
   modelVersion: string | null;
-  items: { product: ApiProduct; score: number | null; matchedDetails?: string[] }[];
+  items: { product: ApiProduct; score: number | null; matchedDetails?: string[]; catalogImageUrl?: string | null }[];
   unavailableReason: 'DISABLED' | 'SEARCH_ERROR' | 'NO_MATCH' | null;
   /** 분류를 고르지 않았을 때 사진에서 인식해 적용한 종류(백엔드 ProductCategory 이름). 없으면 null */
   detectedCategory?: string | null;

@@ -27,7 +27,7 @@ import { ApiRequestError } from '../utils/api';
 import {
   CATEGORY_FILTERS, GENDER_FILTERS, MAX_IMAGE_EDGE,
   describeDetection, describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
-  matchingPart, purchasable, fitWithin, safeHttpUrl, validateImageFile,
+  catalogPhotoPath, matchingPart, purchasable, fitWithin, safeHttpUrl, validateImageFile,
 } from '../utils/imageSearch';
 import type { SearchView, WebView } from '../utils/imageSearch';
 import { normalizeProduct } from '../utils/productNormalization';
@@ -101,7 +101,7 @@ export default function SearchByImagePage() {
   // 원본은 이 탭에만 보관해 영역을 바꿔도 JPEG가 반복 압축되지 않게 합니다.
   const [parts, setParts] = useState<GarmentPart[]>([]);
   const [selected, setSelected] = useState<GarmentPart | null>(null);
-  const [products, setProducts] = useState<(NormalizedProduct & { details?: string[] })[]>([]);
+  const [products, setProducts] = useState<(NormalizedProduct & { details?: string[]; catalogImageUrl?: string | null })[]>([]);
   const [categoryIndex, setCategoryIndex] = useState(0);
   const [genderIndex, setGenderIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -116,17 +116,18 @@ export default function SearchByImagePage() {
   const webRequestIdRef = useRef(0);
 
   // 줄인 사진을 보관해, 필터를 바꿀 때 다시 줄이지 않고 그대로 보냅니다.
-  const preparedRef = useRef<Blob | null>(null);
+  const preparedRef = useRef<GarmentPart | null>(null);
   // 늦게 도착한 이전 요청의 응답이 최신 결과를 덮어쓰지 않도록 요청 번호를 셉니다.
   const requestIdRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const runSearch = useCallback(async (image: Blob, category: number, gender: number) => {
+  const runSearch = useCallback(async (part: GarmentPart, category: number, gender: number) => {
     const requestId = ++requestIdRef.current;
     setPhase('searching');
     setView(null);
     try {
-      const result = await searchByImage(image, {
+      const result = await searchByImage(part.image, {
+        catalogImage: category === 0 || part.id === 18 ? part.catalogImage : undefined,
         garment: CATEGORY_FILTERS[category].garment,
         mainCategory: CATEGORY_FILTERS[category].mainCategory,
         subCategory: CATEGORY_FILTERS[category].subCategory,
@@ -135,9 +136,10 @@ export default function SearchByImagePage() {
       if (requestId !== requestIdRef.current) {
         return;
       }
-      setProducts(result.items.map((item) => ({ ...normalizeProduct(item.product), details: item.matchedDetails })).filter((product) => product.id));
+      setProducts(result.items.map((item) => ({ ...normalizeProduct(item.product), details: item.matchedDetails, catalogImageUrl: item.catalogImageUrl })).filter((product) => product.id));
       setView(describeSearchOutcome(result));
       setDetection(describeDetection(result));
+      return result.items[0]?.catalogImageUrl;
     } catch (error) {
       if (requestId !== requestIdRef.current) {
         return;
@@ -146,6 +148,7 @@ export default function SearchByImagePage() {
       setView(error instanceof ApiRequestError
         ? describeSearchFailure(error.status, error.message)
         : describeSearchFailure(undefined));
+      return undefined;
     } finally {
       if (requestId === requestIdRef.current) {
         setPhase('done');
@@ -154,12 +157,25 @@ export default function SearchByImagePage() {
   }, []);
 
   /** 같은 영역을 유지하는 필터 변경에서는 Google을 다시 호출하지 않습니다. */
-  const runWebSearch = useCallback(async (image: Blob) => {
+  const runWebSearch = useCallback(async (image: Blob, lookup?: Promise<string | null | undefined>) => {
     const requestId = ++webRequestIdRef.current;
     setWebSearching(true);
     setWebView(null);
     setWebItems([]);
     try {
+      // 원본 업로드는 외부로 보내지 않고 공개 사진 조회가 실패하면 분리 사진을 유지합니다.
+      const path = catalogPhotoPath(await lookup);
+      if (requestId !== webRequestIdRef.current) return;
+      if (path) {
+        try {
+          const response = await fetch(path, { signal: AbortSignal.timeout(4000) });
+          if (response.ok && response.headers.get('content-type')?.startsWith('image/')) {
+            const photo = await response.blob();
+            if (photo.size && photo.size < MAX_SEND_BYTES) image = photo;
+          }
+        } catch { /* 공식 사진이 없어도 분리 사진으로 검색합니다. */ }
+      }
+      if (requestId !== webRequestIdRef.current) return;
       const result = await searchWebByImage(image);
       if (requestId !== webRequestIdRef.current) {
         return;
@@ -187,11 +203,11 @@ export default function SearchByImagePage() {
     setComparison('');
     setDetection(null);
     setProducts([]);
-    if (preparedRef.current !== part.image) {
-      preparedRef.current = part.image;
-      void runWebSearch(part.webImage);
+    const lookup = runSearch(part, category, genderIndex);
+    if (preparedRef.current !== part) {
+      preparedRef.current = part;
+      void runWebSearch(part.webImage, part.catalogImage ? lookup : undefined);
     }
-    void runSearch(part.image, category, genderIndex);
   }, [runSearch, runWebSearch, genderIndex]);
 
   const handleFile = useCallback(async (file: File | Blob | null | undefined) => {
@@ -391,7 +407,7 @@ export default function SearchByImagePage() {
                 </div>
               )}
               <p id="upload-help" className={styles.note}>
-                사진은 저장하지 않아요. 선택한 옷을 잘라낸 이미지만 Google Cloud Vision에 보내요.
+                사진은 저장하지 않아요. Google Cloud Vision에는 분리한 옷 사진이나 일치 후보의 공개 상품 사진을 보내요.
               </p>
               {previewUrl && (
                 <button type="button" className={styles.ghostButton} onClick={() => fileInputRef.current?.click()}>
@@ -466,24 +482,30 @@ export default function SearchByImagePage() {
                 </h2>
                 {detection && <p className={styles.webNote}>{detection}</p>}
                 <div className={styles.grid}>
-                  {products.map((product) => (
-                    <div key={product.id}>
-                    <ProductCard
-                      product={product}
-                      brand={product.brand}
-                      name={product.name}
-                      salePrice={product.salePrice}
-                      originalPrice={product.originalPrice}
-                      discountRate={product.discountRate}
-                      imageUrl={product.imageUrl}
-                      isFavorite={isFavorite(product.id)}
-                      onFavoriteToggle={toggleFavorite}
-                    />
-                    {!!product.details?.length && (
-                      <p className={styles.note}>사진과 상품명의 공통점 · {product.details.join(' · ')}</p>
-                    )}
-                    </div>
-                  ))}
+                  {products.map((product) => {
+                    // 같은 상품 사진으로 공식몰 판매가가 확인되면 수집 시점 가격보다 우선합니다.
+                    const price = product.catalogImageUrl
+                      ? webItems.find(item => item.imageUrl === product.catalogImageUrl)?.priceKrw : undefined;
+                    return (
+                      <div key={product.id}>
+                        <ProductCard
+                          product={product}
+                          brand={product.brand}
+                          name={product.name}
+                          salePrice={price ?? product.salePrice}
+                          originalPrice={price && price !== product.salePrice ? undefined : product.originalPrice}
+                          discountRate={price && price !== product.salePrice ? undefined : product.discountRate}
+                          imageUrl={product.imageUrl}
+                          isFavorite={isFavorite(product.id)}
+                          onFavoriteToggle={toggleFavorite}
+                        />
+                        {product.catalogImageUrl && <p className={styles.note}>원본 사진 일치 후보{price ? ' · 공식몰 가격 확인' : ''}</p>}
+                        {!!product.details?.length && (
+                          <p className={styles.note}>사진과 상품명의 공통점 · {product.details.join(' · ')}</p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </>
             )}

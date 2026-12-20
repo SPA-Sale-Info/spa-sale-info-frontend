@@ -238,3 +238,9 @@ export function matchingPart<T extends { id: number }>(parts: T[], filter: Categ
   }
   return undefined;
 }
+
+/** Next 이미지 프록시에는 공개 상품 CDN의 고정된 상품 사진 경로만 전달합니다. */
+export function catalogPhotoPath(url?: string | null): string | undefined {
+  if (!url || !/^https:\/\/image\.uniqlo\.com\/UQ\/ST3\/kr\/imagesgoods\/(\d{6})\/item\/krgoods_\d{2}_\1_3x4\.jpg$/.test(url)) return;
+  return `/_next/image?url=${encodeURIComponent(url)}&w=1080&q=75`;
+}
