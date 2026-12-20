@@ -69,17 +69,17 @@ test('분류 필터는 "전체"로 시작하고 가방·신발은 세부 분류�
 });
 
 // ── 웹에서 찾은 SPA 브랜드 상품 ───────────────────────────────────────────────
-import { describeWebOutcome, describeWebFailure, safeHttpUrl } from '../utils/imageSearch.ts';
+import { matchingPart, garmentRegion, purchasable, describeWebOutcome, describeWebFailure, safeHttpUrl } from '../utils/imageSearch.ts';
 
 test('웹 결과가 있으면 목록, 기능이 꺼져 있으면 영역을 숨긴다', () => {
   const item = { brandType: 'ZARA', brandName: 'ZARA', title: '백', pageUrl: 'https://www.zara.com/a', imageUrl: null };
-  assert.deepEqual(describeWebOutcome({ items: [item], unavailableReason: null }), { kind: 'results' });
+  assert.deepEqual(describeWebOutcome({ items: [{ ...item, priceKrw: 99000, imageUrl: 'https://static.zara.net/a.jpg', pageUrl: 'https://www.zara.com/kr/ko/coat-p123.html' }], unavailableReason: null }), { kind: 'results' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'DISABLED' }), { kind: 'hidden' });
 });
 
 test('웹 결과가 없을 때의 사유별 안내', () => {
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'NO_MATCH' }),
-    { kind: 'note', message: '웹에서는 비슷한 SPA 브랜드 상품을 찾지 못했습니다.' });
+    { kind: 'note', message: 'Google 검색 결과에서 판매가와 재고를 확인한 의류 상품이 없습니다.' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'QUOTA_EXCEEDED' }),
     { kind: 'note', message: '이번 달 웹 검색 한도를 모두 사용했습니다.' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'SEARCH_ERROR' }),
@@ -108,4 +108,31 @@ test('인식한 종류와 넓혀 찾은 범위를 안내한다', () => {
   assert.equal(describeDetection({ ...base, detectedCategory: 'SOMETHING_NEW' }), null);
   assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: null }), /셔츠만 찾았습니다/);
   assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: 'TOP' }), /상의 전체에서/);
+});
+
+test('구매 정보가 없는 구버전 이미지와 위험한 주소를 숨긴다', () => {
+  assert.equal(describeWebOutcome({ items: [], similarImages: ['https://img.example/a.jpg'] }).kind, 'note');
+  assert.equal(purchasable({ pageUrl: 'https://example.com', imageUrl: 'https://img.example/a.jpg' }), false);
+  assert.equal(purchasable({ priceKrw: 10000, pageUrl: 'javascript:alert(1)', imageUrl: 'https://img.example/a.jpg' }), false);
+  assert.equal(garmentRegion(CATEGORY_FILTERS[0]), 'AUTO');
+  assert.equal(garmentRegion(CATEGORY_FILTERS.find(f => f.label === '가디건')), 'UPPER');
+  assert.equal(garmentRegion(CATEGORY_FILTERS.find(f => f.label === '하의')), 'LOWER');
+});
+
+// 무늬가 다른 상품을 동일한 체크라고 안내하지 않습니다.
+test('체크 대안과 긴 트렌치의 검색 조건을 구분한다', () => {
+  const row = { detectedDetails: ['체크'], items: [{ matchedDetails: ['니트'] }] };
+  assert.match(describeDetection(row), /다른 무늬/);
+  row.items[0].matchedDetails.push('체크');
+  assert.match(describeDetection(row), /체크 무늬를 기준/);
+  assert.match(describeDetection({ detectedDetails: ['롱', '트렌치'], items: [{ matchedDetails: ['트렌치'] }] }), /숏·크롭/);
+});
+
+test('레이어와 하의 선택은 같은 사진에서 서로 다른 검색 대상을 사용한다', () => {
+  const parts = [{ id: 18 }, { id: 19 }, { id: 5 }];
+  const match = label => matchingPart(parts, CATEGORY_FILTERS.find(f => f.label === label));
+  assert.equal(match('아우터'), parts[0]);
+  assert.equal(match('상의'), parts[1]);
+  assert.equal(match('하의'), parts[2]);
+  assert.equal(match('가방'), undefined);
 });

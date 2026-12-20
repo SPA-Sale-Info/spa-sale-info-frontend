@@ -44,16 +44,16 @@ export const ACTIVE_BRAND_CODES = [
   'UNIQLO',
   'MUJI',
   'CHARLESKEITH',
+  'ARKET',
+  'MASSIMODUTTI',
+  'MANGO',
 ] as const;
 
 export const NO_SALE_BRAND_CODES = [
   'COS',
-  'ARKET',
-  'MASSIMODUTTI',
 ] as const;
 
 export const PLANNED_BRAND_CODES = [
-  'MANGO',
   'EIGHTSECONDS',
   'MIXXO',
   'MUSINSASTANDARD',
@@ -96,9 +96,9 @@ export const BRAND_METADATA: Record<Brand, BrandMetadata> = {
   MUJI: { code: 'MUJI', name: 'MUJI', logo: '/logos/muji.svg', status: 'active' },
   CHARLESKEITH: { code: 'CHARLESKEITH', name: '찰스앤키스', logo: '/logos/charleskeith.svg', status: 'active' },
   COS: { code: 'COS', name: 'COS', logo: '/logos/cos.svg', status: 'noSale' },
-  ARKET: { code: 'ARKET', name: 'ARKET', logo: '/logos/arket.svg', status: 'noSale' },
-  MASSIMODUTTI: { code: 'MASSIMODUTTI', name: 'Massimo Dutti', logo: '/logos/massimodutti.svg', status: 'noSale' },
-  MANGO: { code: 'MANGO', name: 'Mango', logo: '/logos/mango.svg', emoji: '🥭', status: 'planned' },
+  ARKET: { code: 'ARKET', name: 'ARKET', logo: '/logos/arket.svg', status: 'active' },
+  MASSIMODUTTI: { code: 'MASSIMODUTTI', name: 'Massimo Dutti', logo: '/logos/massimodutti.svg', status: 'active' },
+  MANGO: { code: 'MANGO', name: 'Mango', logo: '/logos/mango.svg', status: 'active' },
   EIGHTSECONDS: { code: 'EIGHTSECONDS', name: '에잇세컨즈', logo: '/logos/eightseconds.svg', status: 'planned' },
   MIXXO: { code: 'MIXXO', name: '미쏘', logo: '/logos/mixxo.svg', status: 'planned' },
   MUSINSASTANDARD: { code: 'MUSINSASTANDARD', name: '무신사 스탠다드', logo: '/logos/musinsastandard.svg', status: 'planned' },
@@ -655,19 +655,20 @@ export interface SimilarProducts {
 export interface ImageSearchResult {
   strategy: 'IMAGE';
   modelVersion: string | null;
-  items: { product: ApiProduct; score: number | null }[];
+  items: { product: ApiProduct; score: number | null; matchedDetails?: string[] }[];
   unavailableReason: 'DISABLED' | 'SEARCH_ERROR' | 'NO_MATCH' | null;
   /** 분류를 고르지 않았을 때 사진에서 인식해 적용한 종류(백엔드 ProductCategory 이름). 없으면 null */
   detectedCategory?: string | null;
-  /** 인식한 종류의 결과가 적어 넓혀 찾은 대분류(백엔드 MainCategory 이름). 넓히지 않았으면 null */
+  detectedDetails?: string[];
+  /** 검색 범위를 넓혀 찾은 대분류(백엔드 MainCategory 이름). 넓히지 않았으면 null */
   widenedTo?: string | null;
 }
 
 /**
  * 웹에서 찾은, 사진과 비슷한 이미지가 실린 SPA 브랜드 사이트의 페이지
- * (POST /api/v1/products/search/by-image/web). 우리 DB의 상품이 아니라 가격·재고는 알 수 없습니다.
+ * (POST /api/v1/products/search/by-image/web). 공식몰의 현재 재고와 원화 판매가를 확인합니다.
  */
 export interface WebImageSearchResult {
-  items: { brandType: string; brandName: string; title: string; pageUrl: string; imageUrl: string | null }[];
+  items: { brandType: string; brandName: string; title: string; pageUrl: string; imageUrl: string | null; priceKrw?: number }[];
   unavailableReason: 'DISABLED' | 'QUOTA_EXCEEDED' | 'SEARCH_ERROR' | 'NO_MATCH' | null;
 }

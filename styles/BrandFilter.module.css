@@ -252,3 +252,19 @@
     height: 17px;
   }
 }
+
+/* 할인 안내는 모바일에서 날짜와 공식몰 링크가 다음 줄로 흐르게 합니다. */
+.sales {
+  margin-top: var(--space-3);
+  font-size: 0.875rem;
+}
+.sales summary { cursor: pointer; }
+.sales > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+.sales button { margin-right: auto; }
