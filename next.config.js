@@ -93,19 +93,44 @@ const nextConfig = {
    * 도메인 추가 예시:
    * - H&M 이미지: https://image.hm.com/assets/hm/...
    * - ZARA 이미지: https://static.zara.net/photos/...
+   *
+   * ⚠️ Next.js 16부터 `images.domains`는 폐기(deprecated)되었습니다.
+   *
+   * 왜 바뀌었나요?
+   * 예전 `domains`는 **호스트 이름만** 검사하고 프로토콜(http/https)이나 경로는 보지 않았습니다.
+   * 그래서 허용한 도메인이 http로도 열려 있으면 중간자 공격에 노출될 수 있었고,
+   * 그 도메인에 사용자 업로드 경로가 있으면 공격자가 올린 이미지까지
+   * 우리 서비스의 이미지 최적화 서버를 거쳐 제공될 수 있었습니다.
+   *
+   * `remotePatterns`는 프로토콜·호스트·포트·경로를 각각 명시할 수 있어
+   * "https의, 이 호스트의, 이 경로 아래 이미지만" 처럼 좁게 잠글 수 있습니다.
+   * 여기서는 기존 동작을 유지하되 **https로만** 제한해 한 단계 더 안전하게 했습니다.
+   *
+   * Spring Security 비유:
+   * 예전 domains = 도메인 화이트리스트만 검사
+   * remotePatterns = requestMatchers(HttpMethod, 패턴)처럼 프로토콜·경로까지 함께 검사
    */
   images: {
-    domains: [
-      'via.placeholder.com',      // 목업/플레이스홀더 이미지 (개발/테스트용)
-      'image.hm.com',             // H&M 공식 이미지 서버
-      'static.zara.net',          // ZARA 공식 CDN
-      'www.uniqlo.com',           // Uniqlo 공식 웹사이트
-      'image.uniqlo.com',         // Uniqlo 전용 이미지 CDN
-      'img.muji.net',             // MUJI 글로벌 이미지 서버
-      'product.mujikorea.co.kr',  // MUJI Korea 상품 이미지
-      // 📝 새로운 브랜드 추가 시 여기에 도메인 추가
-      // 예: 'images.mango.com',
-      'static.massimodutti.net',  // Massimo Dutti 공식 CDN
+    /**
+     * remotePatterns 각 항목의 의미
+     * - protocol: 'https'  → http 요청은 거부합니다(중간자 공격 방지).
+     * - hostname: 정확한 호스트 이름. 와일드카드(**)도 쓸 수 있지만
+     *             넓게 열수록 위험해지므로 여기서는 호스트를 하나씩 명시합니다.
+     * (pathname을 생략하면 해당 호스트의 모든 경로를 허용합니다.)
+     */
+    remotePatterns: [
+      { protocol: 'https', hostname: 'via.placeholder.com' },      // 목업/플레이스홀더 이미지 (개발/테스트용)
+      { protocol: 'https', hostname: 'image.thehyundai.com' },    // ARKET 한국몰
+      { protocol: 'https', hostname: 'www.charleskeith.com', pathname: '/dw/image/**' }, // 상품 이미지
+      { protocol: 'https', hostname: 'image.hm.com' },             // H&M 공식 이미지 서버
+      { protocol: 'https', hostname: 'static.zara.net' },          // ZARA 공식 CDN
+      { protocol: 'https', hostname: 'www.uniqlo.com' },           // Uniqlo 공식 웹사이트
+      { protocol: 'https', hostname: 'image.uniqlo.com' },         // Uniqlo 전용 이미지 CDN
+      { protocol: 'https', hostname: 'img.muji.net' },             // MUJI 글로벌 이미지 서버
+      { protocol: 'https', hostname: 'product.mujikorea.co.kr' },  // MUJI Korea 상품 이미지
+      // 📝 새로운 브랜드 추가 시 여기에 같은 형식으로 추가하세요.
+      { protocol: 'https', hostname: 'media.mango.com', pathname: '/is/image/**' }, // Mango 한국몰
+      { protocol: 'https', hostname: 'static.massimodutti.net' },  // Massimo Dutti 공식 CDN
     ],
   },
 
