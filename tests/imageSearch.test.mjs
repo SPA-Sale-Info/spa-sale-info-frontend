@@ -144,3 +144,25 @@ test('공식 사진 경로와 품번이 일치할 때만 외부 검색용으로 
     assert.equal(catalogPhotoPath(invalid), undefined);
   }
 });
+
+import { catalogTarget, samePhoto } from '../utils/imageSearch.ts';
+
+test('하의가 더 넓어도 재킷은 상의로, 원피스 부위 누락 시 독립 결과로 보낸다', () => {
+  for (const parts of [[{ id: 5 }, { id: 4 }], [{ id: 4 }, { id: 5 }]]) {
+    assert.equal(catalogTarget(parts, { name: '데님 재킷', mainCategory: 'BOTTOM' }).id, 4);
+    assert.equal(catalogTarget(parts, { name: '슬림 팬츠' }).id, 5);
+    assert.equal(catalogTarget(parts, { name: '셔츠 원피스', mainCategory: 'TOP' }), undefined);
+  }
+  const layers = [{ id: 18 }, { id: 19 }];
+  assert.equal(catalogTarget(layers, { name: '블루종' }).id, 18);
+  assert.equal(catalogTarget(layers, { name: '니트 셔츠' }).id, 19);
+});
+
+test('재압축 오차는 허용하고 국소적인 색상 변화와 빈 입력은 거절한다', () => {
+  const photo = new Uint8ClampedArray(4096).fill(100);
+  const other = photo.map(x => x + 2);
+  assert.equal(samePhoto(photo, other), true);
+  other.fill(170, 0, 128);
+  assert.equal(samePhoto(photo, other), false);
+  assert.equal(samePhoto(photo, other.slice(0, 0)), false);
+});

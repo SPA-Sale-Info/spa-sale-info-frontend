@@ -653,7 +653,7 @@ export interface SimilarProducts {
  * 검색을 쓸 수 없거나 결과가 없으면 items가 비고 unavailableReason에 이유가 담깁니다.
  */
 export interface ImageSearchResult {
-  strategy: 'IMAGE';
+  strategy: 'IMAGE' | 'CATALOG_CANDIDATES';
   modelVersion: string | null;
   items: { product: ApiProduct; score: number | null; matchedDetails?: string[]; catalogImageUrl?: string | null }[];
   unavailableReason: 'DISABLED' | 'SEARCH_ERROR' | 'NO_MATCH' | null;
