@@ -368,6 +368,20 @@ export async function getProductById(productId: number): Promise<Product | null>
 }
 
 /**
+ * 등록 브랜드의 재고가 있는 할인 상품만 집계합니다. 기존 서버는 집계 필드가 없습니다.
+ */
+export interface BrandSale {
+  brandType: Brand;
+  saleCount?: number;
+  maxDiscount?: number | null;
+  latestProductUpdate?: string | null;
+}
+
+export function getBrandSales(): Promise<BrandSale[]> {
+  return fetchAPI<BrandSale[]>(`${API_BASE_URL}${API_ENDPOINTS.BRANDS}/active`);
+}
+
+/**
  * getBrands - 브랜드 목록을 조회하는 함수
  *
  * @returns Brand 타입의 배열 (실패 시 빈 배열)

@@ -63,27 +63,18 @@ interface ProductCardProps {
   cardIndex?: number;            // 진입 애니메이션 순서용 인덱스
   vibeTags?: string[];           // 이미지 위 오버레이 바이브 태그 (예: ['AURALEE 맛'])
 
-  /**
-   * indexNumber - 색인 번호 (Ledger 디자인 시스템 5번 규칙)
-   *
-   * 목록에서 이 항목이 몇 번째인지를 "01, 02, 03…" 형태로 보여줍니다.
-   * 3,700여 건짜리 아카이브에서 "지금 어디쯤 보고 있는지"를 알려주고,
-   * 상점이 아니라 색인이라는 화면의 성격을 드러내는 장치입니다.
-   * 값이 없으면(찜 목록 등 순위가 의미 없는 화면) 번호를 렌더하지 않습니다.
-   */
-  indexNumber?: number;
 }
 
 /**
- * formatPrice - 숫자를 원화 기호 형식("₩12,900")으로 포맷합니다.
- * Framer 시안의 가격 표기(₩19,900)와 통일했습니다.
+ * formatPrice - 숫자를 "12,900원" 형식으로 포맷합니다.
+ * 토스식 표기: 기호(₩)보다 "원"을 뒤에 붙이는 편이 한국어로 읽기 자연스럽습니다.
  * 숫자가 아니면 "가격 정보 없음"을 반환합니다.
  */
 function formatPrice(price: number | null | undefined): string {
   if (typeof price !== 'number' || Number.isNaN(price)) {
     return '가격 정보 없음';
   }
-  return `₩${price.toLocaleString('ko-KR')}`;
+  return `${price.toLocaleString('ko-KR')}원`;
 }
 
 /**
@@ -166,7 +157,6 @@ function ProductCard({
   compareDisabled = false,
   cardIndex,
   vibeTags,
-  indexNumber,
 }: ProductCardProps) {
   /**
    * 원가 표시 여부 결정
@@ -294,19 +284,10 @@ function ProductCard({
 
       {/* 상품 정보 영역 */}
       <div className={styles.info}>
-        {/* ── 색인 행 ──
-            [Ledger 재설계] 이전에는 브랜드명 옆에 알약 모양 성별 "배지"가 있었습니다.
-            배지는 배경 도형을 하나 더 얹는 방식이라 항목마다 작은 상자가 반복돼
-            목록 전체가 어수선해졌습니다.
-            이제 색인 번호 · 브랜드 · 성별을 하나의 얇은 메타 줄로 묶고,
-            도형 없이 글자 크기와 색만으로 위계를 만듭니다. */}
+        {/* ── 메타 줄: 브랜드 · 성별 ──
+            토스식 카드에서는 브랜드를 회색 작은 글씨로 상품명 위에 둡니다.
+            (예전 Ledger 디자인의 색인 번호 01, 02…는 상점 카드에 어울리지 않아 없앴습니다.) */}
         <div className={styles.meta}>
-          {indexNumber !== undefined && (
-            <span className={styles.indexNumber} aria-hidden="true">
-              {/* 두 자리로 0을 채워 세로로 자릿수가 맞습니다 (01, 02 … 12) */}
-              {String(indexNumber).padStart(2, '0')}
-            </span>
-          )}
           <span className={styles.brandName}>{displayBrand}</span>
           {gender && (
             <span className={styles.genderNote}>{GENDER_LABEL[gender]}</span>
@@ -330,25 +311,20 @@ function ProductCard({
           )}
         </h3>
 
-        {/* 가격 영역: 할인가(굵게) + 원가(취소선) + 할인율(레드 텍스트)
-            Framer 시안의 "₩19,900 ₩39,900 -50%" 한 줄 구성입니다. */}
-        {/* [순서 변경] 할인가 → 할인율 → 원가
-            이전 순서는 할인가 → 원가 → 할인율이었습니다.
-            모바일 2열(카드 폭 약 165px)에서 세 값이 한 줄에 안 들어가면
-            맨 뒤의 할인율만 다음 줄로 떨어져, 카드마다 높이가 들쭉날쭉했습니다.
-            구매 판단의 핵심인 "얼마 / 몇 % 깎였나"를 붙여두고,
-            상대적으로 덜 중요한 원가가 밀려나도록 순서를 바꿨습니다. */}
+        {/* 가격 영역 — 토스식 한 줄: "할인율(빨강 굵게) + 할인가(굵게)", 아래 줄에 원가(취소선).
+            할인율을 맨 앞에 두면 모바일 2열(카드 폭 약 165px)에서도
+            "몇 % 깎여서 얼마"가 한눈에 읽히고, 원가가 길어도 첫 줄이 깨지지 않습니다. */}
         <div className={styles.priceContainer}>
-          <span className={styles.salePrice}>{formatPrice(effectiveSalePrice)}</span>
           {calculatedDiscountRate > 0 && (
             <span className={styles.discountRate} aria-label={`${calculatedDiscountRate}퍼센트 할인`}>
-              -{calculatedDiscountRate}%
+              {calculatedDiscountRate}%
             </span>
           )}
-          {showOriginalPrice && (
-            <span className={styles.originalPrice}>{formatPrice(originalPrice)}</span>
-          )}
+          <span className={styles.salePrice}>{formatPrice(effectiveSalePrice)}</span>
         </div>
+        {showOriginalPrice && (
+          <span className={styles.originalPrice}>{formatPrice(originalPrice)}</span>
+        )}
 
         {/* 무드 태그 — 시안: 가격 아래 보조 텍스트 (예: "미니멀 · 시티 레이어드") */}
         {vibeTags && vibeTags.length > 0 && (

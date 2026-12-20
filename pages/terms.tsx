@@ -4,8 +4,8 @@
  * 서비스 이용약관을 정적 문서 형태로 제공합니다.
  */
 
-import Link from 'next/link'
 import SEO from '../components/SEO'
+import TopBar from '../components/TopBar'
 import styles from '../styles/Legal.module.css'
 
 export default function Terms() {
@@ -14,16 +14,13 @@ export default function Terms() {
     <div className={styles.container}>
       <SEO
         title="이용약관 - DUPE"
-        description="DUPE의 이용약관입니다."
+        description="DUPE의 이용약관이에요."
         canonical="https://mion-spa-info.vercel.app/terms"
       />
 
       <div className={styles.content}>
+        <TopBar title="이용약관" />
         <header className={styles.header}>
-          <Link href="/" className={styles.backLink}>
-            ← 홈으로 돌아가기
-          </Link>
-          <h1 className={styles.title}>이용약관</h1>
           <p className={styles.subtitle}>최종 수정일: 2024년 12월 14일</p>
         </header>
 

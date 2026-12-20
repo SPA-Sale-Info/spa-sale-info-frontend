@@ -46,47 +46,24 @@ npm run dev
 
 Next.js는 `.ts`, `.tsx` 파일을 자동으로 인식하여 TypeScript를 지원합니다.
 
-## 📝 남은 마이그레이션 작업
+## 📝 마이그레이션 상태 (2026-11-15 기준)
 
-### 우선순위 1: 나머지 컴포넌트
-다음 컴포넌트들을 TypeScript로 변환해야 합니다:
+변환이 끝났습니다. 아래 `.js → .tsx` 목록은 당시 계획의 기록으로만 남깁니다.
+현재 `.js` 파일은 `next.config.js`(설정), `public/sw.js`(서비스 워커), `tests/*.test.mjs`(테스트)뿐입니다.
+
+<details>
+<summary>당시 계획 목록 (완료됨)</summary>
 
 ```bash
-components/
-├── BrandFilter.js → BrandFilter.tsx
-├── CategoryFilter.js → CategoryFilter.tsx
-├── DetailedFilters.js → DetailedFilters.tsx
-├── FavoriteButton.js → FavoriteButton.tsx
-├── Footer.js → Footer.tsx
-├── GenderFilter.js → GenderFilter.tsx
-├── NotificationToast.js → NotificationToast.tsx
-├── PriceHistoryChart.js → PriceHistoryChart.tsx
-├── RecentlyViewed.js → RecentlyViewed.tsx
-├── SEO.js → SEO.tsx
-├── ShareButton.js → ShareButton.tsx
-└── ThemeToggle.js → ThemeToggle.tsx
+components/  BrandFilter, CategoryFilter, DetailedFilters, FavoriteButton, Footer,
+             GenderFilter, NotificationToast, PriceHistoryChart, RecentlyViewed,
+             SEO, ShareButton, ThemeToggle  (.js → .tsx)
+pages/       _app, _document, index, about, contact, favorites, privacy,
+             style-guide, terms, product/[id]  (.js → .tsx)
+utils/       url.js → url.ts
 ```
 
-### 우선순위 2: 페이지
-```bash
-pages/
-├── _app.js → _app.tsx
-├── _document.js → _document.tsx
-├── index.js → index.tsx
-├── about.js → about.tsx
-├── contact.js → contact.tsx
-├── favorites.js → favorites.tsx
-├── privacy.js → privacy.tsx
-├── style-guide.js → style-guide.tsx
-├── terms.js → terms.tsx
-└── product/[id].js → product/[id].tsx
-```
-
-### 우선순위 3: 나머지 유틸리티
-```bash
-utils/
-└── url.js → url.ts
-```
+</details>
 
 ## 🔧 마이그레이션 단계별 가이드
 
@@ -256,8 +233,9 @@ useEffect(() => {
 ### 현재 사용 가능한 타입
 
 ```typescript
-// 브랜드
-type Brand = 'HM' | 'ZARA' | 'UNIQLO' | 'MUJI' | 'CHARLESKEITH'
+// 브랜드: BRAND_CODES에서 파생 (active / noSale / planned 상태 + 'UNKNOWN')
+// active: HM, ZARA, UNIQLO, MUJI, CHARLESKEITH
+type Brand = typeof BRAND_CODES[number]
 
 // 성별
 type Gender = 'MAN' | 'WOMAN' | 'UNISEX'
@@ -267,7 +245,7 @@ type Category = 'TOP' | 'BOTTOM' | 'OUTER' | 'SHOES' | 'ETC'
 
 // 상품
 interface Product {
-  id: number
+  id: string               // 문자열 ID
   name: string
   brand: Brand
   category: Category
@@ -328,11 +306,11 @@ product.unknownProp
 - [x] 유틸리티 파일 변환
 - [x] 커스텀 훅 변환
 - [x] 샘플 컴포넌트 변환
-- [ ] 모든 컴포넌트 변환
-- [ ] 모든 페이지 변환
-- [ ] 빌드 테스트
-- [ ] 타입 체크 통과
-- [ ] 기존 JavaScript 파일 제거
+- [x] 모든 컴포넌트 변환
+- [x] 모든 페이지 변환
+- [x] 빌드 테스트 (커밋 기준 Next 14 `next build` 통과)
+- [x] 타입 체크 통과 (`npx tsc --noEmit`)
+- [x] 기존 JavaScript 파일 제거 (남은 `.js`는 `next.config.js`와 `public/sw.js`뿐)
 
 ---
 

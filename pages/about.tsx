@@ -5,8 +5,8 @@
  * 공통 SEO 컴포넌트로 검색 엔진용 메타를 설정합니다.
  */
 
-import Link from 'next/link';
 import SEO from '../components/SEO';
+import TopBar from '../components/TopBar';
 import styles from '../styles/Legal.module.css';
 
 export default function About() {
@@ -20,11 +20,8 @@ export default function About() {
       />
 
       <div className={styles.content}>
+        <TopBar title="DUPE 소개" />
         <header className={styles.header}>
-          <Link href="/" className={styles.backLink}>
-            ← 홈으로 돌아가기
-          </Link>
-          <h1 className={styles.title}>DUPE 소개</h1>
           <p className={styles.subtitle}>최종 업데이트: 2024년 12월 16일</p>
         </header>
 
@@ -33,18 +30,18 @@ export default function About() {
             <h2 className={styles.sectionTitle}>서비스 미션</h2>
             <p className={styles.text}>
               DUPE는 H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 주요 SPA 브랜드의 할인 상품을 한곳에서
-              비교할 수 있게 설계된 큐레이션 서비스입니다. 단순 나열이 아닌, 시즌별 스타일링 팁과 소재·체형·예산을
-              고려한 추천을 제공해 사용자가 빠르게 &quot;지금 사도 되는 상품&quot;을 찾도록 돕습니다.
+              비교할 수 있게 만든 큐레이션 서비스예요. 단순 나열이 아닌, 시즌별 스타일링 팁과 소재·체형·예산을
+              고려한 추천을 제공해 사용자가 빠르게 &quot;지금 사도 되는 상품&quot;을 찾도록 도와요.
             </p>
             <p className={styles.text}>
               마음에 드는 옷이나 가방 사진을 올리면, 지금 세일 중인 SPA 상품 가운데 비슷하게 생긴 것을 찾아 주는
-              사진 검색도 제공합니다. 결과는 사진의 생김새가 비슷한 정도로 고른 것이며, 같은 제품이거나 품질이
-              같다는 뜻은 아닙니다.
+              사진 검색도 제공해요. 결과는 사진의 생김새가 비슷한 정도로 고른 것이며, 같은 제품이거나 품질이
+              같다는 뜻은 아니에요.
             </p>
             <p className={styles.text}>
               매일 2회 이상 데이터를 갱신하며, 가격·할인율·이미지 오류가 확인되면 비노출 처리 후 대체 상품을
-              제안합니다. 광고나 제휴 여부와 관계없이 동일한 노출 기준을 적용하고, 광고 위치는 라벨을 붙여 명확히
-              구분합니다.
+              제안해요. 광고나 제휴 여부와 관계없이 동일한 노출 기준을 적용하고, 광고 위치는 라벨을 붙여 명확히
+              구분해요.
             </p>
           </section>
 
@@ -67,8 +64,8 @@ export default function About() {
             </ol>
             <p className={styles.text}>
               수집된 데이터는 사용자 로컬 저장소(찜 기능)와 읽기 전용 DB에만 저장되며, 별도의 회원 정보를 요구하지
-              않습니다. 가격 변동과 품절이 감지되면 즉시 목록에서 제외하고, 대체 가능한 유사 아이템을 추천 리스트에
-              연결합니다.
+              않아요. 가격 변동과 품절이 감지되면 즉시 목록에서 제외하고, 대체 가능한 유사 아이템을 추천 리스트에
+              연결해요.
             </p>
           </section>
 
@@ -81,8 +78,8 @@ export default function About() {
               <li>모바일 사용성을 우선으로 한 카드 디자인과 접근성 기준 준수</li>
             </ul>
             <p className={styles.text}>
-              모든 코멘트는 내부 에디토리얼 체크리스트(출처 명시, 시즌성, 착용 맥락, 관리 팁) 기반으로 작성됩니다.
-              AI 자동 생성 문구는 사용하지 않으며, 검수된 문장만 게재합니다.
+              모든 코멘트는 내부 에디토리얼 체크리스트(출처 명시, 시즌성, 착용 맥락, 관리 팁) 기반으로 작성해요.
+              AI 자동 생성 문구는 사용하지 않으며, 검수된 문장만 게재해요.
             </p>
           </section>
         </main>

@@ -5,8 +5,8 @@
  * Head 태그로 검색 엔진용 메타를 설정합니다.
  */
 
-import Link from 'next/link'
 import SEO from '../components/SEO'
+import TopBar from '../components/TopBar'
 import styles from '../styles/Legal.module.css'
 
 export default function Privacy() {
@@ -15,16 +15,13 @@ export default function Privacy() {
     <div className={styles.container}>
       <SEO
         title="개인정보처리방침 - DUPE"
-        description="DUPE의 개인정보처리방침입니다."
+        description="DUPE의 개인정보처리방침이에요."
         canonical="https://mion-spa-info.vercel.app/privacy"
       />
 
       <div className={styles.content}>
+        <TopBar title="개인정보처리방침" />
         <header className={styles.header}>
-          <Link href="/" className={styles.backLink}>
-            ← 홈으로 돌아가기
-          </Link>
-          <h1 className={styles.title}>개인정보처리방침</h1>
           <p className={styles.subtitle}>최종 수정일: 2024년 12월 14일</p>
         </header>
 

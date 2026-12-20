@@ -1,21 +1,38 @@
-/* 종 아이콘 — 홈의 찜 링크(.iconLink)와 같은 문법: 아이콘 + 모노 숫자 */
+/*
+ * 알림 종 — 상단 바 아이콘 버튼 (토스식)
+ * 40×40 터치 영역 + 읽지 않은 개수는 아이콘 오른쪽 위의 작은 잉크 배지입니다.
+ * (빨강은 할인 전용이라 배지에 쓰지 않습니다.)
+ */
 .bell {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
   color: var(--color-text);
   text-decoration: none;
-  transition: opacity var(--transition-fast);
+  transition: background var(--transition-fast);
 }
 
 .bell:hover {
-  opacity: 0.6;
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
 }
 
 .count {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-full);
 }

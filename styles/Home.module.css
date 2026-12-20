@@ -1,29 +1,24 @@
 /*
- * Home.module.css — DUPE 메인 지면 "LEDGER"
+ * Home.module.css — DUPE 홈 화면 (토스식 카드 UI)
  *
  * ═══════════════════════════════════════════════════════════════════════
- * 지면 구조
+ * 화면 구조
  * ═══════════════════════════════════════════════════════════════════════
- *   ┌ masthead ─────────────────────────────────────┐
- *   │ DUPE / SPA Sale Archive   [검색]    ♥  ☾      │
- *   │ 발행 · 수록 · 브랜드 · 최대 인하  ← 날짜줄     │
- *   ╞═══════════════════════════════════════════════╡ ← 굵은 괘선
- *   │ lead : 활자 블록 7        │  1번 항목 5       │
- *   ├───────────────────────────────────────────────┤
- *   │ band : 낙폭 상위 02~10 가로 밴드              │
- *   ├───────────────────────────────────────────────┤
- *   │ index : 브랜드 탭 / 조건 줄 / 번호 붙은 색인   │
- *   └───────────────────────────────────────────────┘
+ *   ┌ masthead (56px, sticky, 반투명+흐림) ───────────┐
+ *   │ DUPE                       사진 검색 찜 🔔 ☾     │
+ *   ├ hero ───────────────────────────────────────────┤
+ *   │ 큰 인사말 / [ 🔍 회색 면 검색창 52px ]          │
+ *   │ [ 사진으로 비슷한 세일 상품 찾기          › ]   │
+ *   ├ insights : 큰 숫자 타일 (가로 스크롤) ──────────┤
+ *   ├ band     : 할인율 상위 상품 (가로 스크롤) ──────┤
+ *   ├ index    : 브랜드 칩 / 조건 줄(sticky) / 그리드 ┤
+ *   └─────────────────────────────────────────────────┘
  *
- * 섹션마다 리듬을 다르게 뒀습니다.
- *   - lead  : 비대칭 2단, 큰 활자
- *   - band  : 가로 스크롤, 낮은 높이
- *   - index : 조밀한 다열 그리드
- * 모든 섹션을 같은 max-width 박스에 같은 간격으로 반복하면 화면이
- * "위에서 아래로 흐르는 카드 더미"가 되어 버립니다.
- *
- * 색·간격·라운딩은 전부 globals.css의 토큰을 씁니다.
- * 하드코딩 색을 쓰면 다크 모드에서 그 부분만 굳어버립니다.
+ * 토스 패턴 요약
+ *   - 덩어리는 선(border)이 아니라 면 색(--color-bg-secondary)과 둥근 모서리로 구분합니다.
+ *   - 칩은 pill(9999px). 비활성 = 회색 면, 활성 = 검정 잉크 반전.
+ *   - 빨강(--color-discount)은 할인율에만 씁니다.
+ *   - 색·간격·라운딩은 전부 globals.css 토큰이라 다크 모드가 토큰만으로 맞춰집니다.
  */
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -44,58 +39,58 @@
 }
 
 /*
- * 지면 폭 1240px.
- * 좌우 패딩은 여기서 한 번만 주고 내부 섹션은 자기 패딩을 갖지 않습니다.
- * (섹션마다 패딩을 따로 주면 정렬선이 조금씩 어긋납니다)
+ * 화면 폭 1240px.
+ * 좌우 패딩은 여기서 한 번만 주고 내부 섹션은 자기 좌우 패딩을 갖지 않습니다.
+ * min-width: 0 — flex 자식이 가로 스크롤 띠 때문에 화면보다 넓어지는 것을 막습니다.
  */
 .mainContent {
   width: 100%;
+  min-width: 0;
   max-width: 1240px;
-  padding: 0 var(--space-8);
+  padding: 0 var(--space-6);
   display: flex;
   flex-direction: column;
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   마스트헤드
+   상단 바
    ══════════════════════════════════════════════════════════════════════ */
 
 /*
- * 불투명 지면 위의 제호입니다. blur·반투명을 쓰지 않습니다.
- * sticky를 유지하되 스크롤하면 날짜줄이 접히고 제호 줄만 남아 얇아집니다.
+ * 하위 화면 TopBar와 같은 높이(--topbar-height)·같은 배경입니다.
+ * color-mix로 배경색 88% + 투명 12%를 섞고 backdrop-filter로 뒤를 흐려
+ * "얇은 유리" 느낌을 냅니다. 다크 모드에서도 --color-bg만 바뀌므로 그대로 맞습니다.
  */
 .masthead {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--color-surface);
-  /* 지면 좌우 패딩을 상쇄해 괘선만 화면 끝까지 닿게 합니다. */
-  margin: 0 calc(var(--space-8) * -1);
-  padding: 0 var(--space-8);
-  border-bottom: 2px solid var(--color-rule-strong);
-}
-
-.mastheadInner {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-6);
-  padding: var(--space-4) 0 var(--space-3);
-}
-
-/* ── 제호 ── */
-.logo {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  text-decoration: none;
-  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--topbar-height);
+  /* 화면 좌우 패딩을 상쇄해 배경이 화면 끝까지 닿게 합니다. */
+  margin: 0 calc(var(--space-6) * -1);
+  padding: 0 var(--space-6);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  transition: box-shadow var(--duration-base) var(--ease-smooth);
 }
 
-.logoSegment {
+/* 스크롤하면 아주 옅은 경계선을 그림자로 깔아 본문과 분리합니다. */
+.mastheadScrolled {
+  box-shadow: 0 1px 0 var(--color-border);
+}
+
+/* ── 로고 ── */
+.logo {
   display: inline-flex;
   align-items: baseline;
   overflow: hidden;
+  text-decoration: none;
+  flex-shrink: 0;
 }
 
 .logoChar,
@@ -103,12 +98,12 @@
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 22px;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.01em;
   line-height: 1;
   color: var(--color-text);
 }
 
-/* max-width 0 → 5rem으로 늘리며 "RCA"가 펼쳐집니다. */
+/* max-width 0 → 5rem으로 늘리며 "UPE"가 펼쳐집니다. */
 .logoWord {
   max-width: 0;
   opacity: 0;
@@ -124,36 +119,84 @@
   opacity: 1;
 }
 
-/* 제호 부제 — 색인의 성격을 밝히는 한 줄 */
-.logoTagline {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-text-lighter);
-  white-space: nowrap;
+/* ── 오른쪽 동작 ── */
+.mastheadActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
 }
 
-/* ── 검색 ──
- * 알약(pill)이 아니라 아래 괘선만 있는 입력 줄입니다.
- * 장부의 기입란처럼 보이고, 상자를 하나 줄여 화면이 조용해집니다. */
+/* 데스크톱 텍스트 링크 — 회색 글자, 누르면 회색 면이 깔립니다. */
+.iconLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-light);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+
+.iconLink:hover {
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+}
+
+/* 찜 개수 — 굵은 숫자만. 빨강은 할인 전용이라 쓰지 않습니다. */
+.iconLinkCount {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   인사말 + 검색 + 사진 검색 배너
+   ══════════════════════════════════════════════════════════════════════ */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6) 0 var(--space-2);
+}
+
+.heroTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+}
+
+.heroSub {
+  margin: 0 0 var(--space-5);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-light);
+}
+
+/* 검색창 — 회색 면 위 큰 둥근 입력 */
 .searchForm {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--color-border);
-  padding: 0 2px 6px;
-  max-width: 440px;
-  width: 100%;
-  justify-self: center;
+  height: 52px;
+  max-width: 640px;
+  padding: 0 var(--space-4);
+  background: var(--color-bg-secondary);
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
   transition: border-color var(--duration-fast) var(--ease-smooth);
 }
 
-/* 포커스는 밑줄이 잉크색으로 진해지는 것으로 표현합니다(글로우 없음). */
+/* 포커스는 잉크색 테두리로 — 회색 면 위에서 "지금 입력 중"이 분명히 보입니다. */
 .searchForm:focus-within {
-  border-bottom-color: var(--color-rule-strong);
+  border-color: var(--color-primary);
 }
 
 .searchIcon {
@@ -163,12 +206,13 @@
 
 .searchInput {
   flex: 1;
+  min-width: 0;
+  height: 100%;
   border: none;
   background: transparent;
-  font-size: 13px;
+  font-size: 16px; /* 16px 미만이면 iOS Safari가 포커스 때 화면을 확대합니다. */
   color: var(--color-text);
   outline: none;
-  min-width: 0;
   font-family: var(--font-body);
 }
 
@@ -180,435 +224,290 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border: none;
-  background: none;
-  cursor: pointer;
-  font-size: 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-tertiary);
   color: var(--color-text-light);
+  font-size: 11px;
+  cursor: pointer;
   flex-shrink: 0;
-  transition: color var(--duration-fast);
 }
 
 .searchClear:hover {
   color: var(--color-text);
 }
 
-/* ── 우측 액션 ── */
-.mastheadActions {
+/* 사진 검색 진입 배너 — 회색 면 카드 + 큰 제목 + 한 줄 설명 + › */
+.photoBanner {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 0;
-}
-
-.iconLink {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 15px;
+  gap: var(--space-4);
+  max-width: 640px;
+  margin-top: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-card);
   color: var(--color-text);
   text-decoration: none;
-  padding: 4px;
-  transition: opacity var(--duration-fast);
+  transition: background var(--duration-fast) var(--ease-smooth);
 }
 
-.iconLink:hover {
-  opacity: 0.6;
+.photoBanner:hover {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text);
 }
 
-/*
- * 찜 개수 — 빨간 원형 배지가 아니라 모노 숫자입니다.
- * Ledger 4번 규칙상 빨강은 인하폭 전용이고, 배지 남발도 피합니다.
- */
-.iconLinkCount {
-  font-family: var(--font-mono);
-  font-size: 11px;
+.photoBannerText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.photoBannerTitle {
+  font-size: 17px;
   font-weight: 700;
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ── 날짜줄 ── */
-.dateline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
-  margin: 0;
-  padding: var(--space-2) 0 var(--space-3);
-  border-top: 1px solid var(--color-border);
-}
-
-.datelineItem {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-/* 라벨 — 장부 열 머리글 톤 */
-.datelineItem dt {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-text-lighter);
-}
-
-.datelineItem dd {
-  margin: 0;
-}
-
-/* 값 — 전부 모노 등폭 */
-.datelineFigure {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 
-/* 최대 인하만 Markdown Red */
-.datelineAccent {
-  color: var(--color-discount);
-  font-weight: 700;
+.photoBannerDesc {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text-light);
 }
 
-/*
- * 스크롤하면 날짜줄을 접어 제호만 남깁니다.
- * 목록을 훑는 동안 헤더가 화면을 덜 차지하도록 하되,
- * 맨 위로 돌아오면 발행 정보가 다시 펼쳐집니다.
- */
-.mastheadScrolled .dateline {
-  display: none;
-}
-
-.mastheadScrolled .mastheadInner {
-  padding: var(--space-2) 0;
-}
-
-.mastheadScrolled .logoTagline {
-  display: none;
+.chevron {
+  font-size: 24px;
+  line-height: 1;
+  color: var(--color-text-lighter);
+  flex-shrink: 0;
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   리드 — 1면
+   공통 섹션 머리
    ══════════════════════════════════════════════════════════════════════ */
 
-/*
- * 비대칭 2단(7:5). 대칭 2단은 어느 쪽이 주인공인지 알려주지 않습니다.
- * 좌측 활자 블록이 넓고 우측 실물 항목이 좁게 들어가, 시선이
- * 제목 → 항목 순으로 흐릅니다.
- */
-.lead {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--space-12);
-  align-items: start;
-  padding: var(--space-12) 0 var(--space-10);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.leadText {
+.sectionHeader {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+  margin-bottom: var(--space-4);
+  /* 맨 위로 버튼이 이 위치로 스크롤할 때 sticky 상단 바에 가리지 않게 합니다. */
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-4));
 }
 
-.leadTitle {
-  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
-  font-weight: 780;
-  letter-spacing: -0.052em;
-  line-height: 1.02;
-  margin: 0 0 var(--space-5);
-}
-
-/* 리드 본문 — 제목보다 확실히 작고 조용하게 */
-.leadStanding {
-  font-size: 1rem;
-  line-height: 1.7;
-  color: var(--color-text-light);
-  max-width: 34em;
-  margin: 0 0 var(--space-6);
-}
-
-/*
- * 오늘의 시선 — 위쪽 괘선으로 본문과 분리한 주석 줄입니다.
- * 카드로 감싸지 않고 선 하나로만 구분해 위계를 낮춥니다.
- */
-/*
- * margin-top을 auto로 두면 이 줄이 좌측 단 맨 아래로 밀려납니다.
- * 우측 단(사진)이 더 길기 때문에 제목과 주석 사이에 300px 넘는 빈 구멍이
- * 생겨 "덜 채워진 화면"처럼 보였습니다. 본문 바로 아래에 붙입니다.
- */
-.leadNote {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px var(--space-3);
+.sectionTitle {
   margin: 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.leadNoteLabel {
-  font-size: 9px;
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-text-lighter);
-}
-
-.leadNote strong {
-  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--color-text);
 }
 
-.leadNote span:not(.leadNoteLabel):not(.leadNoteMood) {
-  color: var(--color-text-light);
-}
-
-.leadNoteMood {
-  font-size: 12px;
-  color: var(--color-text-lighter);
-}
-
-/* ── 1번 항목 ──
- * max-width가 반드시 필요합니다.
- * 우측 단(1240px 지면에서 약 470px)을 그대로 채우면 3:4 이미지가 620px 넘게
- * 자라서 리드 하나가 화면 한 장을 통째로 먹습니다. 1면의 사진은 제목보다
- * 커서는 안 되므로 280px로 묶고, 남는 폭은 여백으로 둡니다. */
-.leadFeature {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: 100%;
-  max-width: 220px;
-  margin-left: auto;
-}
-
-.leadFeatureLabel {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+.sectionSub {
   margin: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 14px;
   color: var(--color-text-light);
-}
-
-/* 01 — 리드 항목의 색인 번호. 유일하게 크게 쓰는 번호입니다. */
-.leadFeatureRank {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-discount);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-
-/* 데이터 도착 전 자리표시 — 3:4 비율을 미리 잡아 레이아웃이 튀지 않게 합니다. */
-.leadFeaturePlaceholder {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  background: var(--color-bg-secondary);
-  border-radius: var(--radius-card);
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   밴드 — 낙폭 상위 (가로)
+   오늘의 숫자 — 큰 숫자 타일 (가로 스크롤)
    ══════════════════════════════════════════════════════════════════════ */
 
-.band {
-  padding: var(--space-8) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.bandHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
+.insights {
+  padding: var(--space-6) 0 var(--space-2);
 }
 
 /*
- * 섹션 제목 — 리드 제목과 확실히 다른 위계입니다.
- * 큰 활자를 반복하지 않고, 작고 넓은 자간의 라벨로 처리해
- * "여기는 부속 목록"임을 알립니다.
+ * 가로 스크롤 띠의 공통 패턴:
+ * 좌우 음수 마진으로 화면 끝까지 넓히고 같은 양의 패딩을 다시 줘서,
+ * 첫 카드는 본문과 줄이 맞고 스크롤하면 화면 끝까지 흘러갑니다.
  */
-.bandTitle {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-text);
-}
-
-.bandHint {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--color-text-lighter);
-  white-space: nowrap;
-}
-
-/*
- * 가로 스크롤 목록.
- * ul/li로 마크업해 스크린리더가 "목록, 항목 N개"로 안내합니다.
- */
+.tileStrip,
 .bandStrip {
   display: flex;
-  gap: var(--space-5);
+  gap: var(--space-3);
   overflow-x: auto;
   list-style: none;
-  margin: 0;
-  padding: 0 0 var(--space-2);
+  margin: 0 calc(var(--space-6) * -1);
+  padding: 0 var(--space-6) var(--space-2);
   scroll-snap-type: x proximity;
+  scroll-padding: 0 var(--space-6);
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 
+.tileStrip::-webkit-scrollbar,
 .bandStrip::-webkit-scrollbar {
   display: none;
 }
 
+.tile {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 160px;
+  padding: var(--space-5);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-card);
+  scroll-snap-align: start;
+}
+
+/* "오늘의 시선"처럼 글이 긴 타일은 폭을 넓히되 줄바꿈을 허용합니다. */
+.tileWide {
+  width: 280px;
+}
+
+.tileLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+
+.tileValue {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.tileValueDiscount {
+  color: var(--color-discount);
+}
+
+.tileTheme {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-text);
+}
+
+.tileNote {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-lighter);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   할인율 상위 — 가로 스크롤 상품 카드
+   ══════════════════════════════════════════════════════════════════════ */
+
+.band {
+  padding: var(--space-8) 0 var(--space-4);
+}
+
 .bandItem {
   flex: 0 0 auto;
-  width: 168px;
+  width: 160px;
   scroll-snap-align: start;
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   색인 — 전체 목록
+   전체 목록
    ══════════════════════════════════════════════════════════════════════ */
 
 .index {
   display: flex;
   flex-direction: column;
-  padding: var(--space-10) 0 var(--space-20);
+  padding: var(--space-8) 0 var(--space-16);
 }
 
-.indexHeader {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-5);
-}
-
-.indexTitle {
-  margin: 0;
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
-  font-weight: 780;
-  letter-spacing: -0.04em;
-}
-
-.indexSubtitle {
-  margin: 0;
-  font-size: 13px;
-  color: var(--color-text-light);
-}
-
-/* 브랜드 탭 줄 */
+/* 브랜드 칩 줄 */
 .browseBar {
-  padding-bottom: var(--space-4);
+  padding-bottom: var(--space-2);
 }
 
-/* ── 조건 줄 (결과 수 / 필터 / 정렬) ──
- * 위아래 괘선으로 닫힌 한 줄입니다. 목록을 훑는 동안 계속 필요하므로
- * 마스트헤드 아래에 sticky로 붙입니다. 배경은 반투명이 아니라 지면색
- * 그대로라 뒤 이미지가 비치지 않습니다. */
+/*
+ * 조건 줄 (결과 수 / 상세 필터 / 품절 제외 / 정렬)
+ * 목록을 훑는 동안 계속 필요하므로 상단 바(--topbar-height) 바로 아래에 sticky로 붙입니다.
+ * 상단 바 높이가 고정이라 top 값을 토큰 하나로 정확히 맞출 수 있습니다.
+ */
 .resultsToolbar {
   position: sticky;
-  /* 스크롤 시 날짜줄이 접힌 마스트헤드 높이(약 50px)에 딱 붙입니다.
-   * 값이 크면 두 줄 사이로 상품 이미지가 스쳐 지나가 지저분해집니다. */
-  top: 50px;
+  top: var(--topbar-height);
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-3) 0;
+  margin: 0 calc(var(--space-6) * -1);
+  padding: var(--space-3) var(--space-6);
   background: var(--color-bg);
-  border-top: 1px solid var(--color-rule-strong);
-  border-bottom: 1px solid var(--color-border);
 }
 
 .resultsCount {
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  flex-shrink: 0;
+  font-size: 14px;
   color: var(--color-text-light);
+  white-space: nowrap;
 }
 
-/* 숫자만 모노 + 잉크색 — 이 줄의 핵심 정보입니다. */
 .resultsCount strong {
-  font-family: var(--font-mono);
-  font-size: 14px;
   font-weight: 700;
   color: var(--color-text);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  margin-right: 2px;
+  margin-right: 1px;
 }
 
+/* 오른쪽 칩 묶음 — 좁으면 가로로 밀어서 봅니다(줄바꿈 없음). */
 .toolbarActions {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-/*
- * 조건 줄의 버튼
- * 테두리 상자가 아니라 "밑줄 있는 텍스트 컨트롤"입니다.
- * 이 줄에만 컨트롤이 3개인데 전부 상자로 두르면 줄 자체가 시끄러워집니다.
- */
+.toolbarActions::-webkit-scrollbar {
+  display: none;
+}
+
+/* pill 칩 — 비활성 = 회색 면 */
 .toolbarButton {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 0;
-  font-size: 12px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.02em;
   font-family: var(--font-body);
-  color: var(--color-text-light);
-  background: none;
+  color: var(--color-text);
+  background: var(--color-bg-secondary);
   border: none;
-  border-bottom: 1px solid transparent;
+  border-radius: var(--radius-chip);
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition:
-    color var(--duration-fast) var(--ease-smooth),
-    border-color var(--duration-fast) var(--ease-smooth);
+    background var(--duration-fast) var(--ease-smooth),
+    color var(--duration-fast) var(--ease-smooth);
 }
 
 .toolbarButton:hover {
-  color: var(--color-text);
-  border-bottom-color: var(--color-border);
+  background: var(--color-bg-tertiary);
 }
 
-/* 활성 — 잉크색 + 실선 밑줄 */
-.toolbarButtonActive {
-  color: var(--color-text);
-  border-bottom-color: var(--color-rule-strong);
+/* 활성 = 검정 잉크 반전 */
+.toolbarButtonActive,
+.toolbarButtonActive:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
-/* 품절 제외 체크박스 — 문자(☑/☐) 대신 CSS로 그립니다.
- * 기호 문자는 OS 폰트마다 크기·정렬이 달라 줄 높이가 흔들립니다. */
+/* 품절 제외 체크 표시 — 문자(☑/☐) 대신 CSS로 그립니다(폰트마다 크기가 달라서). */
 .toolbarCheck {
-  width: 11px;
-  height: 11px;
-  border: 1px solid currentColor;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
   flex-shrink: 0;
   position: relative;
 }
@@ -616,26 +515,37 @@
 .toolbarButtonActive .toolbarCheck::after {
   content: '';
   position: absolute;
-  left: 3px;
-  top: 0;
-  width: 3px;
-  height: 6px;
+  left: 3.5px;
+  top: 0.5px;
+  width: 4px;
+  height: 7px;
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
 
-/* 활성 필터 개수 — 모노 숫자 (원형 배지 아님) */
+/* 활성 필터 개수 — 칩 안의 작은 원형 숫자. 칩 색을 반전해 씁니다. */
 .toolbarCount {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--color-discount);
-  font-variant-numeric: tabular-nums;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-chip);
+}
+
+.toolbarButtonActive .toolbarCount {
+  color: var(--color-primary);
+  background: var(--color-on-primary);
 }
 
 /*
- * 상세 필터 접이식 영역
+ * 상세 필터 — 데스크톱에서는 조건 줄 바로 아래에 칩 묶음으로 펼쳐집니다.
  *
  * ⚠️ [hidden] 규칙이 반드시 필요합니다.
  * 브라우저 기본 [hidden] { display: none }은 여기서 주는 display: grid에
@@ -645,11 +555,17 @@
 .detailFilters {
   display: grid;
   gap: var(--space-5);
-  padding: var(--space-5) 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) 0 var(--space-2);
 }
 
 .detailFilters[hidden] {
+  display: none;
+}
+
+/* 시트 머리·완료 버튼·배경은 모바일 바텀시트에서만 보입니다. */
+.sheetHeader,
+.sheetDone,
+.sheetBackdrop {
   display: none;
 }
 
@@ -666,11 +582,9 @@
 }
 
 .filterLabel {
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-text-light);
+  color: var(--color-text);
 }
 
 /* ── 적용된 조건 ── */
@@ -678,16 +592,13 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
+  gap: var(--space-2);
+  padding: var(--space-3) 0 0;
 }
 
 .activeFiltersLabel {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--color-text-lighter);
 }
 
@@ -700,50 +611,44 @@
   padding: 0;
 }
 
-/* 조건 칩 — 각진 아웃라인. 누르면 그 조건만 풀립니다. */
+/* 조건 칩 — 이미 걸린 조건이라 잉크 반전. 누르면 그 조건만 풀립니다. */
 .activeFilterChip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 7px;
-  font-size: 12px;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
   font-weight: 600;
   font-family: var(--font-body);
-  color: var(--color-text);
-  background: transparent;
-  border: 1px solid var(--color-text);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border: none;
   border-radius: var(--radius-chip);
   cursor: pointer;
-  transition: background var(--duration-fast), color var(--duration-fast);
-}
-
-.activeFilterChip:hover {
-  background: var(--color-text);
-  color: var(--color-bg);
 }
 
 .activeFilterChipRemove {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
+  opacity: 0.7;
 }
 
+/* 텍스트 버튼 — 회색 */
 .resetButton {
   margin-left: auto;
-  padding: 2px 0;
-  font-size: 12px;
+  padding: 6px 4px;
+  font-size: 13px;
   font-weight: 600;
   font-family: var(--font-body);
-  color: var(--color-text-light);
+  color: var(--color-text-lighter);
   background: none;
   border: none;
-  border-bottom: 1px solid var(--color-border);
   cursor: pointer;
-  transition: color var(--duration-fast), border-color var(--duration-fast);
 }
 
 .resetButton:hover {
   color: var(--color-text);
-  border-bottom-color: var(--color-text);
 }
 
 /* ── 검색 해석 칩 ── */
@@ -753,16 +658,12 @@
   flex-wrap: wrap;
   gap: 6px;
   margin: 0;
-  padding: var(--space-3) 0;
-  font-size: 12px;
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-3) 0 0;
+  font-size: 13px;
 }
 
 .parsedChipsLabel {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--color-text-lighter);
   margin-right: 2px;
 }
@@ -770,7 +671,8 @@
 .parsedChip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 6px;
+  height: 28px;
+  padding: 0 10px;
   font-weight: 600;
   color: var(--color-text);
   background: var(--color-bg-secondary);
@@ -778,43 +680,32 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   색인 그리드
+   상품 그리드
    ══════════════════════════════════════════════════════════════════════
-   auto-fill + minmax(168px, 1fr): 1240px 지면에서 6열까지 늘어납니다.
-   세일 목록은 "한 화면에서 몇 건을 훑을 수 있는가"가 핵심이라 밀도를 높였습니다.
-   행 간격(40px)이 열 간격(20px)보다 넉넉한 이유: 각 항목 위에 괘선이
-   그어지므로 세로로 숨 쉴 공간이 있어야 표처럼 읽힙니다.
+   auto-fill + minmax(180px, 1fr): 1240px 화면에서 5~6열, 모바일은 2열 고정(아래).
    ══════════════════════════════════════════════════════════════════════ */
 
-.productsGrid {
+.productsGrid,
+.skeletonGrid {
   display: grid;
-  gap: var(--space-10) var(--space-5);
-  grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr));
-  padding-top: var(--space-8);
+  gap: var(--space-8) var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+  padding-top: var(--space-5);
 }
 
 /* ── 스켈레톤 ──
- * 실제 항목과 같은 그리드·비율을 써야 로딩이 끝나는 순간 레이아웃이
+ * 실제 카드와 같은 그리드·비율을 써야 로딩이 끝나는 순간 레이아웃이
  * 튀지 않습니다(누적 레이아웃 이동 방지). */
-.skeletonGrid {
-  display: grid;
-  gap: var(--space-10) var(--space-5);
-  grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr));
-  padding-top: var(--space-8);
-}
-
 .skeletonCard {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  border-top: 1px solid var(--color-border);
-  padding-top: 10px;
 }
 
 .skeletonImage {
   width: 100%;
   aspect-ratio: 3 / 4;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: linear-gradient(90deg,
       var(--shimmer-from) 25%,
       var(--shimmer-to) 50%,
@@ -841,7 +732,8 @@
 }
 
 .skeletonLine {
-  height: 10px;
+  height: 12px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg,
       var(--shimmer-from) 25%,
       var(--shimmer-to) 50%,
@@ -854,100 +746,91 @@
    빈 상태 / 에러
    ══════════════════════════════════════════════════════════════════════ */
 
-/*
- * 빈 상태 — 그리드 전 열을 차지합니다.
- * 상자 대신 위아래 괘선으로 "여기 원래 항목이 들어올 자리"를 표시합니다.
- */
+/* 빈 상태 — 그리드 전 열을 차지하는 회색 면 카드 */
 .emptyState {
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-16) 0;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-card);
 }
 
 .emptyTitle {
-  font-size: 1.125rem;
+  margin: 0;
+  font-size: 18px;
   font-weight: 700;
   color: var(--color-text);
-  margin: 0;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .emptyDescription {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--color-text-light);
   max-width: 36em;
 }
 
+/* 주요 버튼 — 검정 잉크 */
 .emptyActionButton {
-  margin-top: var(--space-2);
-  padding: 8px 16px;
-  font-size: 12px;
+  margin-top: var(--space-3);
+  height: 48px;
+  padding: 0 var(--space-6);
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.04em;
   font-family: var(--font-body);
   color: var(--color-on-primary);
   background: var(--color-primary);
   border: none;
-  border-radius: var(--radius-chip);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: opacity var(--duration-fast) var(--ease-smooth);
 }
 
-.emptyActionButton:hover {
-  opacity: 0.82;
-}
-
-/*
- * 에러 — 상자·연분홍 배경 없이 왼쪽 세로 괘선만 Markdown Red로 씁니다.
- */
 .errorState {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-6) 0 var(--space-6) var(--space-5);
-  margin-top: var(--space-8);
-  border-left: 2px solid var(--color-danger);
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding: var(--space-10) var(--space-6);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-card);
 }
 
 .errorTitle {
   margin: 0;
-  font-size: 1rem;
+  font-size: 18px;
   font-weight: 700;
   color: var(--color-text);
 }
 
 .errorDescription {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--color-text-light);
   max-width: 40em;
 }
 
+/* 보조 버튼 — 흰(바탕색) 면 + 본문색. 회색 카드 위에 놓이므로 바탕색으로 띄웁니다. */
 .errorRetryButton {
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 700;
+  margin-top: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-5);
+  font-size: 15px;
+  font-weight: 600;
   font-family: var(--font-body);
   color: var(--color-text);
-  background: transparent;
-  border: 1px solid var(--color-text);
-  border-radius: var(--radius-chip);
+  background: var(--color-bg);
+  border: none;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background var(--duration-fast), color var(--duration-fast);
-}
-
-.errorRetryButton:hover {
-  background: var(--color-text);
-  color: var(--color-bg);
+  flex-shrink: 0;
 }
 
 .loadMoreError {
@@ -955,28 +838,28 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--space-4);
-  padding: var(--space-5) 0;
+  gap: var(--space-3);
   margin-top: var(--space-8);
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-card);
+}
+
+.loadMoreError .errorRetryButton {
+  margin-top: 0;
 }
 
 .loadMoreErrorText {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--color-text-light);
 }
 
 /* 목록 끝 — 무한 스크롤이 "고장난 게 아니라 끝난 것"임을 알립니다. */
 .listEnd {
   margin: var(--space-12) 0 0;
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-border);
   text-align: center;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 14px;
   color: var(--color-text-lighter);
 }
 
@@ -989,152 +872,180 @@
    맨 위로
    ══════════════════════════════════════════════════════════════════════ */
 
-/* 원형 FAB 대신 각진 작은 상자입니다. 화면에서 유일하게 떠 있는 요소라
- * 아주 옅은 그림자만 허용합니다. */
+/* 모바일에서는 --tabbar-height만큼 올려 하단 탭바와 겹치지 않게 합니다(데스크톱은 0). */
 .scrollTopButton {
   position: fixed;
-  right: var(--space-6);
-  bottom: var(--space-6);
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--color-text);
-  border-radius: var(--radius-chip);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: 14px;
+  right: var(--space-5);
+  bottom: calc(var(--space-5) + var(--tabbar-height));
+  z-index: 40;
+  width: 48px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
   box-shadow: var(--shadow-fab);
   cursor: pointer;
-  transition: background var(--duration-fast), color var(--duration-fast);
-  z-index: 40;
+}
+
+/* 모바일에서 비교 트레이(화면 폭 가득, 높이 약 80px)가 떠 있을 때는 그 위로 올립니다.
+ * 데스크톱은 트레이가 왼쪽·버튼이 오른쪽이라 겹치지 않아 그대로 둡니다.
+ * ponytail: 트레이 높이 80px 고정값. 트레이 내용이 두 줄로 늘어나면 이 값도 함께 키울 것. */
+@media (max-width: 768px) {
+  .scrollTopRaised {
+    bottom: calc(var(--tabbar-height) + 16px + 80px + 12px);
+  }
 }
 
 .scrollTopButton:hover,
 .scrollTopButton:focus-visible {
-  background: var(--color-text);
-  color: var(--color-bg);
+  background: var(--color-bg-secondary);
 }
 
 /* ══════════════════════════════════════════════════════════════════════
    반응형
    ══════════════════════════════════════════════════════════════════════ */
 
-/* ── 태블릿 ── */
-@media (max-width: 1024px) {
+/* ── 모바일·태블릿 세로 (탭바가 보이는 폭과 같게 768px) ── */
+@media (max-width: 768px) {
   .mainContent {
-    padding: 0 var(--space-6);
+    padding: 0 var(--space-5);
   }
 
   .masthead {
-    margin: 0 calc(var(--space-6) * -1);
-    padding: 0 var(--space-6);
+    margin: 0 calc(var(--space-5) * -1);
+    padding: 0 var(--space-3) 0 var(--space-5);
   }
 
-  /* 리드를 1단으로 접고 1번 항목을 제목 아래로 내립니다.
-     좁은 화면에서 7:5를 유지하면 우측 항목이 너무 작아집니다. */
-  .lead {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
-    padding: var(--space-10) 0 var(--space-8);
-  }
-
-  /* 1단에서는 좌측 정렬로 되돌립니다(우측 정렬은 2단일 때만 의미가 있습니다). */
-  .leadFeature {
-    max-width: 260px;
-    margin-left: 0;
-  }
-
-  .leadNote {
-    margin-top: var(--space-6);
-  }
-}
-
-/* ── 모바일 ── */
-@media (max-width: 640px) {
-  .mainContent {
-    padding: 0 var(--space-4);
-  }
-
-  .masthead {
-    margin: 0 calc(var(--space-4) * -1);
-    padding: 0 var(--space-4);
-  }
-
-  /*
-   * 마스트헤드를 2행으로 재구성합니다.
-   *   1행: [제호] [액션]
-   *   2행: [검색 — 가로 전체]
-   * 이전 버전에서 480px 이하 검색창이 display: none으로 사라져
-   * 작은 화면에서는 검색 자체가 불가능했던 문제를 막기 위한 구조입니다.
-   */
-  .mastheadInner {
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      'logo actions'
-      'search search';
-    gap: var(--space-3);
-    padding: var(--space-3) 0;
-  }
-
-  .logo { grid-area: logo; }
-  .mastheadActions { grid-area: actions; }
-
-  .searchForm {
-    grid-area: search;
-    max-width: none;
-  }
-
-  /* 날짜줄은 좁은 화면에서 두 줄로 흐르므로 간격을 줄입니다. */
-  .dateline {
-    gap: 4px var(--space-4);
-  }
-
-  /* 마스트헤드가 2행이라 sticky 조건 줄의 기준 위치도 내려갑니다.
-   * 스크롤 시 날짜줄이 접힌 마스트헤드 높이(약 85px)에 맞춰 붙입니다. */
+  .tileStrip,
+  .bandStrip,
   .resultsToolbar {
-    top: 85px;
+    margin: 0 calc(var(--space-5) * -1);
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
   }
 
-  .leadTitle {
-    font-size: clamp(1.9rem, 8vw, 2.4rem);
+  .tileStrip,
+  .bandStrip {
+    scroll-padding: 0 var(--space-5);
   }
 
-  /*
-   * 모바일에서 1면 사진을 화면 폭 전체로 두면 3:4 비율 때문에 500px 가까이
-   * 자라고, 그만큼 전체 색인이 1,700px 아래로 밀려납니다.
-   * 본문 단 안에 끼운 사진처럼 180px로 묶어 목록에 훨씬 빨리 닿게 합니다.
-   */
-  .leadFeature {
-    max-width: 180px;
+  /* 사진 검색·찜은 하단 탭바에 있으므로 상단 바에서는 숨깁니다. */
+  .desktopOnly {
+    display: none;
+  }
+
+  .heroTitle {
+    font-size: 24px;
+  }
+
+  .heroSub {
+    font-size: 14px;
   }
 
   .bandItem {
-    width: 140px;
+    width: 148px;
   }
 
-  /* 모바일 2열 고정 — 3열은 이미지가 너무 작아 옷을 식별할 수 없습니다. */
-  .productsGrid,
-  .skeletonGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-8) var(--space-4);
+  /*
+   * 상세 필터 → 바텀시트
+   * hidden 속성이 빠졌을 때만(=열렸을 때만) 이 규칙이 보입니다.
+   * 화면 아래에 붙은 시트, 위 모서리만 둥글게, 손잡이 막대, 뒤는 반투명 배경.
+   * 하단 탭바(z-index 90)보다 위에 올라옵니다.
+   */
+  .detailFilters {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 110;
+    max-height: 85vh;
+    overflow-y: auto;
+    margin: 0;
+    padding: var(--space-2) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+    background: var(--color-bg);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    box-shadow: var(--shadow-2xl);
+    animation: sheetUp var(--duration-slow) var(--ease-smooth) both;
+  }
+
+  .sheetHeader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .sheetHandle {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-tertiary);
+  }
+
+  .sheetTitle {
+    align-self: flex-start;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .sheetDone {
+    display: block;
+    width: 100%;
+    height: 52px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: var(--font-body);
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border: none;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+  }
+
+  .sheetBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 105;
+    /* 시트 뒤 막(scrim)은 라이트·다크 모두 검정 반투명이 맞아 토큰 대신 고정값을 씁니다. */
+    background: rgba(0, 0, 0, 0.45);
+    animation: fadeIn var(--duration-base) ease both;
   }
 
   .filterRow {
     grid-template-columns: 1fr;
-    gap: var(--space-4);
+    gap: var(--space-5);
+  }
+
+  /* 모바일 2열 고정 — 3열은 이미지가 너무 작아 옷을 알아보기 어렵습니다. */
+  .productsGrid,
+  .skeletonGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-3);
   }
 
   .resetButton {
     margin-left: 0;
   }
 
-  .toolbarActions {
-    gap: var(--space-3);
-  }
-
   .loadMoreSentinel {
     height: 120px;
   }
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }

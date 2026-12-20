@@ -1,67 +1,61 @@
 /*
- * CategoryFilter.module.css — v4 세그먼트 컨트롤 스타일
- * GenderFilter.module.css와 동일한 슬라이딩 인디케이터 패턴을 사용합니다.
+ * CategoryFilter.module.css — pill 칩 줄 (토스식)
+ *
+ * 예전에는 회색 홈 안에서 흰 인디케이터가 미끄러지는 세그먼트 컨트롤이었습니다.
+ * 지금은 다른 필터(브랜드·할인율·가격)와 같은 pill 칩으로 통일했습니다.
+ *   - 비활성 = 회색 면, 활성 = 검정 잉크 반전(aria-pressed="true"인 버튼)
+ * 컴포넌트의 슬라이딩 인디케이터(span)는 동작 코드를 건드리지 않으려고 남겨두고
+ * CSS에서만 숨깁니다. 칩 자체가 선택 상태를 보여주므로 인디케이터가 필요 없습니다.
  */
 
-/* 세그먼트 컨트롤 컨테이너 */
+/* 칩 줄 — 좁으면 가로로 밀어서 봅니다(줄바꿈 없음). */
 .container {
-  position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  padding: 3px;
-  border-radius: var(--radius-chip);
-  gap: 0;
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
+  gap: var(--space-2);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-/* 슬라이딩 인디케이터 */
+.container::-webkit-scrollbar {
+  display: none;
+}
+
 .indicator {
-  position: absolute;
-  top: 3px;
-  height: calc(100% - 6px);
-  background: var(--color-bg);
-  border-radius: var(--radius-chip);
-  /* 그림자 제거 — Ledger는 구분을 선과 대비로만 만듭니다. */
-  border: 1px solid var(--color-border);
-  pointer-events: none;
-  z-index: 0;
+  display: none;
 }
 
-/* 개별 버튼 */
 .button {
-  position: relative;
-  z-index: 1;
-  padding: 7px 16px;
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-chip);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-light);
-  cursor: pointer;
-  transition: color var(--duration-base) var(--ease-smooth);
-  white-space: nowrap;
-  font-family: var(--font-body);
-}
-
-/* 선택된 버튼 */
-.selected {
-  color: var(--color-text);
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
   font-weight: 600;
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: var(--color-bg-secondary);
+  border: none;
+  border-radius: var(--radius-chip);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-smooth),
+    color var(--duration-fast) var(--ease-smooth);
 }
 
-@media (max-width: 768px) {
-  .container {
-    width: 100%;
-    border-radius: var(--radius-chip);
-  }
+.button:hover {
+  background: var(--color-bg-tertiary);
+}
 
-  .button {
-    flex: 1;
-    text-align: center;
-    padding: 7px 10px;
-    font-size: 12px;
-  }
+.selected,
+.selected:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* 레거시 호환 */
+.emoji {
+  font-size: 1rem;
+  line-height: 1;
 }

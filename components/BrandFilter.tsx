@@ -26,6 +26,8 @@
 // Image: Next.js의 최적화된 이미지 컴포넌트
 // 브랜드 로고(SVG) 이미지를 표시합니다.
 import Image from 'next/image';
+import { useState } from 'react';
+import { getBrandSales, type BrandSale } from '../utils/api';
 
 // 이 컴포넌트 전용 CSS 모듈
 import styles from '../styles/BrandFilter.module.css';
@@ -50,14 +52,12 @@ import type { Brand, BrandMetadata } from '../types';
  * emoji?: 로고 대신 표시할 이모지 (선택)
  * comingSoon?: 아직 지원하지 않는 브랜드 여부 (선택, 기본값: false)
  * noSale?: 현재 세일 없는 브랜드 여부 (선택)
- * bubblePosition?: 툴팁 위치 (선택, 'bottom' 등)
  *
  * 모든 ?필드는 TypeScript에서 undefined가 가능한 선택적 필드입니다.
  */
 interface BrandItem extends Omit<BrandMetadata, 'code'> {
   code: Brand | 'all';
   emoji?: string;
-  bubblePosition?: string;
 }
 
 /**
@@ -93,11 +93,14 @@ const BRANDS: BrandItem[] = [
   // 다른 칩은 모두 흑백 브랜드 로고인데 여기만 컬러 이모지가 들어가 톤이 어긋났고,
   // "전체"라는 단어만으로 의미가 충분히 전달됩니다.
   { code: 'all', name: '전체', status: 'active' },
-  ...BRAND_ORDER.map((code) => ({
-    ...BRAND_METADATA[code],
-    bubblePosition: code === 'MANGO' ? 'bottom' : undefined,
-  })),
+  ...BRAND_ORDER.map(code => BRAND_METADATA[code]),
 ];
+
+// 상품 수집이 지연돼도 공식몰에서 진행 중인 행사를 확인할 수 있습니다.
+const stores: Partial<Record<Brand, string>> = {
+  MASSIMODUTTI: 'https://www.massimodutti.com/kr/',
+  MANGO: 'https://shop.mango.com/kr/ko',
+};
 
 function BrandFilter({ selectedBrand, onBrandChange }: BrandFilterProps) {
   /**
@@ -105,6 +108,22 @@ function BrandFilter({ selectedBrand, onBrandChange }: BrandFilterProps) {
    * - comingSoon인 경우 클릭 무시
    * - 그렇지 않으면 부모 컴포넌트에 선택 변경 전달
    */
+  const [sales, setSales] = useState<(BrandSale & { recent: boolean })[]>();
+  const [failed, setFailed] = useState(false);
+
+  // 펼칠 때만 조회하며 주간 수집 주기보다 오래된 할인율은 숨깁니다.
+  const loadSales = async () => {
+    setFailed(false);
+    try {
+      const rows = await getBrandSales();
+      const cutoff = Date.now() - 7 * 86400000;
+      setSales(rows.filter(row => Object.hasOwn(BRAND_METADATA, row.brandType) && row.saleCount != null)
+        .map(row => ({ ...row, recent: !!row.latestProductUpdate && Date.parse(row.latestProductUpdate) >= cutoff })));
+    } catch {
+      setFailed(true);
+    }
+  };
+
   const handleBrandClick = (brandCode: Brand | 'all', isDisabled?: boolean) => {
     if (isDisabled) {
       return;
@@ -203,6 +222,36 @@ function BrandFilter({ selectedBrand, onBrandChange }: BrandFilterProps) {
         {/* 오른쪽 fade overlay */}
         <div className={styles.fadeRight} aria-hidden="true" />
       </div>
+      {selectedBrand !== 'all' && stores[selectedBrand] && (
+        <a className={styles.sales} href={stores[selectedBrand]} target="_blank" rel="noreferrer">
+          {BRAND_METADATA[selectedBrand].name} 공식몰에서 할인 확인 ↗
+        </a>
+      )}
+      <details className={styles.sales} onToggle={event => {
+        if (event.currentTarget.open && !sales) void loadSales();
+      }}>
+        <summary>브랜드별 할인 정보 보기</summary>
+        {failed ? <p role="alert">할인 정보를 가져오지 못했어요. 다시 열어 주세요.</p>
+          : !sales ? <p>불러오는 중…</p> : !sales.length ? <p>표시할 할인 정보가 없어요.</p>
+          : sales.map(row => {
+            const updated = row.latestProductUpdate;
+            const recent = row.recent;
+            return (
+              <div key={row.brandType}>
+                <button type="button" className={styles.clearBtn} onClick={() => onBrandChange(row.brandType)}>
+                  {BRAND_METADATA[row.brandType].name}
+                </button>
+                <span>{!row.saleCount ? (stores[row.brandType] ? '최근 할인 상품 미확인' : '할인 상품 없음') : !recent ? '최근 정보 미확인'
+                  : `${row.saleCount.toLocaleString('ko-KR')}개 · ${row.maxDiscount ? `최대 ${row.maxDiscount}%` : '할인율 미제공'}`}</span>
+                <small>{updated?.slice(0, 10)}</small>
+                {stores[row.brandType] && (
+                  <a href={stores[row.brandType]} target="_blank" rel="noreferrer">공식몰 확인 ↗</a>
+                )}
+              </div>
+            );
+          })}
+        <small>재고 있는 할인 상품 기준 · 날짜는 브랜드별 마지막 상품 갱신일이에요.</small>
+      </details>
     </div>
   );
 }

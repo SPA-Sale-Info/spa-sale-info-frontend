@@ -35,7 +35,9 @@ import { BRAND_METADATA } from '../../types'
 import type { Brand, Category, Gender, Product } from '../../types'
 import NotificationToast from '../../components/NotificationToast'
 import BuySignal from '../../components/BuySignal'
+import PriceForecastSignal from '../../components/PriceForecastSignal'
 import NotificationBell from '../../components/NotificationBell'
+import TopBar from '../../components/TopBar'
 import PriceAlertPanel from '../../components/PriceAlertPanel'
 import SimilarProducts from '../../components/SimilarProducts'
 
@@ -106,7 +108,7 @@ function formatPriceValue(value: number | null | undefined): string {
     return '가격 정보 없음'
   }
 
-  return `₩${value.toLocaleString('ko-KR')}`
+  return `${value.toLocaleString('ko-KR')}원`
 }
 
 /**
@@ -163,7 +165,7 @@ export default function ProductDetail() {
         const productData = await fetchProductDetail(productId)
 
         if (!productData) {
-          throw new Error('상품 정보를 불러올 수 없습니다.')
+          throw new Error('상품 정보를 불러오지 못했어요.')
         }
 
         /**
@@ -182,7 +184,7 @@ export default function ProductDetail() {
         setProduct(normalizedProduct)
 
       } catch (err) {
-        setError((err as Error).message || '상품 정보를 불러오는 중 오류가 발생했습니다.')
+        setError((err as Error).message || '상품 정보를 불러오다 문제가 생겼어요.')
       } finally {
         setLoading(false)
       }
@@ -205,9 +207,10 @@ export default function ProductDetail() {
   if (loading) {
     return (
       <div className={styles.container}>
+        <TopBar backHref="/" backLabel="목록으로" />
         <div className={styles.loadingContainer}>
           <div className={styles.loadingSpinner}></div>
-          <p>상품 정보를 불러오는 중...</p>
+          <p>상품 정보를 불러오고 있어요</p>
         </div>
       </div>
     )
@@ -219,9 +222,9 @@ export default function ProductDetail() {
   if (error || !product) {
     return (
       <div className={styles.container}>
+        <TopBar backHref="/" backLabel="목록으로" />
         <div className={styles.errorContainer}>
-          <div className={styles.errorIcon}>😕</div>
-          <h2>{error || '상품을 찾을 수 없습니다'}</h2>
+          <h2>{error || '상품을 찾을 수 없어요'}</h2>
           <Link href="/" className={styles.backButton}>
             홈으로 돌아가기
           </Link>
@@ -267,28 +270,23 @@ export default function ProductDetail() {
       />
 
       <div className={styles.container}>
-        {/* 뒤로 가기 헤더 */}
-        <header className={styles.header}>
-          <Link href="/" className={styles.backLink}>
-            ← 목록으로
-          </Link>
-          <div className={styles.headerActions}>
-            <NotificationBell />
-            <ShareButton
-              title={`${product.name} - ${brandName}`}
-              text={`${product.discountRate}% 할인! ${product.name} 확인해보세요.`}
-            />
-            <FavoriteButton
-              product={product}
-              isFavorite={isFavorite(product.id)}
-              onToggle={toggleFavorite}
-              size="large"
-            />
-          </div>
-        </header>
+        {/* 공통 상단 바: 뒤로 가기(목록으로) + 알림/공유/찜. 제목은 아래 정보 영역에 크게 보여 줍니다. */}
+        <TopBar backHref="/" backLabel="목록으로">
+          <NotificationBell />
+          <ShareButton
+            title={`${product.name} - ${brandName}`}
+            text={`${product.discountRate}% 할인! ${product.name} 확인해보세요.`}
+          />
+          <FavoriteButton
+            product={product}
+            isFavorite={isFavorite(product.id)}
+            onToggle={toggleFavorite}
+            size="large"
+          />
+        </TopBar>
 
         <div className={styles.content}>
-          {/* 왼쪽: 이미지 영역 */}
+          {/* 왼쪽: 이미지 영역 (모바일에서는 화면 폭을 가득 채웁니다) */}
           <div className={styles.imageSection}>
             <div className={styles.imageContainer}>
               <Image
@@ -299,64 +297,66 @@ export default function ProductDetail() {
                 sizes="(max-width: 768px) 100vw, 50vw"
                 priority
               />
-
-              {/* Framer 시안 문법: 할인율은 이미지 오버레이 배지가 아니라
-                  가격 행의 레드 텍스트("-75%")로 표시합니다. → 아래 priceSection 참고 */}
             </div>
           </div>
 
           {/* 오른쪽: 상품 정보 영역 */}
           <div className={styles.infoSection}>
-            {/* 브랜드 & 성별 — 메인 카드와 동일: 대문자 브랜드 라벨 + 중립 성별 pill */}
-            <div className={styles.meta}>
-              <div className={styles.brandBadge}>{brandName}</div>
-              {genderMeta && (
-                <div className={styles.genderBadge}>
-                  <span>{genderMeta.label}</span>
+            {/* 브랜드·상품명·가격 — 토스 송금 화면처럼 숫자(가격)가 주인공입니다. */}
+            <div className={styles.summary}>
+              <div className={styles.meta}>
+                <span className={styles.brandBadge}>{brandName}</span>
+                {genderMeta && (
+                  <span className={styles.genderBadge}>{genderMeta.label}</span>
+                )}
+              </div>
+
+              <h1 className={styles.productName}>{product.name}</h1>
+
+              {/* Vibe 태그 */}
+              {product.vibe && (
+                <div className={styles.vibeTags}>
+                  <span className={styles.vibeTag}>#{product.vibe}</span>
                 </div>
               )}
+
+              {/* 할인율(빨강) + 현재가 한 줄, 그 아래 원가 취소선 */}
+              <div className={styles.priceSection}>
+                <div className={styles.priceRow}>
+                  {product.discountRate > 0 && (
+                    <span className={styles.discountRate} aria-label={`${product.discountRate}퍼센트 할인`}>
+                      {product.discountRate}%
+                    </span>
+                  )}
+                  <span className={styles.currentPrice}>
+                    {formatPriceValue(product.salePrice)}
+                  </span>
+                </div>
+                {product.originalPrice && product.originalPrice > product.salePrice && (
+                  <div className={styles.originalPrice}>
+                    {formatPriceValue(product.originalPrice)}
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* 상품명 */}
-            <h1 className={styles.productName}>{product.name}</h1>
-
-            {/* Vibe 태그 */}
-            {product.vibe && (
-              <div className={styles.vibeTags}>
-                <span className={styles.vibeTag}>#{product.vibe}</span>
-              </div>
-            )}
-
-            {/* 가격 정보 — "₩14,900 ₩59,900 -75%" 한 줄 구성 (메인 카드의 확대판) */}
-            <div className={styles.priceSection}>
-              <div className={styles.currentPrice}>
-                {formatPriceValue(product.salePrice)}
-              </div>
-              {product.originalPrice && product.originalPrice > product.salePrice && (
-                <div className={styles.originalPrice}>
-                  {formatPriceValue(product.originalPrice)}
-                </div>
-              )}
-              {product.discountRate > 0 && (
-                <div className={styles.discountRate} aria-label={`${product.discountRate}퍼센트 할인`}>
-                  -{product.discountRate}%
-                </div>
-              )}
+            {/* 가격 정보 카드: 추적 기간 기준 현재 가격의 위치 + 추가 인하 확률.
+                둘 다 보여줄 것이 없으면 카드가 비어 :empty 규칙으로 숨겨집니다. */}
+            <div className={styles.signals}>
+              <BuySignal productId={String(product.id)} />
+              {/* 같은 브랜드의 인하 간격으로 추정한 추가 인하 확률 (지원 브랜드만, 아니면 그리지 않음) */}
+              <PriceForecastSignal productId={String(product.id)} />
             </div>
 
-            {/* CTA 버튼 */}
-            {/* 추적 기간 기준으로 현재 가격의 위치를 한 줄로 알려줍니다. */}
-            <BuySignal productId={String(product.id)} />
-
+            {/* 구매 버튼: 데스크톱은 이 자리의 큰 버튼, 모바일은 탭바 위에 고정된 하단 바로 바뀝니다(CSS). */}
             <div className={styles.actions}>
-              {/* 반전 pill 버튼 — 이모지 없이 텍스트만 (에디토리얼 톤) */}
               <a
                 href={product.productUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.purchaseButton}
               >
-                <span>{brandName}에서 구매하기 →</span>
+                {brandName}에서 구매하기
               </a>
             </div>
 
@@ -376,23 +376,21 @@ export default function ProductDetail() {
               onSaved={applyWatchlistItem}
             />
 
-            {/* 가격 히스토리 차트 */}
+            {/* 가격 분석 카드 */}
             {product.originalPrice && product.originalPrice > product.salePrice && (
-              <div className={styles.chartSection}>
-                <PriceHistoryChart
-                  originalPrice={product.originalPrice}
-                  salePrice={product.salePrice}
-                  discountRate={product.discountRate}
-                />
-              </div>
+              <PriceHistoryChart
+                originalPrice={product.originalPrice}
+                salePrice={product.salePrice}
+                discountRate={product.discountRate}
+              />
             )}
 
             {/* 상품 상세 정보 */}
             {((product.colors?.length ?? 0) > 0 || (product.sizes?.length ?? 0) > 0 || product.material) && (
-              <div className={styles.productSpecs}>
-                <h3 className={styles.specsTitle}>상품 정보</h3>
+              <div className={styles.card}>
+                <h3 className={styles.cardTitle}>상품 정보</h3>
 
-                {/* 라벨(좌)·값(우) 헤어라인 행 — 히어로 무드보드 카드와 동일한 문법 */}
+                {/* 라벨(좌)·값(우) 행 — 구분선 없이 간격으로 나눕니다. */}
                 {(product.colors?.length ?? 0) > 0 && (
                   <div className={styles.specItem}>
                     <div className={styles.specLabel}>색상</div>
@@ -424,11 +422,7 @@ export default function ProductDetail() {
                   <div className={styles.specItem}>
                     <div className={styles.specLabel}>재고</div>
                     <div className={styles.specValue}>
-                      {product.inStock ? (
-                        <span className={styles.inStock}>재고 있음</span>
-                      ) : (
-                        <span className={styles.outOfStock}>품절</span>
-                      )}
+                      {product.inStock ? '재고 있음' : '품절'}
                     </div>
                   </div>
                 )}
@@ -437,46 +431,39 @@ export default function ProductDetail() {
 
             {/* 상품 설명 */}
             {product.description && (
-              <div className={styles.descriptionSection}>
-                <h3 className={styles.descriptionTitle}>상품 설명</h3>
+              <div className={styles.card}>
+                <h3 className={styles.cardTitle}>상품 설명</h3>
                 <p className={styles.descriptionText}>{product.description}</p>
               </div>
             )}
 
-            {/* 추가 정보 */}
-            <div className={styles.additionalInfo}>
-              <div className={styles.infoCard}>
-                <div className={styles.infoIcon}>ℹ️</div>
-                <div className={styles.infoContent}>
-                  <h3 className={styles.infoTitle}>구매 안내</h3>
-                  <ul className={styles.infoList}>
-                    <li>실시간 가격은 브랜드 사이트에서 확인하세요</li>
-                    <li>재고 및 사이즈는 공식 사이트에서 확인 가능합니다</li>
-                    <li>할인율은 시간에 따라 변동될 수 있습니다</li>
-                  </ul>
-                </div>
-              </div>
-
-              {/* 조회수 & 좋아요 */}
-              {((product.viewCount ?? 0) > 0 || (product.likeCount ?? 0) > 0) && (
-                <div className={styles.statsCard}>
-                  {(product.viewCount ?? 0) > 0 && (
-                    <div className={styles.statItem}>
-                      <span className={styles.statIcon}>👀</span>
-                      <span className={styles.statLabel}>조회수</span>
-                      <span className={styles.statValue}>{(product.viewCount ?? 0).toLocaleString()}</span>
-                    </div>
-                  )}
-                  {(product.likeCount ?? 0) > 0 && (
-                    <div className={styles.statItem}>
-                      <span className={styles.statIcon}>❤️</span>
-                      <span className={styles.statLabel}>좋아요</span>
-                      <span className={styles.statValue}>{(product.likeCount ?? 0).toLocaleString()}</span>
-                    </div>
-                  )}
-                </div>
-              )}
+            {/* 구매 안내 */}
+            <div className={styles.card}>
+              <h3 className={styles.cardTitle}>구매 안내</h3>
+              <ul className={styles.infoList}>
+                <li>실시간 가격은 브랜드 사이트에서 확인해 주세요</li>
+                <li>재고와 사이즈는 공식 사이트에서 확인할 수 있어요</li>
+                <li>할인율은 시간에 따라 바뀔 수 있어요</li>
+              </ul>
             </div>
+
+            {/* 조회수 & 좋아요 */}
+            {((product.viewCount ?? 0) > 0 || (product.likeCount ?? 0) > 0) && (
+              <div className={`${styles.card} ${styles.statsCard}`}>
+                {(product.viewCount ?? 0) > 0 && (
+                  <div className={styles.statItem}>
+                    <span className={styles.statLabel}>조회수</span>
+                    <span className={styles.statValue}>{(product.viewCount ?? 0).toLocaleString()}</span>
+                  </div>
+                )}
+                {(product.likeCount ?? 0) > 0 && (
+                  <div className={styles.statItem}>
+                    <span className={styles.statLabel}>좋아요</span>
+                    <span className={styles.statValue}>{(product.likeCount ?? 0).toLocaleString()}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -488,10 +475,11 @@ export default function ProductDetail() {
         />
 
         <RecentlyViewed products={recentItems} />
-      </div>
 
-      {/* 찜을 서버에 저장하지 못했거나 정리한 상품이 있을 때 알려줍니다. */}
-      <NotificationToast message={favoriteNotice ?? ''} isVisible={Boolean(favoriteNotice)} onClose={clearFavoriteNotice} />
+        {/* 찜을 서버에 저장하지 못했거나 정리한 상품이 있을 때 알려줍니다.
+            컨테이너 안에 두어, 모바일에서 컨테이너가 정한 --toast-offset만큼 구매 버튼 바 위로 뜨게 합니다. */}
+        <NotificationToast message={favoriteNotice ?? ''} isVisible={Boolean(favoriteNotice)} onClose={clearFavoriteNotice} />
+      </div>
     </>
   )
 }

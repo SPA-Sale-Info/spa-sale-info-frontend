@@ -1,40 +1,33 @@
 /*
- * NotificationToast.module.css — v4 Pill형 Glassmorphism 토스트
+ * NotificationToast.module.css — 토스식 토스트
  *
- * 변경사항:
- * - 형태: 직사각형 → 완전 pill (border-radius: 999px)
- * - 배경: rgba(15,23,42,0.95) → rgba(28,28,30,0.88) + backdrop-filter
- * - 진입 애니메이션: toastIn (globals.css), spring easing
- * - 최소 너비 제거 → 내용 기준 자동 크기
+ * - 화면 아래 가운데에 뜨는 검정(잉크) 둥근 상자(radius 14px)입니다.
+ * - 색은 --color-primary / --color-on-primary라 다크 모드에서는 흰 상자에 검정 글자로 뒤집힙니다.
+ * - 모바일에서는 하단 탭바(--tabbar-height) 위로 올립니다.
+ * - 화면 아래에 고정 버튼 바가 있는 페이지는 --toast-offset 변수로 그만큼 더 올릴 수 있습니다.
+ *   (예: 상품 상세의 구매 버튼 바)
  */
 
 /* 토스트 기본 상태 — 숨겨진 상태 */
 .toast {
   position: fixed;
-  bottom: 28px;
+  bottom: calc(24px + var(--tabbar-height) + var(--toast-offset, 0px));
   left: 50%;
   z-index: 1000;
   transform: translateX(-50%);
-  /* v4: 다크 glassmorphism */
-  background: rgba(28, 28, 30, 0.88);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border: 0.5px solid rgba(255, 255, 255, 0.12);
-  color: #f5f5f7;
-  /* v4: 완전 pill */
-  border-radius: 999px;
-  padding: 11px 20px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: 14px;
+  padding: 14px 16px 14px 20px;
   box-shadow: var(--shadow-toast);
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
+  gap: 12px;
   /* 초기: 투명 + 포인터 이벤트 없음 */
   opacity: 0;
   pointer-events: none;
-  /* transition 제거 — 애니메이션으로만 처리 */
 }
 
 /* 표시 상태 — toastIn 애니메이션으로 진입 */
@@ -55,31 +48,31 @@
   to   { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
-.icon {
-  font-size: 1.2rem;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
 .content {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: #f5f5f7;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: inherit;
 }
 
+/* 닫기 — 반투명한 같은 색 글자 */
 .close {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 14px;
-  cursor: pointer;
-  padding: 0 0 0 4px;
-  line-height: 1;
-  transition: color var(--duration-fast);
   flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: opacity var(--duration-fast);
 }
 
 .close:hover {
-  color: rgba(255, 255, 255, 0.9);
+  opacity: 1;
 }

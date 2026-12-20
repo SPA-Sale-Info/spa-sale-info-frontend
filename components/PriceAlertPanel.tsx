@@ -34,7 +34,7 @@ interface PriceAlertPanelProps {
 
 type Notice = { kind: 'info' | 'saved' | 'error'; text: string };
 
-const RECHECK_NOTE = '가격은 약 15분마다 다시 확인됩니다.';
+const RECHECK_NOTE = '가격은 약 15분마다 다시 확인돼요.';
 
 const formatInput = (price: number | null): string => (price ? price.toLocaleString('ko-KR') : '');
 
@@ -104,7 +104,7 @@ export default function PriceAlertPanel({ product, watchlistItem, subscribed, on
       priceDrop === watchlistItem.priceDropAlertEnabled &&
       restock === watchlistItem.restockAlertEnabled;
     if (unchanged) {
-      setNotice({ kind: 'info', text: '변경된 내용이 없습니다.' });
+      setNotice({ kind: 'info', text: '바뀐 내용이 없어요.' });
       return;
     }
 
@@ -122,10 +122,10 @@ export default function PriceAlertPanel({ product, watchlistItem, subscribed, on
       // 응답으로 받은 최신 항목을 바로 반영합니다. 다시 조회하는 데 의존하면, 조회가 실패했을 때
       // 화면이 옛 값을 기준으로 "바뀜"이라고 판단해 같은 저장 요청을 또 보낼 수 있습니다.
       const saved = await updateAlertSettings(String(product.id), settings);
-      setNotice({ kind: 'saved', text: `저장했습니다. ${RECHECK_NOTE}` });
+      setNotice({ kind: 'saved', text: `저장했어요. ${RECHECK_NOTE}` });
       onSaved(saved);
     } catch {
-      setNotice({ kind: 'error', text: '알림 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.' });
+      setNotice({ kind: 'error', text: '알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.' });
     } finally {
       setSaving(false);
     }
@@ -146,7 +146,7 @@ export default function PriceAlertPanel({ product, watchlistItem, subscribed, on
           {!watchlistItem ? (
             <div className={styles.pending} role="status">
               {/* 등록 요청이 실패하면 찜 상태가 되돌아오므로(subscribed=false) 그 사실을 알리고 다시 시도하게 합니다. */}
-              <p>{subscribed ? '관심상품에 등록하는 중입니다…' : '관심상품에 등록하지 못했습니다.'}</p>
+              <p>{subscribed ? '관심상품에 등록하고 있어요…' : '관심상품에 등록하지 못했어요.'}</p>
               <button type="button" className={styles.retryButton} onClick={onSubscribe}>다시 시도</button>
             </div>
           ) : (
@@ -171,14 +171,14 @@ export default function PriceAlertPanel({ product, watchlistItem, subscribed, on
                   <span className={styles.unit}>원</span>
                 </div>
                 <p id={`${inputId}-help`} className={fieldError ? styles.error : styles.hint}>
-                  {fieldError ?? `현재가 ${product.salePrice.toLocaleString('ko-KR')}원보다 낮은 가격으로 설정합니다. 비워 두면 목표 가격 없이 알림만 받습니다.`}
+                  {fieldError ?? `현재가 ${product.salePrice.toLocaleString('ko-KR')}원보다 낮게 정해 주세요. 비워 두면 목표 가격 없이 알림만 받아요.`}
                 </p>
               </div>
 
               <div className={styles.toggleRow}>
                 <span>
                   가격 하락 알림
-                  <small className={styles.toggleHelp}>지금보다 가격이 내려가면 알려드립니다</small>
+                  <small className={styles.toggleHelp}>지금보다 가격이 내려가면 알려 드려요</small>
                 </span>
                 <button
                   type="button"
@@ -193,7 +193,7 @@ export default function PriceAlertPanel({ product, watchlistItem, subscribed, on
               <div className={styles.toggleRow}>
                 <span>
                   재입고 알림
-                  <small className={styles.toggleHelp}>품절된 상품이 다시 들어오면 알려드립니다</small>
+                  <small className={styles.toggleHelp}>품절된 상품이 다시 들어오면 알려 드려요</small>
                 </span>
                 <button
                   type="button"

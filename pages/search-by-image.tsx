@@ -16,9 +16,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
 import Head from 'next/head';
-import Link from 'next/link';
 import styles from '../styles/SearchByImage.module.css';
 import ProductCard from '../components/ProductCard';
+import TopBar from '../components/TopBar';
 import NotificationBell from '../components/NotificationBell';
 import NotificationToast from '../components/NotificationToast';
 import useFavorites from '../hooks/useFavorites';
@@ -232,13 +232,13 @@ export default function SearchByImagePage() {
       if (selection !== requestIdRef.current) return;
       setPhase('idle');
       setInputError(error instanceof ApiRequestError && error.status === 429
-        ? '요청이 많습니다. 잠시 후 다시 시도해 주세요.' : '옷을 분리하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        ? '요청이 많아요. 잠시 후 다시 시도해 주세요.' : '옷을 분리하지 못했어요. 잠시 후 다시 시도해 주세요.');
       return;
     }
     if (selection !== requestIdRef.current) return;
     if (!detected.length) {
       setPhase('idle');
-      setInputError('옷을 찾지 못했습니다. 옷이 잘 보이는 사진으로 다시 시도해 주세요.');
+      setInputError('옷을 찾지 못했어요. 옷이 잘 보이는 사진으로 다시 시도해 주세요.');
       return;
     }
     setParts(detected);
@@ -309,27 +309,20 @@ export default function SearchByImagePage() {
         <title>사진으로 비슷한 상품 찾기 | DUPE</title>
         <meta
           name="description"
-          content="옷이나 가방 사진을 올리면 H&M, ZARA, UNIQLO, MUJI 등 SPA 브랜드의 세일 상품 중 비슷하게 생긴 상품을 찾아 드립니다."
+          content="옷이나 가방 사진을 올리면 H&M, ZARA, UNIQLO, MUJI 등 SPA 브랜드의 세일 상품 중 비슷하게 생긴 상품을 찾아 드려요."
         />
       </Head>
 
       <div className={styles.container}>
-        <header className={styles.header}>
-          <div className={styles.headerContent}>
-            <Link href="/" className={styles.backLink}>← 홈으로</Link>
-            <div className={styles.headerActions}>
-              <Link href="/favorites" className={styles.backLink}>찜한 상품</Link>
-              <NotificationBell />
-            </div>
-          </div>
-        </header>
+        <TopBar title="사진으로 찾기">
+          <NotificationBell />
+        </TopBar>
 
         <main className={styles.main}>
           <div className={styles.pageHead}>
-            <p className={styles.eyebrow}>Search by image</p>
-            <h1 className={styles.title}>사진으로 비슷한 상품 찾기</h1>
+            <h2 className={styles.title}>어떤 옷을 찾고 있나요?</h2>
             <p className={styles.lead}>
-              사진에서 옷을 자동으로 분리해 SPA 세일 상품과 공식몰에서 구매 가능한 의류를 찾습니다.
+              사진에서 옷을 자동으로 분리해 SPA 세일 상품과 공식몰에서 살 수 있는 옷을 찾아요.
             </p>
           </div>
 
@@ -364,8 +357,16 @@ export default function SearchByImagePage() {
                 </span>
               ) : (
                 <span className={styles.dropzoneText}>
-                  <strong>사진을 끌어다 놓거나 눌러서 선택하세요</strong>
-                  <span>복사한 사진을 붙여넣어도 됩니다</span>
+                  {/* 가운데 둥근 아이콘 — 업로드 영역임을 한눈에 보이게 합니다. */}
+                  <span className={styles.dropzoneIcon} aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <rect x="3" y="5" width="18" height="15" rx="3" />
+                      <circle cx="12" cy="12.5" r="3.5" />
+                      <path d="M8 5l1.5-2h5L16 5" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                  <strong>사진을 끌어다 놓거나 눌러서 골라 주세요</strong>
+                  <span>복사한 사진을 붙여넣어도 돼요</span>
                 </span>
               )}
             </label>
@@ -390,7 +391,7 @@ export default function SearchByImagePage() {
                 </div>
               )}
               <p id="upload-help" className={styles.note}>
-                사진은 저장하지 않습니다. 선택한 옷을 잘라낸 이미지만 Google Cloud Vision에 전송합니다.
+                사진은 저장하지 않아요. 선택한 옷을 잘라낸 이미지만 Google Cloud Vision에 보내요.
               </p>
               {previewUrl && (
                 <button type="button" className={styles.ghostButton} onClick={() => fileInputRef.current?.click()}>
@@ -433,11 +434,30 @@ export default function SearchByImagePage() {
           </div>
 
           {showGoogle && (
-            <a className={styles.googleLink} href="#google-results">Google에서 찾은 구매 가능한 의류 ↓</a>
+            <a className={styles.googleLink} href="#google-results">Google에서 찾은 구매 가능한 옷 보기 ↓</a>
           )}
           <section className={styles.results} aria-live="polite" aria-busy={busy}>
-            {phase === 'preparing' && <p className={styles.state}>사진에서 옷을 분리하고 있습니다…</p>}
-            {phase === 'searching' && <p className={styles.state}>비슷한 상품을 찾는 중입니다…</p>}
+            {busy && (
+              <div className={styles.progress}>
+                {/* 단계 표시 — 1) 옷 분리 2) 상품 찾기. 지금 단계는 검정, 끝난 단계는 체크 */}
+                <ol className={styles.steps}>
+                  <li className={phase === 'preparing' ? styles.stepNow : styles.stepDone}>옷 분리</li>
+                  <li className={phase === 'searching' ? styles.stepNow : ''}>상품 찾기</li>
+                </ol>
+                <p className={styles.progressText} role="status">
+                  {phase === 'preparing' ? '사진에서 옷을 분리하고 있어요…' : '비슷한 상품을 찾고 있어요…'}
+                </p>
+                <div className={styles.grid} aria-hidden="true">
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <div key={index} className={styles.skeletonCard}>
+                      <span className={styles.skeletonImage} />
+                      <span className={styles.skeletonLine} />
+                      <span className={`${styles.skeletonLine} ${styles.skeletonShort}`} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {phase === 'done' && view?.kind === 'results' && (
               <>
@@ -489,11 +509,11 @@ export default function SearchByImagePage() {
               <h2 className={styles.resultsTitle}>
                 Google에서 찾은 공식몰 의류
               </h2>
-              {webSearching && <p className={styles.webNote}>판매가와 재고를 확인하고 있습니다…</p>}
+              {webSearching && <p className={styles.webNote}>판매가와 재고를 확인하고 있어요…</p>}
               {webView?.kind === 'note' && <p className={styles.webNote}>{webView.message}</p>}
               {webView?.kind === 'results' && webItems.length > 0 && (
                 <>
-                  <p className={styles.webNote}>정가와 할인가를 모두 포함합니다. 검색 후 가격과 재고가 달라질 수 있습니다.</p>
+                  <p className={styles.webNote}>정가와 할인가를 모두 포함해요. 검색 후 가격과 재고가 달라질 수 있어요.</p>
                   <ul className={styles.webList}>
                     {webItems.map((item) => {
                       const thumbnail = safeHttpUrl(item.imageUrl);

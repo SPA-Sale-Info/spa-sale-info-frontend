@@ -179,18 +179,9 @@ export default function NotificationToast({ message, isVisible, onClose }: Notif
    * - isVisible ? styles.visible : '': isVisible이 true이면 visible 클래스 추가
    *   → CSS에서 .visible 클래스가 opacity와 transform을 조절하여 보이게 합니다.
    *   → visible 클래스가 없으면 fade-out 상태입니다.
-   *
-   * 주의: 마지막에 공백(' ')이 있습니다. 의도적인 것인지 확인 필요합니다.
    */
   return (
-    <div className={`${styles.toast} ${isVisible ? styles.visible : ''} `}>
-      {/**
-       * 알림 아이콘 🔔
-       * 이모지를 아이콘으로 사용합니다.
-       * 이미지 로딩 없이 모든 모던 기기에서 지원됩니다.
-       */}
-      <div className={styles.icon}>🔔</div>
-
+    <div className={`${styles.toast} ${isVisible ? styles.visible : ''}`} role="status">
       {/**
        * 알림 메시지 텍스트
        * message prop으로 전달된 텍스트를 표시합니다.
@@ -207,7 +198,7 @@ export default function NotificationToast({ message, isVisible, onClose }: Notif
        * × (multiply sign)을 닫기 아이콘으로 사용합니다.
        * JSX에서는 × HTML 엔티티 대신 × 문자를 직접 쓸 수 있습니다.
        */}
-      <button className={styles.close} onClick={onClose}>
+      <button type="button" className={styles.close} onClick={onClose} aria-label="알림 닫기">
         ×
       </button>
     </div>

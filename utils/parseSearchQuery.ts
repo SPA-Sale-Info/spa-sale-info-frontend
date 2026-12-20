@@ -43,6 +43,8 @@ export interface ParsedQuery {
  * (정규화: 소문자 + 공백/기호 제거 후 비교)
  */
 const BRAND_KEYWORDS: Record<string, Brand> = {
+  '망고': 'MANGO', 'mango': 'MANGO',
+  '마시모두띠': 'MASSIMODUTTI', '마시모두티': 'MASSIMODUTTI', 'massimodutti': 'MASSIMODUTTI',
   '유니클로': 'UNIQLO', 'uniqlo': 'UNIQLO',
   '자라': 'ZARA', 'zara': 'ZARA',
   '에이치엔엠': 'HM', 'hm': 'HM', 'h&m': 'HM', '에이치앤엠': 'HM',
@@ -122,6 +124,7 @@ export function parseSearchQuery(raw: string): ParsedQuery {
   }
 
   // ── 3) 브랜드 ── (정규화 비교로 토큰을 찾고 제거)
+  remaining = remaining.replace(/massimo\s+dutti/gi, 'massimodutti').replace(/마시모\s+두띠/g, '마시모두띠');
   for (const token of remaining.trim().split(/\s+/)) {
     if (!token) continue;
     const brand = BRAND_KEYWORDS[normalize(token)];

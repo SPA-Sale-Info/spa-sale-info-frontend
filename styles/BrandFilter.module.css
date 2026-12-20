@@ -1,22 +1,15 @@
 /*
- * BrandFilter.module.css — Ledger 시스템 "색인 탭"
+ * BrandFilter.module.css — 브랜드 칩 (토스식 pill)
  *
- * ═══════════════════════════════════════════════════════════════════════
- * 무엇이 달라졌나
- * ═══════════════════════════════════════════════════════════════════════
- * 이전: 표면색 카드 안에 알약(999px) 칩이 가로로 늘어선 형태.
- *       칩 하나하나가 배경 + 테두리 + hover 그림자 + 위로 뜨는 움직임을 가져
- *       필터 줄이 화면에서 가장 시끄러운 영역이었습니다.
- *
- * 지금: 장부의 색인 탭입니다.
- *       - 상자 없음. 아래 괘선 하나가 탭 줄 전체를 받칩니다
- *       - 선택된 브랜드는 배경 반전이 아니라 "잉크색 밑줄"로 표시합니다
- *         (탭 은유에 맞고, 반전 알약보다 훨씬 조용합니다)
- *       - 로고는 회색조 + 낮은 대비가 기본이라 탭 줄이 컬러로 얼룩지지 않습니다
+ * 가로로 밀어서 보는 pill 칩 줄입니다.
+ *   - 비활성 = 회색 면(--color-bg-secondary)
+ *   - 활성   = 검정 잉크 반전(--color-primary 배경 + --color-on-primary 글자)
+ * 로고는 회색조라 칩 줄이 브랜드 색으로 얼룩지지 않습니다.
  */
 
 .filterContainer {
   width: 100%;
+  min-width: 0;
 }
 
 /* ── 헤더 — 라벨 + 전체 해제 ── */
@@ -28,45 +21,40 @@
 }
 
 .filterLabel {
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--color-text-light);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  color: var(--color-text);
 }
 
+/* 텍스트 버튼 — 회색 */
 .clearBtn {
   margin-left: auto;
-  font-size: 11px;
-  color: var(--color-text-light);
+  padding: 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  color: var(--color-text-lighter);
   background: none;
   border: none;
-  border-bottom: 1px solid var(--color-border);
   cursor: pointer;
-  font-family: var(--font-body);
-  font-weight: 600;
-  padding: 1px 0;
-  transition: color var(--duration-fast), border-color var(--duration-fast);
 }
 
 .clearBtn:hover {
   color: var(--color-text);
-  border-bottom-color: var(--color-text);
 }
 
-/* ── 스크롤 래퍼 — fade overlay의 기준이자 탭 줄을 받치는 괘선 ── */
+/* ── 스크롤 래퍼 — fade overlay의 기준 ── */
 .scrollWrapper {
   position: relative;
-  border-bottom: 1px solid var(--color-border);
 }
 
-/* ── 가로 스크롤 탭 줄 ── */
+/* ── 가로 스크롤 칩 줄 ── */
 .buttonGroup {
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
-  gap: var(--space-5);
-  padding: 0;
+  gap: var(--space-2);
+  padding: 2px 0;
   scrollbar-width: none;
 }
 
@@ -75,14 +63,14 @@
 }
 
 /* ── Fade Overlay ──
- * 지면색에서 투명으로 이어져 "옆으로 더 있다"는 사실을 알립니다.
+ * 바탕색에서 투명으로 이어져 "옆으로 더 있다"는 사실을 알립니다.
  * pointer-events: none이라 클릭은 그대로 통과합니다. */
 .fadeLeft,
 .fadeRight {
   position: absolute;
   top: 0;
-  bottom: 1px;
-  width: 28px;
+  bottom: 0;
+  width: 20px;
   pointer-events: none;
   z-index: 1;
 }
@@ -90,6 +78,7 @@
 .fadeLeft {
   left: 0;
   background: linear-gradient(to right, var(--color-bg), transparent);
+  opacity: 0;
 }
 
 .fadeRight {
@@ -97,29 +86,26 @@
   background: linear-gradient(to left, var(--color-bg), transparent);
 }
 
-/*
- * ── 브랜드 탭 ──
- * 배경도 테두리도 없습니다. 아래쪽 2px 투명 보더가 선택 시 잉크색으로 켜집니다.
- */
+/* ── 브랜드 칩 ── */
 .button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 0 9px;
-  font-size: 12px;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
   font-weight: 600;
   font-family: var(--font-body);
-  color: var(--color-text-light);
-  background: none;
+  color: var(--color-text);
+  background: var(--color-bg-secondary);
   border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
+  border-radius: var(--radius-chip);
   flex-shrink: 0;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    color var(--duration-fast) var(--ease-smooth),
-    border-color var(--duration-fast) var(--ease-smooth);
+    background var(--duration-fast) var(--ease-smooth),
+    color var(--duration-fast) var(--ease-smooth);
 }
 
 .buttonWrapper {
@@ -129,31 +115,21 @@
   position: relative;
 }
 
-/* 곧 추가될 브랜드 — 점선 밑줄로 "아직 없음"을 표시합니다. */
+.button:hover:not(:disabled) {
+  background: var(--color-bg-tertiary);
+}
+
+/* 곧 추가될 브랜드 — 흐리게 */
 .buttonDisabled {
   cursor: not-allowed;
   opacity: 0.4;
-  border-bottom-style: dashed;
-  border-bottom-color: var(--color-border);
 }
 
-.button:hover:not(:disabled),
-.button:focus-visible:not(:disabled) {
-  color: var(--color-text);
-  border-bottom-color: var(--color-border);
-}
-
-.buttonDisabled:hover,
-.buttonDisabled:focus-visible {
-  color: var(--color-text-light);
-  border-bottom-color: var(--color-border);
-}
-
-/* ── 선택된 브랜드 — 잉크색 밑줄 ── */
-.selected {
-  color: var(--color-text);
-  font-weight: 700;
-  border-bottom-color: var(--color-rule-strong);
+/* ── 선택된 브랜드 — 잉크 반전 ── */
+.selected,
+.selected:hover:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 /* 로고 */
@@ -161,29 +137,31 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 20px;
+  width: 34px;
+  height: 18px;
 }
 
 .brandLogo {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  /* 회색조 + 낮은 대비가 기본입니다. */
   filter: grayscale(100%);
-  opacity: 0.55;
-  transition: opacity var(--duration-base) var(--ease-smooth);
+  opacity: 0.75;
 }
 
-.button:hover .brandLogo,
-.button:focus-visible .brandLogo,
+/* 잉크(검정) 칩 위에서는 어두운 로고가 묻히므로 흰색으로 뒤집습니다. */
 .selected .brandLogo {
+  filter: grayscale(100%) invert(1);
   opacity: 1;
 }
 
-/* 다크 모드에서는 어두운 로고가 배경에 묻히므로 반전시킵니다. */
+/* 다크 모드: 기본 칩(어두운 회색)에서는 로고를 뒤집고, 선택 칩(흰색)에서는 원래대로 둡니다. */
 :global([data-theme='dark']) .brandLogo {
   filter: grayscale(100%) invert(1);
+}
+
+:global([data-theme='dark']) .selected .brandLogo {
+  filter: grayscale(100%);
 }
 
 .brandName {
@@ -202,11 +180,11 @@
   bottom: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
-  background: var(--color-text);
-  color: var(--color-bg);
-  padding: 5px 9px;
-  border-radius: var(--radius-chip);
-  font-size: 11px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   text-align: center;
@@ -225,30 +203,90 @@
   visibility: visible;
 }
 
-.comingSoonTooltip::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 5px solid var(--color-text);
-}
-
 @media (max-width: 640px) {
-  .buttonGroup {
-    gap: var(--space-4);
-  }
-
   .button {
-    font-size: 11px;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
   }
 
   .logoContainer {
-    width: 30px;
-    height: 17px;
+    width: 28px;
+    height: 16px;
   }
+}
+
+/* ── 공식몰 링크 · 브랜드별 할인 정보(접이식) ──
+ * 모바일에서는 날짜와 공식몰 링크가 다음 줄로 흐르게 합니다. */
+.sales {
+  display: block;
+  margin-top: var(--space-3);
+  font-size: 14px;
+  color: var(--color-text-light);
+}
+
+a.sales {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.sales:hover {
+  color: var(--color-text);
+}
+
+.sales summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+
+.sales summary:hover {
+  color: var(--color-text);
+}
+
+/* 펼쳤을 때 내용은 회색 면 카드 안의 리스트 행입니다. */
+details.sales[open] {
+  padding: var(--space-4);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-card);
+}
+
+details.sales[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+.sales > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 10px 0;
+  color: var(--color-text);
+}
+
+.sales > div small {
+  color: var(--color-text-lighter);
+}
+
+.sales > div a {
+  font-weight: 600;
+  color: var(--color-text-light);
+  text-decoration: none;
+}
+
+.sales > small {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 12px;
+  color: var(--color-text-lighter);
+}
+
+/* 행 안 브랜드 이름 버튼은 왼쪽 정렬된 굵은 글자 */
+.sales button {
+  margin-left: 0;
+  margin-right: auto;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
 }

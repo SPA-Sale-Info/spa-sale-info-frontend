@@ -1,19 +1,29 @@
-/* 비슷한 상품 — 굵은 괘선으로 섹션을 엽니다. */
+/* 비슷한 상품 — 괘선 없이 간격으로 섹션을 나누고, 상품 카드는 홈과 같은 ProductCard를 씁니다. */
 .section {
   margin-top: var(--space-12);
-  padding-top: var(--space-4);
-  border-top: 2px solid var(--color-rule-strong);
 }
 
 .title {
-  margin: 0 0 var(--space-5);
-  font-size: 1.0625rem;
+  margin: 0 0 var(--space-4);
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
+/* 데스크톱은 폭에 맞춰 여러 열, 모바일은 2열 */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
-  gap: 32px 20px;
+  gap: var(--space-8) var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .section {
+    margin-top: var(--space-10);
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-3);
+  }
 }

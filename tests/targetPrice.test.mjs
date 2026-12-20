@@ -22,13 +22,13 @@ test('숫자가 아닌 입력', () => {
 });
 
 test('0은 받지 않는다', () => {
-  assert.deepEqual(parseTargetPrice('0', 29900), { ok: false, reason: '목표 가격은 0보다 커야 합니다.' });
+  assert.deepEqual(parseTargetPrice('0', 29900), { ok: false, reason: '목표 가격은 0보다 커야 해요.' });
 });
 
 test('현재가 이상은 받지 않는다 (저장 즉시 알림이 생기므로)', () => {
   for (const input of ['29900', '30000']) {
     assert.deepEqual(parseTargetPrice(input, 29900),
-      { ok: false, reason: '현재가(29,900원)보다 낮은 가격만 설정할 수 있습니다.' });
+      { ok: false, reason: '현재가(29,900원)보다 낮은 가격만 설정할 수 있어요.' });
   }
 });
 

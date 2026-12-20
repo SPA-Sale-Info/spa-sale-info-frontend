@@ -1,0 +1,59 @@
+/* BottomTabBar — 모바일 하단 탭바. 데스크톱에서는 숨깁니다. */
+.bar { display: none; }
+
+@media (max-width: 768px) {
+  .bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: var(--tabbar-height);
+    padding-bottom: env(safe-area-inset-bottom);
+    /* 불투명 배경 — 위에 고정 구매 바가 붙는 화면에서 본문이 비치지 않게 합니다. */
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--color-text-lighter);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab:hover { color: var(--color-text-light); }
+
+.active,
+.active:hover { color: var(--color-text); }
+
+.iconWrap { position: relative; display: inline-flex; }
+
+/* 안 읽은 알림 수. 빨강은 할인 전용이라 검정 잉크 배지로 표시합니다. */
+.badge {
+  position: absolute;
+  top: -4px;
+  left: 14px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

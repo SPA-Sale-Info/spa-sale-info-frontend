@@ -21,7 +21,7 @@ export default function NotificationBell() {
   const label = count > 0 ? `알림, 읽지 않은 알림 ${count}개` : '알림';
   return (
     <Link href="/notifications" className={styles.bell} aria-label={label}>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Z" strokeLinejoin="round" />
         <path d="M10 20a2 2 0 0 0 4 0" strokeLinecap="round" />
       </svg>

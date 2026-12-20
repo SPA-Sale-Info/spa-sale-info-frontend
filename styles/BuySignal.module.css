@@ -1,37 +1,42 @@
-/* 가격 위치 한 줄 — 앞의 점으로 상태를 표시합니다. */
+/*
+ * 가격 정보 한 줄 (BuySignal, PriceForecastSignal 공용)
+ *
+ * 토스의 정보 행처럼 왼쪽에 동그라미 아이콘, 오른쪽에 문구를 둡니다.
+ * 할인 표기가 아니므로 빨강은 쓰지 않고 검정/회색만 씁니다.
+ * 아이콘 원의 배경은 --signal-icon-bg로 바꿀 수 있습니다(회색 카드 안에서는 흰 원).
+ */
 .signal {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: var(--space-3) 0 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.45;
   color: var(--color-text-light);
 }
 
-.signal::before {
-  content: '';
+.icon {
   flex: none;
-  width: 7px;
-  height: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: var(--color-text-lighter);
+  background: var(--signal-icon-bg, var(--color-bg-secondary));
+  color: var(--color-text-light);
 }
 
-/* 최저가이거나 최저가에 가까울 때 */
+.text {
+  min-width: 0;
+}
+
+/* 최저가이거나 최저가에 가까울 때 — 본문색 굵게로만 강조합니다. */
 .good {
-  color: var(--color-buy-signal, #1f6f4a);
+  color: var(--color-text);
   font-weight: 600;
 }
 
-.good::before {
-  background: var(--color-buy-signal, #1f6f4a);
-}
-
-:global([data-theme='dark']) .good {
-  color: var(--color-buy-signal, #6fcf97);
-}
-
-:global([data-theme='dark']) .good::before {
-  background: var(--color-buy-signal, #6fcf97);
+.good .icon {
+  color: var(--color-text);
 }

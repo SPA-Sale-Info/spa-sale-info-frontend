@@ -28,7 +28,7 @@
 - [x] WebSite 스키마
 - [x] Organization 스키마
 - [x] SearchAction 스키마
-- [x] SEO 컴포넌트 생성 (components/SEO.js)
+- [x] SEO 컴포넌트 생성 (components/SEO.tsx)
 
 ### 5. 기술적 SEO ✅
 - [x] Canonical URL 설정
@@ -39,7 +39,7 @@
 
 ### 6. 사이트맵 최적화 ✅
 - [x] 메인 페이지 포함
-- [x] 브랜드별 페이지 포함 (HM, ZARA, UNIQLO, MUJI 등)
+- [x] 브랜드별 URL 포함 (`/?brand=HM` 형태, 8개 브랜드. 별도 경로 페이지는 없음)
 - [x] 우선순위 설정
 - [x] 업데이트 주기 설정
 - [x] 최종 수정일 업데이트
@@ -123,7 +123,7 @@ site:mion-spa-info.vercel.app
 - [ ] FAQ 페이지 추가
 
 ### Technical
-- [ ] PWA 적용 (오프라인 지원)
+- [x] PWA 적용 (manifest, `public/sw.js`로 일부 정적 자산 캐시. 오프라인 기능은 제한적)
 - [ ] AMP 페이지 추가 (모바일 속도)
 - [ ] Lazy loading 강화
 - [ ] 이미지 WebP 변환

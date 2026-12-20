@@ -129,7 +129,7 @@ export default function RecentlyViewed({ products }: RecentlyViewedProps) {
       return '가격 정보 없음';
     }
     // 메인 카드·상세 페이지의 가격 표기(₩19,900)와 통일
-    return `₩${price.toLocaleString('ko-KR')}`;
+    return `${price.toLocaleString('ko-KR')}원`;
   };
 
   /**

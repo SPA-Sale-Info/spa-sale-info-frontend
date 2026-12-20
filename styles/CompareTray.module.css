@@ -2,15 +2,18 @@
  * CompareTray.module.css — 하단 비교 트레이 + 비교 표 모달 스타일
  */
 
-/* ── 하단 플로팅 트레이 — Framer 시안: 좌하단에 떠 있는 라운드 카드 ── */
+/* ── 하단 플로팅 트레이 ──
+ * 화면 아래에 떠 있는 둥근 카드입니다.
+ * bottom은 모바일 하단 탭바 높이(--tabbar-height, 데스크톱 0)만큼 올리고,
+ * 데스크톱에서는 홈 인디케이터 영역(safe-area)만큼 띄웁니다.
+ * (모바일 --tabbar-height에는 safe-area가 이미 들어 있어 max()로 한 번만 더합니다.) */
 .tray {
   position: fixed;
   left: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + max(var(--tabbar-height), env(safe-area-inset-bottom, 0px)));
   right: auto;
   z-index: 50;
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
+  background: var(--color-bg);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-toast);
   animation: trayUp 0.28s var(--ease-out, ease-out) both;
@@ -22,7 +25,7 @@
 }
 
 .trayInner {
-  padding: 10px 12px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -50,21 +53,22 @@
 }
 
 .thumbImg {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   display: block;
 }
 
+/* 썸네일 지우기 — 잉크 원형 + 반전 글자(다크 모드에서도 토큰으로 맞춰집니다) */
 .thumbRemove {
   position: absolute;
   top: -6px;
   right: -6px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
   border: none;
-  background: rgba(17, 24, 39, 0.85);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: 10px;
   line-height: 1;
   cursor: pointer;
@@ -76,52 +80,53 @@
 .trayActions {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
 }
 
 .trayCount {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--color-text);
 }
 
+/* 보조 버튼 — 회색 면 */
 .clearBtn {
-  padding: 0.4rem 0.8rem;
-  font-size: 13px;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--color-text-light);
-  background: transparent;
-  border: 1px solid var(--color-bg-tertiary);
-  border-radius: var(--radius-chip);
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: var(--color-bg-secondary);
+  border: none;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .clearBtn:hover {
-  border-color: var(--color-text-light);
+  background: var(--color-bg-tertiary);
 }
 
-/* 비교하기 버튼 — 시안 추출값: 반전 pill(#F5F5F2 bg + #111113 글자) · radius 9px · 10×16 패딩 */
+/* 주요 버튼 — 검정 잉크 */
 .compareBtn {
-  padding: 10px 16px;
-  font-size: 13px;
-  font-weight: 600;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font-body);
   color: var(--color-on-primary);
   background: var(--color-primary);
   border: none;
-  border-radius: var(--radius-chip);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: opacity 150ms ease;
 }
 
-.compareBtn:hover {
-  opacity: 0.9;
-}
-
-/* ── 비교 표 모달 ─────────────────────────────────────────────── */
+/* ── 비교 표 모달 (모바일에서는 바텀시트) ─────────────────────── */
 .modalOverlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 120;
+  /* 뒤 막(scrim)은 라이트·다크 모두 검정 반투명이 맞아 고정값을 씁니다. */
   background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
@@ -135,6 +140,11 @@
   to { opacity: 1; }
 }
 
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
 .modal {
   width: 100%;
   max-width: 900px;
@@ -143,29 +153,28 @@
   display: flex;
   flex-direction: column;
   background: var(--color-bg);
-  border-radius: 18px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2xl);
 }
 
 .modalHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--color-bg-tertiary);
+  padding: 1.25rem 1.25rem 0.75rem;
 }
 
 .modalTitle {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 700;
   color: var(--color-text);
   margin: 0;
 }
 
 .modalClose {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
   border: none;
   background: var(--color-bg-secondary);
   color: var(--color-text);
@@ -175,22 +184,23 @@
 
 .tableWrap {
   overflow: auto;
-  padding: 0.5rem;
+  padding: 0 0.75rem 1rem;
 }
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .rowHeader {
   text-align: left;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--color-text-light);
-  padding: 0.7rem 0.85rem;
+  padding: 0.75rem 0.85rem;
   white-space: nowrap;
-  background: var(--color-bg-secondary);
+  background: var(--color-bg);
   position: sticky;
   left: 0;
 }
@@ -199,7 +209,6 @@
   min-width: 130px;
   padding: 0.75rem 0.5rem;
   vertical-align: top;
-  border-bottom: 1px solid var(--color-bg-tertiary);
 }
 
 .productHeadLink {
@@ -212,14 +221,14 @@
 }
 
 .headImg {
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   object-fit: cover;
 }
 
 .headName {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
   text-align: center;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -227,18 +236,23 @@
   overflow: hidden;
 }
 
+/* 행 구분은 선 대신 짝수 행 회색 면으로 */
+.table tbody tr:nth-child(odd) .cell,
+.table tbody tr:nth-child(odd) .rowHeader {
+  background: var(--color-bg-secondary);
+}
+
 .cell {
-  padding: 0.65rem 0.85rem;
-  font-size: 13px;
+  padding: 0.75rem 0.85rem;
+  font-size: 14px;
   color: var(--color-text);
   text-align: center;
-  border-bottom: 1px solid var(--color-bg-tertiary);
 }
 
 .buyLink {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-text);
   text-decoration: none;
 }
 
@@ -248,9 +262,35 @@
 
 @media (max-width: 768px) {
   .trayInner {
-    padding: 0.6rem 0.75rem;
+    padding: 10px 12px;
   }
+
   .trayActions {
     gap: 0.4rem;
+  }
+
+  /* 비교 표 → 바텀시트: 화면 아래에 붙고 위 모서리만 둥글게 합니다. */
+  .modalOverlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal {
+    max-height: 88vh;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: sheetUp 0.32s var(--ease-smooth) both;
+  }
+
+  /* 손잡이 막대 */
+  .modal::before {
+    content: '';
+    align-self: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 4px;
+    margin-top: 8px;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-tertiary);
   }
 }

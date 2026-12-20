@@ -12,6 +12,7 @@
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import SEO from '../components/SEO'
+import TopBar from '../components/TopBar'
 import styles from '../styles/StyleGuide.module.css'
 
 /**
@@ -220,27 +221,24 @@ export default function StyleGuide() {
     <div className={styles.container}>
       <SEO
         title="스타일 가이드 - 100가지 코디 팁 | DUPE"
-        description="DUPE의 스타일 가이드. 미니멀, 캐주얼, 스트리트, 오피스 등 다양한 스타일의 100가지 코디 팁과 패션 노하우를 제공합니다."
+        description="DUPE의 스타일 가이드. 미니멀, 캐주얼, 스트리트, 오피스 등 다양한 스타일의 100가지 코디 팁과 패션 노하우를 모았어요."
         canonical="https://mion-spa-info.vercel.app/style-guide"
         keywords="스타일 가이드, 코디 팁, 패션, 미니멀, 캐주얼, 스트리트 패션, 오피스룩, 빈티지 스타일"
       />
 
       <div className={styles.content}>
-        {/* 헤더 */}
+        <TopBar title="스타일 가이드" />
+        {/* 헤더 — 상단 바에 제목이 있으니 한 줄 설명만 둡니다. */}
         <header className={styles.header}>
-          <Link href="/" className={styles.backLink}>
-            ← 홈으로 돌아가기
-          </Link>
-          <h1 className={styles.title}>스타일 가이드</h1>
           <p className={styles.subtitle}>
-            100가지 스타일 팁으로 나만의 패션을 완성하세요
+            100가지 스타일 팁으로 나만의 패션을 완성해 보세요
           </p>
         </header>
 
         {/* 소개 섹션 */}
         <section className={styles.intro}>
           <p className={styles.introText}>
-            DUPE가 제공하는 스타일 가이드는 다양한 패션 스타일과 코디 노하우를 담고 있습니다.
+            DUPE가 제공하는 스타일 가이드는 다양한 패션 스타일과 코디 노하우를 담고 있어요.
             미니멀부터 스트리트까지, 초보자도 쉽게 따라할 수 있는 팁부터 고급 기법까지
             모든 것을 한 곳에서 만나보세요.
           </p>
@@ -304,10 +302,8 @@ export default function StyleGuide() {
             <div key={guide.id} className={styles.card}>
               <div className={styles.cardHeader}>
                 <span className={styles.cardNumber}>#{guide.id}</span>
-                <span
-                  className={styles.difficultyBadge}
-                  style={{ backgroundColor: DIFFICULTY_INFO[guide.difficulty].color }}
-                >
+                {/* 난이도는 회색 pill로만 표시합니다(유채색은 할인 표시에만 씀). */}
+                <span className={styles.difficultyBadge}>
                   {DIFFICULTY_INFO[guide.difficulty].label}
                 </span>
               </div>
@@ -325,7 +321,7 @@ export default function StyleGuide() {
         {/* 결과 없음 */}
         {filteredGuides.length === 0 && (
           <div className={styles.noResults}>
-            <p>검색 결과가 없습니다.</p>
+            <p>검색 결과가 없어요.</p>
             <p>다른 키워드로 검색해보세요.</p>
           </div>
         )}
@@ -337,7 +333,7 @@ export default function StyleGuide() {
             DUPE에서 합리적인 가격의 상품을 찾아보세요.
           </p>
           <Link href="/" className={styles.ctaButton}>
-            세일 상품 보러가기
+            세일 상품 보러 가기
           </Link>
         </section>
       </div>

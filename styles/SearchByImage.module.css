@@ -1,109 +1,77 @@
-/* 사진으로 찾기 — Ledger: 괘선과 여백으로 구획하고 장식은 쓰지 않습니다. */
+/**
+ * 사진으로 찾기 — 토스식
+ *
+ * - 업로드: 큰 둥근 점선 카드(드롭존)
+ * - 진행: 단계 표시(옷 분리 → 상품 찾기) + 스켈레톤 카드
+ * - 결과: 2열(넓은 화면은 자동) 카드 그리드
+ * - 사진 비교: 모바일은 아래에서 올라오는 바텀시트, 데스크톱은 가운데 둥근 모달
+ */
 .container {
   min-height: 100vh;
+  word-break: keep-all;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
   background: var(--color-bg);
   color: var(--color-text);
 }
 
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: var(--color-surface);
-  border-bottom: 0.5px solid var(--color-border);
-}
-
-.headerContent {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-6);
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.backLink {
-  font-size: 0.875rem;
-  color: var(--color-text-light);
-  text-decoration: none;
-}
-
-.backLink:hover {
-  color: var(--color-text);
-}
-
 .main {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 0 var(--space-6) var(--space-16);
+  padding: 0 0 var(--space-16);
 }
 
 .pageHead {
-  padding: var(--space-10) 0 var(--space-5);
-  border-bottom: 2px solid var(--color-rule-strong);
-}
-
-.eyebrow {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-text-light);
+  padding: var(--space-4) 0 var(--space-2);
 }
 
 .title {
-  margin: var(--space-2) 0 0;
-  font-size: 1.875rem;
+  margin: 0;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .lead {
-  max-width: 44rem;
-  margin: var(--space-3) 0 0;
-  font-size: 0.9375rem;
+  max-width: 40rem;
+  margin: var(--space-2) 0 0;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--color-text-light);
 }
 
 .uploadRow {
   display: grid;
-  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-  gap: var(--space-8);
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: var(--space-6);
   align-items: start;
-  padding: var(--space-8) 0 var(--space-6);
+  padding: var(--space-6) 0;
 }
 
+/* ── 드롭존: 큰 둥근 점선 카드 ── */
 .dropzone {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   aspect-ratio: 4 / 3;
-  border: 1px dashed var(--color-rule-strong);
+  border: 2px dashed var(--color-bg-tertiary);
   border-radius: var(--radius-card);
   background: var(--color-bg-secondary);
   cursor: pointer;
   overflow: hidden;
-  transition: background var(--transition-fast);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .dropzone:hover,
 .dropzoneActive {
+  border-color: var(--color-text-lighter);
   background: var(--color-bg-tertiary);
 }
 
 /* 키보드로 파일 입력에 초점이 오면 영역 전체에 표시합니다. */
 .dropzone:focus-within {
-  outline: 2px solid var(--color-rule-strong);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -119,16 +87,30 @@
 .dropzoneText {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-1);
   padding: var(--space-6);
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: 14px;
   color: var(--color-text-light);
   pointer-events: none;
 }
 
+.dropzoneIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--space-3);
+  border-radius: 50%;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
 .dropzoneText strong {
-  font-size: 0.9375rem;
+  font-size: 17px;
+  font-weight: 700;
   color: var(--color-text);
 }
 
@@ -141,83 +123,268 @@
 .uploadSide {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--space-4);
 }
 
 .note {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--color-text-light);
 }
 
 .error {
   margin: 0;
-  font-size: 0.8125rem;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-discount-tint);
+  font-size: 14px;
   color: var(--color-danger);
 }
 
+/* ── 필터 칩 ── */
 .filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-8);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
 }
 
 .filterGroup {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filterGroup::-webkit-scrollbar {
+  display: none;
 }
 
 .chip {
-  height: 32px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
   border-radius: var(--radius-chip);
-  background: transparent;
+  background: var(--color-bg-secondary);
   color: var(--color-text-light);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .chip:hover {
-  border-color: var(--color-rule-strong);
+  background: var(--color-bg-tertiary);
   color: var(--color-text);
 }
 
-.chipOn {
-  border-color: var(--color-primary);
+.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chipOn,
+.chipOn:hover {
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
-.chipOn:hover {
+/* ── 진행 상태: 단계 표시 + 스켈레톤 ── */
+.progress {
+  padding-top: var(--space-2);
+}
+
+.steps {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  counter-increment: step;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-lighter);
+}
+
+/* 단계 번호 동그라미 */
+.steps li::before {
+  content: counter(step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-light);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 단계 사이 짧은 연결선 */
+.steps li + li {
+  padding-left: var(--space-5);
+  background: linear-gradient(var(--color-bg-tertiary), var(--color-bg-tertiary)) left center / 12px 2px no-repeat;
+}
+
+.steps .stepNow {
+  color: var(--color-text);
+}
+
+.steps .stepNow::before {
+  background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
-/* 웹에서 찾은 결과 — 우리 상품 카드와 구분되도록 링크 목록 형태로 둡니다. */
-.webSection {
-  padding: var(--space-8) 0 var(--space-6);
-  border-top: 1px solid var(--color-border);
-  margin-top: var(--space-8);
-  scroll-margin-top: 5rem;
+.steps .stepDone::before {
+  content: '✓';
+  background: var(--color-text-lighter);
+  color: var(--color-bg);
 }
 
+.progressText {
+  margin: 0 0 var(--space-5);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.skeletonCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.skeletonImage,
+.skeletonLine {
+  display: block;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(90deg, var(--shimmer-from) 25%, var(--shimmer-to) 50%, var(--shimmer-from) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeletonImage {
+  aspect-ratio: 3 / 4;
+}
+
+.skeletonLine {
+  height: 14px;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonShort {
+  width: 60%;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* ── 결과 ── */
+.results {
+  min-height: 12rem;
+  padding-top: var(--space-6);
+}
+
+.resultsTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.resultsCount {
+  color: var(--color-text-lighter);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-8) var(--space-4);
+}
+
+.state {
+  padding: var(--space-12) var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-secondary);
+  text-align: center;
+  font-size: 15px;
+  color: var(--color-text-light);
+}
+
+.state p {
+  margin: 0 0 var(--space-4);
+}
+
+.state p:last-child {
+  margin-bottom: 0;
+}
+
+/* 보조 버튼 — 회색 면 */
+.ghostButton {
+  height: 44px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ghostButton:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.state .ghostButton {
+  background: var(--color-bg);
+}
+
+/* ── 웹에서 찾은 결과 ── */
 .googleLink {
-  display: inline-block;
-  margin: var(--space-2) 0 var(--space-4);
-  font-size: 0.875rem;
-  text-underline-offset: 4px;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-chip);
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.webSection {
+  margin-top: var(--space-10);
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-secondary);
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-4));
 }
 
 .webNote {
   margin: 0 0 var(--space-5);
-  font-size: 0.8125rem;
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--color-text-light);
 }
 
@@ -225,10 +392,22 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
   overflow-wrap: anywhere;
-  gap: 24px 16px;
+  gap: var(--space-6) var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.webList li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.webList .ghostButton {
+  height: 36px;
+  font-size: 13px;
+  background: var(--color-bg);
 }
 
 .webCard {
@@ -243,9 +422,8 @@
   display: block;
   aspect-ratio: 3 / 4;
   margin-bottom: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-bg-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
   overflow: hidden;
 }
 
@@ -256,11 +434,9 @@
 }
 
 .webBrand {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--color-text-light);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
 }
 
 .webTitle {
@@ -268,87 +444,30 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-size: 14px;
   line-height: 1.45;
+  color: var(--color-text-light);
 }
 
 .webLink {
-  font-size: 0.75rem;
-  color: var(--color-text-light);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
 }
 
-.webCard:hover .webLink,
 .webCard:hover .webTitle {
   color: var(--color-text);
-  text-decoration: underline;
-}
-
-.results {
-  min-height: 12rem;
-  padding-top: var(--space-8);
-}
-
-.resultsTitle {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-5);
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-
-.resultsCount {
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  color: var(--color-text-light);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-  gap: 32px 20px;
-}
-
-.state {
-  padding: var(--space-12) 0;
-  text-align: center;
-  color: var(--color-text-light);
-}
-
-.state p {
-  margin: 0 0 var(--space-4);
-}
-
-.ghostButton {
-  height: 36px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-card);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ghostButton:hover {
-  background: var(--color-bg-secondary);
 }
 
 @media (max-width: 720px) {
   .webList, .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 12px;
+    gap: var(--space-6) var(--space-3);
   }
 
   .uploadRow {
     grid-template-columns: 1fr;
     gap: var(--space-4);
-  }
-
-  .title {
-    font-size: 1.5rem;
   }
 }
 
@@ -356,28 +475,77 @@
   .dropzone {
     transition: none;
   }
+
+  .skeletonImage,
+  .skeletonLine {
+    animation: none;
+  }
 }
 
+/* ── 사진 비교 대화상자 — 데스크톱: 가운데 둥근 모달 ── */
 /* 외부 이미지의 옷 기장을 자르지 않고 비교합니다. */
 .comparison {
   width: min(94vw, 920px);
   max-height: 92dvh;
-  padding: 16px;
+  padding: var(--space-5);
   border: 0;
   border-radius: var(--radius-card);
   margin: auto;
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-2xl);
 }
-.comparison::backdrop { background: rgb(0 0 0 / 35%); }
+.comparison::backdrop { background: rgb(0 0 0 / 45%); }
 .comparison > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
-.comparison img { width: 100%; height: min(62vh, 70vw); object-fit: contain; }
-.comparison button { float: right; }
+.comparison img {
+  width: 100%;
+  height: min(62vh, 70vw);
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+}
+.comparison .ghostButton {
+  display: block;
+  width: 100%;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 16px;
+  font-weight: 700;
+}
 
-/* 실제 사진 크기에 맞춘 좌표계 안에서만 바깥 영역을 어둡게 합니다. */
+/* 모바일: 화면 아래에서 올라오는 바텀시트 (위 모서리만 둥글게 + 손잡이 막대) */
+@media (max-width: 768px) {
+  .comparison {
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    margin: auto 0 0;
+    padding: var(--space-6) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+  .comparison::before {
+    content: '';
+    position: absolute;
+    top: var(--space-2);
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: var(--color-bg-tertiary);
+  }
+  .comparison img { height: min(52vh, 70vw); }
+}
+
+/* ── 업로드한 사진 위 옷 영역 표시 ── */
+/* 사진 무대는 테마와 상관없이 어둡게 둡니다(사진 바깥 영역을 어둡게 처리하는 효과와 맞추기 위해). */
 .dropzone.hasPhoto {
   aspect-ratio: auto;
   background: #101011;
@@ -403,7 +571,7 @@
 .focus {
   position: absolute;
   box-sizing: border-box;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   box-shadow: 0 0 0 1200px rgb(0 0 0 / 35%);
   transition: all 220ms ease-out;
 }
@@ -421,30 +589,39 @@
   position: absolute;
   top: 12px;
   right: 12px;
-  border-radius: 32px;
+  border-radius: var(--radius-chip);
   padding: 7px 14px;
   background: rgb(10 10 12 / 84%);
   color: white;
   font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
-.picker { width: 100%; }
-.picker h2 { font-size: 1.125rem; margin: 0 0 6px; }
-.picker h2 span { color: var(--color-text-light); font-weight: 400; }
+
+/* ── 사진 속 옷 고르기 ── */
+.picker {
+  width: 100%;
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-secondary);
+}
+.picker h2 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+.picker h2 span { color: var(--color-text-lighter); }
 .parts {
   display: flex;
   overflow-x: auto;
-  gap: 10px;
-  margin-top: 14px;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
   padding: 3px;
 }
 .parts button {
   flex: 0 0 clamp(84px, 26%, 112px);
-  padding: 2px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface);
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
   color: var(--color-text);
+  font: inherit;
   cursor: pointer;
 }
 .parts img {
@@ -452,13 +629,13 @@
   width: 100%;
   aspect-ratio: 1;
   object-fit: contain;
-  border-radius: 7px;
+  border-radius: var(--radius-md);
+  /* 잘라낸 옷 이미지가 투명 배경이라 테마와 상관없이 흰 바탕에 보여 줍니다. */
   background: white;
 }
-.parts span { display: block; padding: 8px 0; font-size: 13px; }
+.parts span { display: block; padding: 8px 0 4px; font-size: 13px; }
 .parts button[aria-pressed="true"] {
-  border-color: var(--color-text);
-  box-shadow: 0 0 0 1px var(--color-text);
+  box-shadow: 0 0 0 2px var(--color-primary);
   font-weight: 700;
 }
 .parts button[aria-pressed="true"] span::before { content: '✓ '; }
