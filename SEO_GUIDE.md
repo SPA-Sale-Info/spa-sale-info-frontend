@@ -4,23 +4,23 @@
 
 ## ✅ 완료된 작업
 
-### 1. Meta Tags 최적화 (`pages/_document.js`)
-- **기본 메타 태그**: charset, viewport, description, keywords, author
+### 1. Meta Tags 최적화 (`components/SEO.tsx`, `pages/_document.tsx`)
+- **기본 메타 태그**: charset, viewport, description, keywords, author (`SEO.tsx`에서 페이지마다 설정)
 - **Open Graph 태그**: SNS 공유 시 표시될 정보 (Facebook, LinkedIn 등)
 - **Twitter Card 태그**: 트위터 공유 시 표시될 정보
-- **검색엔진 크롤링 설정**: robots, googlebot 태그
+- **검색엔진 크롤링 설정**: robots, googlebot, bingbot, yeti 메타 태그
 
 ### 2. robots.txt (`public/robots.txt`)
 - 모든 검색엔진 크롤러 허용
 - API 및 Next.js 내부 경로는 크롤링 제외
 - Sitemap 위치 명시
 
-### 3. sitemap.xml (`public/sitemap.xml`)
-- 메인 페이지 URL 등록
+### 3. sitemap.xml (`pages/sitemap.xml.ts`)
+- 메인 페이지와 브랜드별 URL(`/?brand=HM` 형태) 등록. 정적 파일이 아니라 요청 시 생성합니다.
 - 업데이트 주기 및 우선순위 설정
-- **중요**: 실제 배포 시 도메인 변경 필요
+- **중요**: 도메인(`mion-spa-info.vercel.app`)이 코드에 고정되어 있습니다. 도메인을 바꾸면 이 파일과 `SEO.tsx`, `robots.txt`를 함께 수정하세요.
 
-### 4. 구조화된 데이터 (JSON-LD) (`pages/index.js`)
+### 4. 구조화된 데이터 (JSON-LD) (`pages/index.tsx`, `pages/product/[id].tsx`)
 - **WebSite 스키마**: 사이트 정보 및 검색 기능
 - **ItemList 스키마**: 상품 목록 정보
 - **Product 스키마**: 개별 상품 정보 (가격, 브랜드 포함)
@@ -35,29 +35,18 @@
 ### 실제 도메인
 **https://mion-spa-info.vercel.app** ✅
 
-모든 파일에 도메인 설정 완료:
-- `pages/_document.js` ✅
+도메인이 코드에 설정되어 있습니다:
+- `components/SEO.tsx` ✅ (canonical, og:url, 기본 og:image)
 - `public/robots.txt` ✅
-- `public/sitemap.xml` ✅
-- `pages/index.js` ✅
+- `pages/sitemap.xml.ts` ✅ (`public/sitemap.xml` 파일은 없습니다)
+- `pages/index.tsx` ✅
 
-### 2. Open Graph 이미지 추가
-```javascript
-// pages/_document.js에 추가
-<meta property="og:image" content="https://yourdomain.com/og-image.jpg" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-```
-
-추천 사이즈: 1200x630px
+### 2. Open Graph 이미지 (적용됨)
+- 기본 og:image는 `public/og-image.png`이며 `components/SEO.tsx`의 `ogImage` 기본값으로 연결되어 있습니다.
+- 추천 사이즈: 1200x630px. 다른 이미지를 쓰려면 `SEO` 컴포넌트의 `ogImage` prop을 지정합니다.
 
 ### 3. favicon 최적화
-다양한 디바이스를 위한 아이콘 추가:
-```javascript
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-```
+현재 있는 아이콘: `public/favicon.ico`, `public/favicon.svg`(apple-touch-icon 겸용), `public/icons/icon-192x192.png`, `public/icons/icon-512x512.png` (`manifest.json`에서 사용). 32px/16px PNG와 180px apple-touch-icon 파일은 없습니다.
 
 ## 📊 검색엔진 등록
 

@@ -1,5 +1,7 @@
 # ✅ Sitemap 오류 수정 완료!
 
+> **현재 상태 (2026-11-15 확인)**: `public/sitemap.xml` 정적 파일은 없습니다. `pages/sitemap.xml.ts`가 요청 시 XML을 만들고 `Cache-Control: s-maxage=86400`을 보냅니다. 아래의 정적 파일 기준 설명(날짜 수동 갱신, 브랜드 페이지 URL)은 과거 기록입니다. 브랜드 항목은 `/?brand=CODE` 형태입니다.
+
 ## 🔧 수정한 문제
 
 ### 문제: "사이트맵을 읽을 수 없음" 오류

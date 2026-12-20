@@ -4,15 +4,15 @@
 
 ### 🎯 적용한 해결책
 
-**동적 Sitemap 생성 (Next.js API Route)**
+**동적 Sitemap 생성 (`pages/sitemap.xml.ts`, `getServerSideProps`)**
 
-정적 파일(`public/sitemap.xml`) 대신 **동적 생성 API**를 만들었습니다.
+정적 파일(`public/sitemap.xml`) 대신 **요청 시 XML을 만드는 페이지**를 만들었습니다. (API Route가 아닙니다.)
 
 #### 장점:
 1. ✅ **항상 최신 날짜** - 현재 시간을 자동으로 생성
-2. ✅ **캐시 문제 없음** - 매 요청마다 새로 생성
+2. ⚠️ **캐시** - 매 요청마다 생성하지만, 응답에 `Cache-Control: public, s-maxage=86400`이 있어 CDN이 하루 동안 캐시할 수 있습니다. 배포 직후 날짜가 바로 안 바뀌면 이 캐시를 의심하세요.
 3. ✅ **정확한 Content-Type** - `application/xml; charset=utf-8`
-4. ✅ **브랜드 자동 추가** - 코드에서 관리하므로 실수 방지
+4. ✅ **브랜드 자동 추가** - 코드에서 관리하므로 실수 방지 (`/?brand=CODE` 형태, 8개 브랜드)
 
 ---
 
@@ -159,23 +159,23 @@ content-type: application/xml; charset=utf-8
 curl -s https://mion-spa-info.vercel.app/sitemap.xml | xmllint --noout -
 ```
 
-오류가 나면 `pages/sitemap.xml.js` 코드 확인
+오류가 나면 `pages/sitemap.xml.ts` 코드 확인
 
 ---
 
 ## 🔄 sitemap 재생성 방법
 
-동적 sitemap은 **매 요청마다 자동 재생성**됩니다!
+동적 sitemap은 요청마다 생성되지만, CDN이 `s-maxage=86400`(1일) 동안 캐시합니다.
 
-### 즉시 재생성
-1. 브라우저에서 sitemap.xml 새로고침
+### 확인
+1. 브라우저에서 sitemap.xml 새로고침 (CDN 캐시가 있으면 최대 1일 이전 값이 보일 수 있음)
 2. 또는 명령어 실행:
    ```bash
-   curl https://mion-spa-info.vercel.app/sitemap.xml
+   curl -I https://mion-spa-info.vercel.app/sitemap.xml
    ```
 
 ### 코드 수정 후
-1. `pages/sitemap.xml.js` 파일 수정
+1. `pages/sitemap.xml.ts` 파일 수정
 2. Git 커밋 & 푸시
 3. Vercel 자동 배포 대기 (1~2분)
 4. Google Search Console 재제출
@@ -204,7 +204,7 @@ curl -s https://mion-spa-info.vercel.app/sitemap.xml | xmllint --noout -
 - 메인 페이지: `priority 1.0` (최우선)
 - 브랜드 페이지: `priority 0.8` (높음)
 
-더 중요한 페이지가 있다면 `pages/sitemap.xml.js`에서 수정
+더 중요한 페이지가 있다면 `pages/sitemap.xml.ts`에서 수정
 
 ### 2. 여러 Sitemap 사용
 페이지가 많아지면 (50,000개 초과) sitemap을 나눌 수 있음:
@@ -249,14 +249,14 @@ npm install next-sitemap
 - **Google Search Console**: https://search.google.com/search-console
 - **Sitemap 프로토콜**: https://www.sitemaps.org
 - **Google Sitemap 가이드**: https://developers.google.com/search/docs/crawling-indexing/sitemaps
-- **Next.js API Routes**: https://nextjs.org/docs/api-routes/introduction
+- **Next.js getServerSideProps**: https://nextjs.org/docs/pages/building-your-application/data-fetching/get-server-side-props
 
 ---
 
 ## 🎯 최종 정리
 
 ### 해결 방법:
-✅ 동적 sitemap 생성 (`pages/sitemap.xml.js`)
+✅ 동적 sitemap 생성 (`pages/sitemap.xml.ts`)
 
 ### 제출 방법:
 1. Google Search Console → Sitemaps

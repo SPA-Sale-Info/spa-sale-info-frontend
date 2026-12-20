@@ -8,20 +8,20 @@
 ```
 Spring Boot                          Next.js (이 프로젝트)
 ├── controller/                      ├── pages/
-│   └── ProductController.java       │   ├── index.js (메인 페이지 = Controller + View)
-│                                    │   ├── _app.js (전역 설정)
-├── service/                         │   └── products/[id].js (상품 상세)
+│   └── ProductController.java       │   ├── index.tsx (메인 페이지 = Controller + View)
+│                                    │   ├── _app.tsx (전역 설정)
+├── service/                         │   └── product/[id].tsx (상품 상세)
 │   └── ProductService.java          │
 │                                    ├── components/
-├── repository/                      │   ├── ProductCard.js (재사용 UI 컴포넌트)
-│   └── ProductRepository.java       │   ├── BrandFilter.js
-│                                    │   └── CategoryFilter.js
+├── repository/                      │   ├── ProductCard.tsx (재사용 UI 컴포넌트)
+│   └── ProductRepository.java       │   ├── BrandFilter.tsx
+│                                    │   └── CategoryFilter.tsx
 ├── domain/                          │
 │   └── Product.java                 ├── utils/
-│                                    │   └── api.js (백엔드 API 호출 = RestTemplate/FeignClient)
+│                                    │   └── api.ts (백엔드 API 호출 = RestTemplate/FeignClient)
 └── dto/                             │
     └── ProductResponse.java         ├── hooks/
-                                     │   └── useFavorites.js (재사용 로직 = Service 로직)
+                                     │   └── useFavorites.ts (재사용 로직 = Service 로직)
                                      │
                                      └── styles/
                                          └── Home.module.css (CSS 스타일)
@@ -32,15 +32,15 @@ Spring Boot                          Next.js (이 프로젝트)
 #### 1. `pages/` - Controller + View의 역할
 - **Spring Boot의 @Controller + @GetMapping**과 유사
 - 파일명이 곧 URL 경로
-  - `pages/index.js` → `http://localhost:3000/` (루트)
-  - `pages/products/[id].js` → `http://localhost:3000/products/123`
+  - `pages/index.tsx` → `http://localhost:3000/` (루트)
+  - `pages/product/[id].tsx` → `http://localhost:3000/product/123`
 - **역할**:
   - URL 라우팅
   - 데이터 로딩
   - UI 렌더링
 
 ```javascript
-// pages/index.js
+// pages/index.tsx
 export default function HomePage() {
   // Spring Boot의 Controller 메서드와 비슷
   return <div>메인 페이지</div>
@@ -53,7 +53,7 @@ export default function HomePage() {
 - 예: 상품 카드, 버튼, 필터 등
 
 ```javascript
-// components/ProductCard.js
+// components/ProductCard.tsx
 export default function ProductCard({ product }) {
   // Spring에서 <th:block th:fragment="productCard">와 비슷
   return (
@@ -65,15 +65,16 @@ export default function ProductCard({ product }) {
 }
 ```
 
-#### 3. `utils/api.js` - 백엔드 API 클라이언트
+#### 3. `utils/api.ts` - 백엔드 API 클라이언트
 - **Spring Boot의 RestTemplate, FeignClient**와 동일한 역할
 - 백엔드 서버에 HTTP 요청을 보냄
+- 실제 파일은 `utils/api.ts`이며, 브라우저는 `/api/v1/...` 상대 경로로 요청하고 `next.config.js`의 rewrites가 백엔드로 중계합니다. 아래 코드는 개념 설명용으로 단순화한 예시입니다.
 
 ```javascript
-// utils/api.js
+// utils/api.ts (단순화한 예시)
 export async function fetchProducts() {
   // RestTemplate.getForObject()와 동일
-  const response = await fetch('http://localhost:8080/api/products')
+  const response = await fetch('/api/v1/products/sale?page=0&size=12')
   return response.json()
 }
 ```
@@ -83,7 +84,7 @@ export async function fetchProducts() {
 - 비즈니스 로직을 분리하여 재사용
 
 ```javascript
-// hooks/useFavorites.js
+// hooks/useFavorites.ts
 export default function useFavorites() {
   // ProductService.addFavorite()와 비슷
   const addFavorite = (productId) => {
@@ -106,7 +107,7 @@ Client → Controller → Service → Repository → Database
 
 ### Next.js/React 패턴
 ```
-Browser → pages/index.js → utils/api.js → Backend API (Spring Boot)
+Browser → pages/index.tsx → utils/api.ts → Backend API (Spring Boot)
               ↓
          components/ (UI 렌더링)
               ↓
@@ -206,10 +207,10 @@ public class ProductService {
 
 #### Next.js에서 백엔드 API 호출
 ```javascript
-// utils/api.js
+// utils/api.ts (단순화한 예시)
 export async function fetchProducts() {
   try {
-    const response = await fetch('http://localhost:8080/api/products')
+    const response = await fetch('/api/v1/products/sale?page=0&size=12')
 
     if (!response.ok) {
       throw new Error('API 요청 실패')
@@ -223,7 +224,7 @@ export async function fetchProducts() {
   }
 }
 
-// pages/index.js (사용하는 곳)
+// pages/index.tsx (사용하는 곳)
 useEffect(() => {
   async function loadProducts() {
     const products = await fetchProducts()
@@ -260,7 +261,8 @@ public class ProductController {
 }
 ```
 
-#### Next.js 페이지 (pages/index.js)
+#### Next.js 페이지 (pages/index.tsx)
+> 아래 예시는 설명용 단순화입니다. 실제 `fetchSaleProducts`의 파라미터는 `brands`, `genders`, `categories` 등 배열형이며 `utils/api.ts`의 타입을 참고하세요.
 ```javascript
 export default function HomePage() {
   // State = 컴포넌트의 데이터 저장소
