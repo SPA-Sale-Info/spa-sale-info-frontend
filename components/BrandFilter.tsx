@@ -230,9 +230,9 @@ function BrandFilter({ selectedBrand, onBrandChange }: BrandFilterProps) {
       <details className={styles.sales} onToggle={event => {
         if (event.currentTarget.open && !sales) void loadSales();
       }}>
-        <summary>등록 브랜드별 할인 정보</summary>
-        {failed ? <p role="alert">할인 정보를 가져오지 못했습니다. 다시 열어 주세요.</p>
-          : !sales ? <p>불러오는 중…</p> : !sales.length ? <p>표시할 할인 정보가 없습니다.</p>
+        <summary>브랜드별 할인 정보 보기</summary>
+        {failed ? <p role="alert">할인 정보를 가져오지 못했어요. 다시 열어 주세요.</p>
+          : !sales ? <p>불러오는 중…</p> : !sales.length ? <p>표시할 할인 정보가 없어요.</p>
           : sales.map(row => {
             const updated = row.latestProductUpdate;
             const recent = row.recent;
@@ -250,7 +250,7 @@ function BrandFilter({ selectedBrand, onBrandChange }: BrandFilterProps) {
               </div>
             );
           })}
-        <small>재고 있는 할인 상품 기준 · 날짜는 브랜드별 마지막 상품 갱신일입니다.</small>
+        <small>재고 있는 할인 상품 기준 · 날짜는 브랜드별 마지막 상품 갱신일이에요.</small>
       </details>
     </div>
   );

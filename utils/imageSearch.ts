@@ -20,13 +20,13 @@ export type FileCheck = { ok: true } | { ok: false; reason: string };
 /** 선택한 파일을 받아도 되는지 확인합니다. */
 export function validateImageFile(file: { type: string; size: number }): FileCheck {
   if (!file.type || !file.type.startsWith('image/')) {
-    return { ok: false, reason: '이미지 파일만 올릴 수 있습니다.' };
+    return { ok: false, reason: '이미지 파일만 올릴 수 있어요.' };
   }
   if (file.size <= 0) {
-    return { ok: false, reason: '빈 파일입니다. 다른 사진을 선택해 주세요.' };
+    return { ok: false, reason: '빈 파일이에요. 다른 사진을 골라 주세요.' };
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return { ok: false, reason: '사진이 너무 큽니다. 15MB 이하의 사진을 올려 주세요.' };
+    return { ok: false, reason: '사진이 너무 커요. 15MB 이하의 사진을 올려 주세요.' };
   }
   return { ok: true };
 }
@@ -50,7 +50,7 @@ export type SearchView =
   | { kind: 'empty'; message: string }
   | { kind: 'unavailable'; message: string; retryable: boolean };
 
-const GENERIC_FAILURE = '검색에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+const GENERIC_FAILURE = '검색하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
 /** 서버가 정상 응답(200)했을 때: 결과가 있으면 목록, 없으면 이유에 맞는 안내를 고릅니다. */
 export function describeSearchOutcome(result: ImageSearchResult): SearchView {
@@ -59,14 +59,14 @@ export function describeSearchOutcome(result: ImageSearchResult): SearchView {
   }
   switch (result.unavailableReason) {
     case 'DISABLED':
-      return { kind: 'unavailable', message: '지금은 사진 검색을 쓸 수 없습니다.', retryable: false };
+      return { kind: 'unavailable', message: '지금은 사진 검색을 쓸 수 없어요.', retryable: false };
     case 'SEARCH_ERROR':
       return { kind: 'unavailable', message: GENERIC_FAILURE, retryable: true };
     default:
       // NO_MATCH, 그리고 서버가 나중에 추가할 수 있는 모르는 값
       return {
         kind: 'empty',
-        message: '비슷한 세일 상품을 찾지 못했습니다. 다른 사진이나 필터로 다시 찾아보세요.',
+        message: '비슷한 세일 상품을 찾지 못했어요. 다른 사진이나 필터로 다시 찾아보세요.',
       };
   }
 }
@@ -87,36 +87,36 @@ export function describeDetection(result: ImageSearchResult): string | null {
   if (details.includes('체크')) {
     const checked = result.items.some(item => item.matchedDetails?.includes('체크'));
     return checked
-      ? '사진의 체크 무늬를 기준으로 골랐습니다. 가디건만 보려면 가디건을 선택하세요.'
-      : '체크 무늬가 확인된 상품이 없어 선택한 종류의 다른 무늬도 보여드립니다.';
+      ? '사진의 체크 무늬를 기준으로 골랐어요. 가디건만 보려면 가디건을 선택하세요.'
+      : '체크 무늬가 확인된 상품이 없어 선택한 종류의 다른 무늬도 보여 드려요.';
   }
   if (details.includes('트렌치') && result.items.some(item => item.matchedDetails?.includes('트렌치'))) {
-    if (details.includes('롱')) return '긴 트렌치코트로 인식해 숏·크롭 표기가 있는 상품은 제외했습니다.';
-    if (details.includes('크롭')) return '짧은 트렌치로 인식해 숏·크롭 상품을 찾았습니다.';
+    if (details.includes('롱')) return '긴 트렌치코트로 인식해 숏·크롭 표기가 있는 상품은 뺐어요.';
+    if (details.includes('크롭')) return '짧은 트렌치로 인식해 숏·크롭 상품을 찾았어요.';
   }
   const detected = result.detectedCategory ? DETECTED_LABELS[result.detectedCategory] : undefined;
   const widened = result.widenedTo ? WIDENED_LABELS[result.widenedTo] : undefined;
   if (!detected) {
-    return widened ? `사진과 비슷한 상품을 ${widened} 전체에서 찾았습니다.` : null;
+    return widened ? `사진과 비슷한 상품을 ${widened} 전체에서 찾았어요.` : null;
   }
   return widened
-    ? `사진에서 인식한 종류는 ${detected}입니다. 비슷한 상품을 ${widened} 전체에서 찾았습니다.`
-    : `사진을 ${detected}(으)로 인식해 ${detected}만 찾았습니다. 다른 종류를 보려면 위에서 분류를 고르세요.`;
+    ? `사진을 ${detected}(으)로 인식했어요. 비슷한 상품을 ${widened} 전체에서 찾았어요.`
+    : `사진을 ${detected}(으)로 인식해 ${detected}만 찾았어요. 다른 종류를 보려면 위에서 분류를 고르세요.`;
 }
 
 /** 요청이 실패했을 때(HTTP 오류, 네트워크 오류): 상태 코드에 맞는 안내를 고릅니다. */
 export function describeSearchFailure(status: number | undefined, serverMessage?: string): SearchView {
   if (status === 429) {
-    return { kind: 'unavailable', message: '요청이 많습니다. 잠시 후 다시 시도해 주세요.', retryable: true };
+    return { kind: 'unavailable', message: '요청이 많아요. 잠시 후 다시 시도해 주세요.', retryable: true };
   }
   if (status === 413) {
-    return { kind: 'unavailable', message: '사진이 너무 큽니다. 다른 사진으로 시도해 주세요.', retryable: false };
+    return { kind: 'unavailable', message: '사진이 너무 커요. 다른 사진으로 시도해 주세요.', retryable: false };
   }
   if (status === 400) {
     // 서버가 이유를 알려준 경우(예: 이미지를 읽을 수 없음) 그 문구를 그대로 보여줍니다.
     return {
       kind: 'unavailable',
-      message: serverMessage || '사진을 처리할 수 없습니다. 다른 사진으로 시도해 주세요.',
+      message: serverMessage || '사진을 처리할 수 없어요. 다른 사진으로 시도해 주세요.',
       retryable: false,
     };
   }
@@ -164,7 +164,7 @@ export type WebView =
   | { kind: 'hidden' }
   | { kind: 'note'; message: string };
 
-const WEB_FAILURE = '웹 검색에 실패했습니다.';
+const WEB_FAILURE = '웹 검색을 하지 못했어요.';
 
 /** 서버가 정상 응답했을 때의 웹 결과 상태. 기능이 꺼진 서버에서는 영역을 숨깁니다. */
 export function describeWebOutcome(result: WebImageSearchResult): WebView {
@@ -175,11 +175,11 @@ export function describeWebOutcome(result: WebImageSearchResult): WebView {
     case 'DISABLED':
       return { kind: 'hidden' };
     case 'QUOTA_EXCEEDED':
-      return { kind: 'note', message: '이번 달 웹 검색 한도를 모두 사용했습니다.' };
+      return { kind: 'note', message: '이번 달 웹 검색 한도를 모두 썼어요.' };
     case 'SEARCH_ERROR':
       return { kind: 'note', message: WEB_FAILURE };
     default:
-      return { kind: 'note', message: 'Google 검색 결과에서 판매가와 재고를 확인한 의류 상품이 없습니다.' };
+      return { kind: 'note', message: 'Google 검색 결과에서 판매가와 재고를 확인한 의류 상품이 없어요.' };
   }
 }
 
@@ -189,7 +189,7 @@ export function describeWebFailure(status: number | undefined): WebView {
     return { kind: 'hidden' };
   }
   if (status === 429) {
-    return { kind: 'note', message: '요청이 많습니다. 잠시 후 다시 시도해 주세요.' };
+    return { kind: 'note', message: '요청이 많아요. 잠시 후 다시 시도해 주세요.' };
   }
   return { kind: 'note', message: WEB_FAILURE };
 }

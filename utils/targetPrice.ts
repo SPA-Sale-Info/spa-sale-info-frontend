@@ -27,12 +27,12 @@ export function parseTargetPrice(input: string, currentPrice: number): TargetPri
 
   const value = Number(digits);
   if (value <= 0) {
-    return { ok: false, reason: '목표 가격은 0보다 커야 합니다.' };
+    return { ok: false, reason: '목표 가격은 0보다 커야 해요.' };
   }
   if (value >= currentPrice) {
     return {
       ok: false,
-      reason: `현재가(${currentPrice.toLocaleString('ko-KR')}원)보다 낮은 가격만 설정할 수 있습니다.`,
+      reason: `현재가(${currentPrice.toLocaleString('ko-KR')}원)보다 낮은 가격만 설정할 수 있어요.`,
     };
   }
   return { ok: true, value };

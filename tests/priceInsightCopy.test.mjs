@@ -14,27 +14,27 @@ test('판정 보류는 아무것도 보여주지 않는다', () => {
 
 test('가격 변동 없음', () => {
   assert.deepEqual(describePriceInsight({ ...base, verdict: 'NO_CHANGE', changeCount: 0 }),
-    { tone: 'neutral', text: '추적 92일 동안 가격 변동 없음' });
+    { tone: 'neutral', text: '추적 92일 동안 가격이 그대로예요' });
 });
 
 test('추적 시작 이후 최저가', () => {
   assert.deepEqual(describePriceInsight({ ...base, currentPrice: 24900, verdict: 'LOWEST' }),
-    { tone: 'good', text: '추적 시작 이후 최저가' });
+    { tone: 'good', text: '추적 시작 이후 최저가예요' });
 });
 
 test('최저가에 가까움', () => {
   assert.deepEqual(describePriceInsight({ ...base, currentPrice: 26000, verdict: 'NEAR_LOWEST' }),
-    { tone: 'good', text: '최저가에 가까움 (최저 24,900원)' });
+    { tone: 'good', text: '최저가에 가까워요 (최저 24,900원)' });
 });
 
 test('최저가보다 높음: 차액과 최저가 날짜를 보여준다', () => {
   assert.deepEqual(describePriceInsight({ ...base, verdict: 'ABOVE_LOWEST' }),
-    { tone: 'neutral', text: '최저가보다 5,000원 높음 · 10월 2일에 24,900원' });
+    { tone: 'neutral', text: '최저가보다 5,000원 높아요 · 10월 2일에 24,900원이었어요' });
 });
 
 test('최저가 날짜가 없으면 날짜 부분을 뺀다', () => {
   assert.deepEqual(describePriceInsight({ ...base, lowestPriceDate: null, verdict: 'ABOVE_LOWEST' }),
-    { tone: 'neutral', text: '최저가보다 5,000원 높음 (최저 24,900원)' });
+    { tone: 'neutral', text: '최저가보다 5,000원 높아요 (최저 24,900원)' });
 });
 
 test('가격이 비어 있으면 보여주지 않는다', () => {

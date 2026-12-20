@@ -21,7 +21,7 @@ function formatPrice(price: number | null | undefined): string {
     return '가격 정보 없음';
   }
 
-  return `₩${price.toLocaleString('ko-KR')}`;
+  return `${price.toLocaleString('ko-KR')}원`;
 }
 
 function PriceHistoryChart({ originalPrice, salePrice }: PriceHistoryChartProps) {

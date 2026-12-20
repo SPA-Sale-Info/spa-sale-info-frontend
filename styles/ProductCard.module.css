@@ -1,22 +1,20 @@
 /*
- * ProductCard.module.css — DUPE "Ledger" 색인 항목
+ * ProductCard.module.css — DUPE 상품 카드 (토스식)
  *
  * ═══════════════════════════════════════════════════════════════════════
- * 이전 디자인과 무엇이 달라졌나
+ * 구성 (위 → 아래)
  * ═══════════════════════════════════════════════════════════════════════
- * 이전: 12px 라운딩 이미지 + 여백 위에 떠 있는 카드. 항목끼리 경계가 없어
- *       그리드가 "사진 모음"처럼 읽혔고, 가격은 본문 서체라 자릿수가 어긋났습니다.
+ *   [ 이미지 3:4, 모서리 16px ]   ← 찜(우상단) · 비교(좌하단) 버튼이 위에 얹힘
+ *   브랜드 · 성별                ← 회색 작은 글씨
+ *   상품명 (2줄까지)
+ *   37% 19,900원                 ← 할인율 빨강 굵게 + 가격 굵게
+ *   31,900원                     ← 원가 취소선 회색
+ *   3시간 전 업데이트   바로가기
  *
- * 지금: 각 항목이 장부의 한 행입니다.
- *   - 항목 위에 괘선(border-top)이 그어져 표(表)처럼 읽힙니다
- *   - 이미지는 각지게(2px) 지면에 그대로 놓입니다
- *   - 색인 번호(01, 02 …)가 붙습니다
- *   - 가격/할인율은 모노 등폭 + tabular-nums라 세로로 자릿수가 맞습니다
- *   - 유일한 유채색인 Markdown Red는 할인율에만 쓰입니다
- *
- * 상호작용도 바뀌었습니다. hover 시 카드를 띄우지(translateY) 않습니다.
- * 수십 개 항목이 마우스를 따라 들썩이면 목록을 훑기 어렵습니다.
- * 대신 괘선이 진해지고 이미지가 아주 미세하게 확대됩니다.
+ * 카드에는 테두리·배경이 없습니다. 이미지의 둥근 모서리와 여백만으로
+ * 카드 한 장이 구분되는 것이 토스 쇼핑 목록의 방식입니다.
+ * hover 때 카드를 띄우지(translateY) 않습니다. 수십 장이 마우스를 따라
+ * 들썩이면 목록을 훑기 어렵기 때문에 이미지만 아주 살짝 확대합니다.
  */
 
 /*
@@ -28,11 +26,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   background: transparent;
-  /* 장부의 행을 여는 괘선 */
-  border-top: 1px solid var(--color-border);
-  padding-top: 10px;
-  transition: border-color var(--duration-fast) var(--ease-smooth);
+  border-radius: var(--radius-lg);
   animation: cardFadeUp 0.45s var(--ease-out) both;
 }
 
@@ -46,20 +42,13 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* hover — 행의 괘선이 잉크색으로 진해집니다(위치 이동 없음) */
-.card:hover,
-.card:focus-within {
-  border-top-color: var(--color-rule-strong);
-}
-
 /*
  * 키보드 포커스 표시
  * 스트레치 링크는 실제 <a>가 상품명 한 줄뿐이라 기본 포커스 링이 텍스트에만
- * 얇게 걸립니다. 항목 단위로 이동하는 사용자에게는 "지금 어느 항목인지"가
- * 보여야 하므로 링크가 포커스되면 항목 전체에 아웃라인을 그립니다.
+ * 얇게 걸립니다. 링크가 포커스되면 카드 전체에 아웃라인을 그립니다.
  */
 .card:has(.productNameLink:focus-visible) {
-  outline: 2px solid var(--color-text);
+  outline: 2px solid var(--color-primary);
   outline-offset: 4px;
 }
 
@@ -70,7 +59,7 @@
   aspect-ratio: 3 / 4;
   background: var(--color-bg-secondary);
   overflow: hidden;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
 }
 
 .image {
@@ -80,10 +69,10 @@
 
 .card:hover .image,
 .card:focus-within .image {
-  transform: scale(1.02);
+  transform: scale(1.03);
 }
 
-/* 품절 — 지면 색 반투명 막을 덮고 라벨을 각진 상자로 표시합니다 */
+/* 품절 — 바탕색 반투명 막을 덮고 라벨을 잉크 pill로 표시합니다 */
 .soldOutOverlay {
   position: absolute;
   inset: 0;
@@ -91,16 +80,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--color-bg) 62%, transparent);
+  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
 }
 
 .soldOutLabel {
-  padding: 4px 10px;
-  background: var(--color-text);
-  color: var(--color-bg);
-  font-size: 11px;
+  padding: 6px 12px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.12em;
   border-radius: var(--radius-chip);
 }
 
@@ -118,25 +106,25 @@
 }
 
 /*
- * 비교 담기 버튼
- * 알약(999px) + 반투명 blur 배경이던 것을, 지면색 위의 각진 미니 버튼으로 바꿨습니다.
- * 기본 상태에서는 숨어 있다가 hover/포커스에서만 나타나 목록을 훑는 동안
- * 이미지를 가리지 않습니다. 터치 기기에서는 항상 보이게 합니다(아래 미디어 쿼리).
+ * 비교 담기 버튼 — 이미지 좌하단의 작은 pill.
+ * 마우스 기기에서는 hover/포커스 때만 나타나 이미지를 가리지 않고,
+ * 터치 기기에서는 항상 보입니다(아래 미디어 쿼리).
  */
 .compareButton {
   position: absolute;
-  bottom: 6px;
-  left: 6px;
+  bottom: 8px;
+  left: 8px;
   z-index: 3;
-  padding: 4px 8px;
-  font-size: 11px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.02em;
   font-family: var(--font-body);
   color: var(--color-text);
-  background: var(--color-bg);
-  border: 1px solid var(--color-text);
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  border: none;
   border-radius: var(--radius-chip);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   opacity: 0;
   transition:
@@ -151,16 +139,11 @@
   opacity: 1;
 }
 
-.compareButton:hover:not(:disabled) {
-  background: var(--color-text);
-  color: var(--color-bg);
-}
-
 /* 담긴 상태는 항상 보여야 합니다 — 지금 비교함에 있다는 사실이 정보입니다. */
 .compareButtonActive {
   opacity: 1;
-  background: var(--color-text);
-  color: var(--color-bg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .compareButton:disabled {
@@ -169,7 +152,7 @@
 }
 
 .card:hover .compareButton:disabled {
-  opacity: 0.35;
+  opacity: 0.4;
 }
 
 /* 마우스가 없는 기기(터치)에서는 hover가 없으므로 항상 노출합니다. */
@@ -182,57 +165,44 @@
 
 /* ── 정보 영역 ── */
 .info {
-  padding: 10px 0 0;
+  padding: 10px 2px 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
 }
 
-/* 색인 행: [번호] [브랜드] [성별] */
+/* 메타 줄: 브랜드 · 성별 — 회색 작은 글씨 */
 .meta {
   display: flex;
   align-items: baseline;
   gap: 6px;
+  min-width: 0;
 }
 
-/* 색인 번호 — 모노 등폭. 목록에서 가장 약한 위계입니다. */
-.indexNumber {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--color-text-lighter);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-/* 브랜드 — 대문자 마이크로 캡스 (장부의 열 머리글 톤) */
 .brandName {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-/* 성별 — 배지가 아니라 주석. 배경 도형 없이 색으로만 낮춥니다. */
-.genderNote {
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--color-text-lighter);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-light);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 상품명 */
+.genderNote {
+  font-size: 12px;
+  color: var(--color-text-lighter);
+  white-space: nowrap;
+}
+
+/* 상품명 — 2줄까지 */
 .productName {
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--color-text);
-  line-height: 1.4;
-  letter-spacing: -0.015em;
   margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -241,7 +211,7 @@
 
 /*
  * 상품명 링크 = "스트레치 링크".
- * ::after가 항목 전체를 덮는 투명 레이어라 어디를 눌러도 상세로 이동하면서,
+ * ::after가 카드 전체를 덮는 투명 레이어라 어디를 눌러도 상세로 이동하면서,
  * 접근성 트리에는 링크 하나만 남습니다.
  * z-index: 1 — 이미지 위, 찜/비교 버튼(3) 아래.
  */
@@ -257,59 +227,44 @@
   z-index: 1;
 }
 
-.productNameLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-/* 포커스 링은 항목 전체 아웃라인(.card:has)이 대신합니다. */
+/* 포커스 링은 카드 전체 아웃라인(.card:has)이 대신합니다. */
 .productNameLink:focus-visible {
   outline: none;
 }
 
-/* ── 가격 행 ──
- * Ledger 3번 규칙: 비교되는 숫자는 전부 모노 등폭입니다.
- * baseline 정렬 + tabular-nums로 여러 항목의 가격 자릿수가 세로로 맞습니다. */
+/* ── 가격 ── 할인율(빨강) + 할인가(잉크), 둘 다 굵게 한 줄 */
 .priceContainer {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 2px;
+  gap: 4px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.discountRate {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-discount);
 }
 
 .salePrice {
-  font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--color-text);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* 할인율 — 화면에서 유일한 유채색 */
-.discountRate {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-discount);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-}
-
-/* 원가 — 가장 약한 위계. 취소선 + 보조색 */
+/* 원가 — 가장 약한 위계. 취소선 + 회색 */
 .originalPrice {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 400;
+  font-size: 13px;
   color: var(--color-text-lighter);
   text-decoration: line-through;
-  font-variant-numeric: tabular-nums;
 }
 
 .moodTag {
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 12px;
   color: var(--color-text-light);
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -329,8 +284,7 @@
 }
 
 .updatedAt {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--color-text-lighter);
   white-space: nowrap;
   overflow: hidden;
@@ -339,27 +293,24 @@
 }
 
 /* 외부 몰 이동 — position/z-index로 스트레치 링크 레이어 위에 올려
- * 이 링크가 클릭을 정상적으로 받게 합니다. */
+ * 이 링크가 클릭을 정상적으로 받게 합니다. 텍스트 버튼이라 회색입니다. */
 .externalCta {
   position: relative;
   z-index: 2;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-light);
+  color: var(--color-text-lighter);
   text-decoration: none;
   white-space: nowrap;
   margin-left: auto;
-  border-bottom: 1px solid var(--color-border);
-  transition: color 150ms var(--ease-smooth), border-color 150ms var(--ease-smooth);
 }
 
 .externalCta:hover {
   color: var(--color-text);
-  border-bottom-color: var(--color-text);
 }
 
 /* ── 레거시 호환 ──
- * 다른 화면(찜 목록/상세)에서 참조할 수 있어 클래스만 남겨둡니다.
+ * 다른 화면에서 참조할 수 있어 클래스만 남겨둡니다.
  * 현재 JSX에서는 사용하지 않습니다. */
 .discountBadge,
 .discountBadgeOverlay,
@@ -374,14 +325,11 @@
 
 @media (max-width: 640px) {
   .productName {
-    font-size: 13px;
+    font-size: 14px;
   }
 
+  .discountRate,
   .salePrice {
-    font-size: 13px;
-  }
-
-  .discountRate {
-    font-size: 12px;
+    font-size: 15px;
   }
 }

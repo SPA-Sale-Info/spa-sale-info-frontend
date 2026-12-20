@@ -1,11 +1,10 @@
 /**
- * FavoriteButton.module.css — v4 Glassmorphism + pop 애니메이션
+ * FavoriteButton.module.css — 찜 하트 버튼 (토스식)
  *
- * 변경사항:
- * - 배경: rgba(255,255,255,0.9) → glassmorphism (backdrop-filter blur)
- * - active 상태: pop 애니메이션 (globals.css에 정의)
- * - heartBeat keyframe → globals.css의 pop keyframe 사용
- * - active 색상: #ff4757 → var(--color-danger)
+ * - small/medium: 상품 이미지 위에 얹는 둥근 버튼. 이미지 위에서도 보이도록 반투명 배경 면을 깝니다.
+ * - large: 상품 상세의 상단 바(TopBar)에 들어가는 아이콘 버튼. 뒤로 가기 버튼과 같은 모양(배경 없음).
+ * - 찜한 상태의 하트는 빨강(--color-danger)으로 채웁니다.
+ * - 색은 모두 토큰이라 다크 모드에서도 자동으로 맞춰집니다.
  */
 
 .favoriteButton {
@@ -15,25 +14,21 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  /* v4: glassmorphism */
-  background: rgba(255, 255, 255, 0.85);
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 0.5px solid rgba(255, 255, 255, 0.5);
+  border: none;
   border-radius: 50%;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-md);
   cursor: pointer;
   transition:
     background var(--duration-fast) var(--ease-smooth),
-    box-shadow var(--duration-fast) var(--ease-smooth),
     transform var(--duration-fast) var(--ease-smooth);
   z-index: 10;
 }
 
 .favoriteButton:hover {
-  background: rgba(255, 255, 255, 1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transform: scale(1.05);
+  background: var(--color-bg);
 }
 
 .favoriteButton:active {
@@ -48,11 +43,8 @@
   transition: color var(--duration-fast) var(--ease-smooth);
 }
 
-/* 찜된 상태 (active) — pop 애니메이션 적용 */
+/* 찜된 상태 — 톡 튀는 pop 애니메이션 */
 .favoriteButton.active {
-  background: rgba(255, 240, 245, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   animation: pop 0.4s var(--ease-spring);
 }
 
@@ -69,11 +61,6 @@
 }
 
 .favoriteButton.active .heartIcon {
-  color: var(--color-danger);
-  fill: var(--color-danger);
-}
-
-.favoriteButton.active:hover .heartIcon {
   color: var(--color-danger);
   fill: var(--color-danger);
 }
@@ -99,23 +86,29 @@
   height: 20px;
 }
 
+/* large — 상단 바 아이콘 버튼: 배경·그림자 없이 아이콘만, 누르면 회색 면 */
 .large {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.large:hover {
+  background: var(--color-bg-secondary);
 }
 
 .large .heartIcon {
   width: 24px;
   height: 24px;
+  color: var(--color-text);
 }
 
-/* 모바일 터치 최적화 */
+/* 모바일 터치 최적화 (이미지 위 버튼만 키웁니다) */
 @media (max-width: 768px) {
-  .favoriteButton {
-    width: 40px;
-    height: 40px;
-  }
-
   .small {
     width: 32px;
     height: 32px;
@@ -124,10 +117,5 @@
   .medium {
     width: 40px;
     height: 40px;
-  }
-
-  .large {
-    width: 48px;
-    height: 48px;
   }
 }

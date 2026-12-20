@@ -1,108 +1,65 @@
 /**
- * globals.css — DUPE 디자인 시스템 "LEDGER"
+ * globals.css — DUPE 디자인 시스템 (토스식 카드 UI)
  *
- * ═══════════════════════════════════════════════════════════════════════
- * 디자인 콘셉트: 장부(Ledger)
- * ═══════════════════════════════════════════════════════════════════════
- * DUPE는 상점이 아니라 "인하 기록 색인"입니다.
- * 매일 갱신되는 3,700여 건의 인하 항목을 훑고, 숫자를 비교하고, 브랜드 몰로
- * 빠져나가는 것이 사용자의 전부입니다. 그래서 화면의 은유를 매대가 아니라
- * 장부/색인으로 잡았습니다.
+ * 규칙 다섯 가지:
+ * 1) 흰 바탕 위에 연회색 면(--color-bg-secondary)과 둥근 카드(20px)로 묶습니다.
+ *    선(border)은 꼭 필요한 곳에만 아주 옅게 씁니다.
+ * 2) 주요 동작 색은 검정 잉크(--color-primary)입니다. 버튼·활성 칩이 여기에 해당합니다.
+ * 3) 빨강(--color-discount)은 할인율과 인하 금액에만 씁니다. 다른 강조에는 쓰지 않습니다.
+ * 4) 숫자는 크고 굵게, tabular-nums로 자릿수를 맞춥니다(별도 모노 서체는 쓰지 않습니다).
+ * 5) 말투는 해요체입니다. "~합니다" 대신 "~해요"로 씁니다.
  *
- * 다섯 가지 규칙:
- *
- * 1) 카드가 아니라 행(行)이다
- *    항목을 떠 있는 상자에 담지 않습니다. 헤어라인으로 구분된 색인 항목으로
- *    배치하고, 모서리는 거의 각지게(2px) 둡니다.
- *
- * 2) 구분은 그림자가 아니라 괘선(rule)이다
- *    box-shadow는 화면에서 사실상 사라졌습니다. 위계는 선의 굵기와 여백,
- *    그리고 글자 크기로만 만듭니다.
- *
- * 3) 숫자는 등폭 모노다
- *    가격·할인율·건수·갱신 시각은 모두 모노 스택 + tabular-nums로 렌더합니다.
- *    세로로 자릿수가 맞아떨어져야 여러 항목의 가격을 눈으로 비교할 수 있습니다.
- *
- * 4) 빨강은 인하폭에만 쓴다
- *    Markdown Red는 할인율 외에는 어디에도 등장하지 않습니다.
- *    한 화면에서 유일한 유채색이라 시선이 정확히 그리로 갑니다.
- *
- * 5) 항목에는 번호가 붙는다
- *    01, 02, 03… 색인 번호가 "지금 3,705건 중 어디쯤인지"를 알려주고
- *    아카이브라는 성격을 드러냅니다.
- *
- * ── 팔레트 (Higgsfield brandkit "Ledger" 승인본, revision 1) ──
- *   Paper        #F6F5F1  배경
- *   Ink          #15151A  본문
- *   Rule         #D8D5CC  괘선
- *   Markdown Red #C8102E  인하폭 전용
- *   Margin       #6E6C64  보조 텍스트
- *
- * ── 타이포그래피 ──
- *   Pretendard Variable (기존 공식 서체 유지 — 한글 글리프 커버리지 때문)
- *   + 숫자 전용 시스템 모노 스택
- *
- * ※ 토큰 "이름"은 기존과 동일하게 유지했습니다.
- *   다른 화면(찜/상세/비교 트레이 등)의 CSS가 이 이름들을 참조하고 있어,
- *   값만 교체하면 앱 전체가 새 시스템으로 함께 이동합니다.
+ * ※ 토큰 "이름"은 예전(Ledger) 그대로 두고 값만 바꿨습니다.
+ *   26개 CSS 모듈이 이 이름을 참조하고 있어서, 값만 바꾸면 앱 전체가 함께 바뀝니다.
+ *   --font-mono는 이름만 남기고 Pretendard로 돌렸습니다(숫자 정렬은 tabular-nums가 담당).
  */
 
 /* ── 디자인 토큰 ── */
 :root {
-  /* primary = 흑백 반전 색. 활성 칩/버튼은 색이 아니라 반전으로 표현합니다.
-   * primary 배경 위 글자는 반드시 --color-on-primary를 사용할 것. */
-  --color-primary: #15151a;      /* Ink */
-  --color-primary-light: #33333a;
+  /* primary = 검정 잉크. 주요 버튼·활성 칩 배경. 위 글자는 --color-on-primary. */
+  --color-primary: #191f28;
+  --color-primary-light: #333d4b;
   --color-primary-dark: #000000;
-  --color-on-primary: #f6f5f1;   /* Paper */
+  --color-on-primary: #ffffff;
 
-  /* Markdown Red — 화면에서 유일한 유채색. 인하폭 표기 전용입니다. */
-  --color-secondary: #c8102e;
-  --color-secondary-light: #e0243f;
-  --color-accent: #6e6c64;       /* Margin */
-  --color-accent-light: #9a978d;
+  /* 할인 빨강 — 할인율·인하 금액 전용 */
+  --color-secondary: #e0243b;
+  --color-secondary-light: #f04452;
+  --color-accent: #4e5968;
+  --color-accent-light: #8b95a1;
 
-  --color-danger: #c8102e;
-  --color-discount: #c8102e;
+  --color-danger: #e0243b;
+  --color-discount: #e0243b;
+  /* 할인 배지처럼 빨강을 면으로 깔 때 쓰는 아주 옅은 바탕 */
+  --color-discount-tint: #fff0f1;
 
-  /* 지면 — Paper를 기준으로 두 단계 어둡게 파생 */
-  --color-bg: #f6f5f1;
-  --color-bg-secondary: #eeece6;
-  --color-bg-tertiary: #e3e0d8;
+  /* 면: 흰 바탕 → 연회색 → 조금 더 진한 회색 */
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f2f4f6;
+  --color-bg-tertiary: #e5e8eb;
+  --color-surface: #ffffff;
 
-  /* 마스트헤드 표면 — 반투명 blur를 걷어내고 불투명 지면으로 되돌렸습니다.
-   * 뒤로 상품 사진이 비쳐 지나가면 헤더 글자의 대비가 스크롤 위치에 따라
-   * 계속 바뀌어 읽기 어려워집니다. */
-  --color-surface: #f6f5f1;
+  /* 글자 3단계 */
+  --color-text: #191f28;
+  --color-text-light: #4e5968;
+  --color-text-lighter: #8b95a1;
 
-  /* 텍스트 3단계: 본문 Ink / 보조 Margin / 최약 */
-  --color-text: #15151a;
-  --color-text-light: #6e6c64;
-  --color-text-lighter: #9a978d;
+  --color-dark: #191f28;
+  --color-dark-light: #333d4b;
 
-  /* 레거시 호환 (--color-dark 계열 참조 컴포넌트용) */
-  --color-dark: #15151a;
-  --color-dark-light: #33333a;
+  /* 선은 아주 옅게. rule-strong도 예전처럼 검정 굵은 선이 아니라 옅은 회색입니다. */
+  --color-border: #e5e8eb;
+  --color-rule-strong: #e5e8eb;
 
-  /* 괘선 — Ledger 시스템의 핵심. 그림자를 대신해 모든 구분을 담당합니다. */
-  --color-border: #d8d5cc;       /* Rule */
-  --color-rule-strong: #15151a;  /* 섹션을 여는 굵은 괘선 */
-
-  /* 폰트 — Pretendard Variable 유지(한글 글리프 커버리지) */
   --font-heading: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
   --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
   --font-serif: 'Pretendard Variable', Pretendard, Georgia, serif;
+  --font-mono: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* 숫자 전용 모노 스택.
-   * 웹폰트를 새로 받지 않고 OS 내장 등폭 서체만 사용해 네트워크 비용이 0입니다.
-   * 가격·할인율·건수를 이 스택 + tabular-nums로 렌더하면 자릿수가 세로로 맞습니다. */
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  /* 모서리 — 카드 20px, 칩 완전 둥글게 */
+  --radius-card: 20px;
+  --radius-chip: 9999px;
 
-  /* 라운딩 — 장부에는 둥근 모서리가 없습니다. 거의 각지게 유지합니다. */
-  --radius-card: 2px;
-  --radius-chip: 2px;
-
-  /* 8pt 그리드 간격 */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -116,7 +73,6 @@
   --space-20: 80px;
   --space-24: 96px;
 
-  /* 레거시 간격 호환 (기존 컴포넌트 참조용) */
   --space-xs: 0.5rem;
   --space-sm: 1rem;
   --space-md: 1.5rem;
@@ -125,97 +81,88 @@
   --space-2xl: 4rem;
   --space-3xl: 6rem;
 
-  /* 그림자 — Ledger 시스템에서는 거의 쓰지 않습니다.
-   * 구분은 괘선(--color-border)이 담당합니다.
-   * 화면에서 실제로 떠 있어야 하는 요소(고정 트레이/맨위로 버튼)만
-   * 아주 옅은 그림자를 씁니다. 나머지 토큰은 값이 참조되는 다른 화면을
-   * 깨뜨리지 않기 위해 이름만 유지한 채 전부 none으로 낮췄습니다. */
-  --shadow-card: none;
-  --shadow-fab: 0 1px 3px rgba(21, 21, 26, 0.16);
-  --shadow-toast: 0 2px 10px rgba(21, 21, 26, 0.18);
+  /* 그림자 — 아주 옅게. 카드는 면 색으로 구분하고 그림자는 떠 있는 요소에만 씁니다. */
+  --shadow-card: 0 1px 2px rgba(0, 23, 51, 0.04);
+  --shadow-fab: 0 4px 16px rgba(0, 23, 51, 0.12);
+  --shadow-toast: 0 8px 24px rgba(0, 23, 51, 0.16);
 
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: 0 1px 3px rgba(21, 21, 26, 0.10);
-  --shadow-xl: 0 2px 8px rgba(21, 21, 26, 0.12);
-  --shadow-2xl: 0 2px 8px rgba(21, 21, 26, 0.12);
+  --shadow-sm: 0 1px 2px rgba(0, 23, 51, 0.04);
+  --shadow-md: 0 2px 8px rgba(0, 23, 51, 0.06);
+  --shadow-lg: 0 4px 16px rgba(0, 23, 51, 0.08);
+  --shadow-xl: 0 8px 24px rgba(0, 23, 51, 0.12);
+  --shadow-2xl: 0 16px 40px rgba(0, 23, 51, 0.16);
 
-  /* Border Radius — 전 구간을 각지게 낮췄습니다(레거시 이름 유지). */
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 3px;
-  --radius-2xl: 3px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
   --radius-full: 9999px;
 
-  /* v4 이징 */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-out:    cubic-bezier(0.0, 0.0, 0.2, 1);
 
-  /* 레거시 트랜지션 호환 */
-  --transition-fast: 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  --transition-base: 240ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  --transition-slow: 400ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --transition-fast: 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-slow: 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* v4 duration */
   --duration-fast: 120ms;
-  --duration-base: 240ms;
-  --duration-slow: 400ms;
-  --duration-enter: 600ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --duration-enter: 480ms;
 
-  /* Shimmer 스켈레톤 색상 */
-  --shimmer-from: #eeece6;
-  --shimmer-to: #e0ddd4;
+  --shimmer-from: #f2f4f6;
+  --shimmer-to: #e5e8eb;
+
+  /* 상단 바·하단 탭바 높이. 하단 탭바는 모바일(768px 이하)에서만 보입니다. */
+  --topbar-height: 56px;
+  --tabbar-height: 0px;
 }
 
-/* ── 다크 모드 ──
- * Ledger를 야간 지면으로 옮긴 것입니다. 검정이 아니라 "잉크가 마른 종이의 반전"에
- * 가깝도록 약간의 온기를 남긴 #16161A 계열을 씁니다.
- * 다크에서는 Markdown Red를 그대로 쓰면 어두운 배경에서 탁해지므로
- * 명도만 올린 값(#E23D4F)을 사용합니다(색상 역할은 동일). */
+/* ── 다크 모드 ── */
 [data-theme='dark'] {
-  --color-primary: #f2f0ea;
+  --color-primary: #f9fafb;
   --color-primary-light: #ffffff;
-  --color-primary-dark: #d5d2c9;
-  --color-on-primary: #16161a;
+  --color-primary-dark: #d1d6db;
+  --color-on-primary: #17171c;
 
-  --color-secondary: #e23d4f;
-  --color-secondary-light: #ef5566;
-  --color-accent: #9a978d;
-  --color-accent-light: #b6b3a8;
+  --color-secondary: #ff5c6c;
+  --color-secondary-light: #ff7a87;
+  --color-accent: #b0b8c1;
+  --color-accent-light: #8b95a1;
 
-  --color-danger: #e23d4f;
-  --color-discount: #e23d4f;
+  --color-danger: #ff5c6c;
+  --color-discount: #ff5c6c;
+  --color-discount-tint: #3a1d22;
 
-  --color-bg: #16161a;
-  --color-bg-secondary: #1e1e23;
-  --color-bg-tertiary: #2a2a30;
-  --color-surface: #16161a;
+  --color-bg: #17171c;
+  --color-bg-secondary: #202027;
+  --color-bg-tertiary: #2c2c35;
+  --color-surface: #202027;
 
-  --color-text: #f2f0ea;
-  --color-text-light: #9a978d;
-  --color-text-lighter: #6e6c64;
+  --color-text: #f9fafb;
+  --color-text-light: #b0b8c1;
+  --color-text-lighter: #6b7684;
 
-  --color-dark: #f2f0ea;
-  --color-dark-light: #dedbd2;
+  --color-dark: #f9fafb;
+  --color-dark-light: #d1d6db;
 
-  /* 다크에서 괘선은 밝은 쪽으로 뒤집습니다. */
-  --color-border: #33333a;
-  --color-rule-strong: #f2f0ea;
+  --color-border: #2c2c35;
+  --color-rule-strong: #2c2c35;
 
   --shadow-card: none;
-  --shadow-fab: 0 1px 3px rgba(0, 0, 0, 0.6);
-  --shadow-toast: 0 2px 10px rgba(0, 0, 0, 0.6);
+  --shadow-fab: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.6);
 
   --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: 0 1px 3px rgba(0, 0, 0, 0.5);
-  --shadow-xl: 0 2px 8px rgba(0, 0, 0, 0.55);
-  --shadow-2xl: 0 2px 8px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-2xl: 0 16px 40px rgba(0, 0, 0, 0.55);
 
-  --shimmer-from: #1e1e23;
-  --shimmer-to: #2a2a30;
+  --shimmer-from: #202027;
+  --shimmer-to: #2c2c35;
 }
 
 /* ── 기본 리셋 ── */
@@ -253,16 +200,16 @@ body {
  * 시안 추출값: H1 wght 720 · letter-spacing -0.055em · line-height 1.04 */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
-  font-weight: 720;
-  line-height: 1.15;
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--color-text);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   /* 한국어 제목이 단어 중간에서 끊기지 않도록 단어 단위로 줄바꿈합니다.
    * 예: "반값에 아카이브"가 "아 / 카이브"로 쪼개지는 것 방지 */
   word-break: keep-all;
 }
 
-h1 { font-size: clamp(2rem, 4.2vw, 3rem); letter-spacing: -0.05em; line-height: 1.06; }
+h1 { font-size: clamp(1.625rem, 3.4vw, 2.25rem); letter-spacing: -0.03em; line-height: 1.25; }
 h2 { font-size: clamp(1.35rem, 2.4vw, 1.625rem); }
 h3 { font-size: clamp(1.05rem, 1.8vw, 1.25rem); }
 
@@ -336,6 +283,20 @@ img {
 :focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* 숫자는 어디서나 자릿수 폭을 맞춥니다(가격 비교용). */
+body { font-variant-numeric: tabular-nums; }
+
+/* 누르는 요소는 눌렀을 때 살짝 작아집니다(토스식 눌림 피드백). */
+button:active:not(:disabled),
+a[role='button']:active { transform: scale(0.98); }
+
+/* 하단 탭바가 보이는 모바일에서는 본문 아래를 탭바 높이만큼 비웁니다. */
+@media (max-width: 768px) {
+  :root { --tabbar-height: calc(60px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: var(--tabbar-height); }
 }
 
 /* ── 유틸리티 ── */

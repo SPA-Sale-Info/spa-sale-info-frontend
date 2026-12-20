@@ -1,38 +1,41 @@
-/* 가격 알림 설정 — Ledger: 얇은 괘선, 위쪽 굵은 괘선으로 구획을 엽니다. */
+/*
+ * 가격 알림 설정 (토스식)
+ * - 여는 버튼: 회색 면 보조 버튼(주요 동작인 구매 버튼과 구분)
+ * - 패널: 회색 면 카드 + radius 20px, 구분선 없이 간격으로 나눕니다.
+ * - 입력란: 52px 높이·radius 14px의 큰 입력, 저장은 꽉 찬 검정 주요 버튼
+ */
 .wrapper {
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .openButton {
   width: 100%;
-  height: 48px;
-  border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-card);
-  background: transparent;
+  height: 52px;
+  border: none;
+  border-radius: 14px;
+  background: var(--color-bg-secondary);
   color: var(--color-text);
   font: inherit;
   font-weight: 600;
-  font-size: 0.9375rem;
+  font-size: 16px;
   cursor: pointer;
   transition: background var(--transition-fast);
 }
 
 .openButton:hover {
-  background: var(--color-bg-secondary);
+  background: var(--color-bg-tertiary);
 }
 
 .panel {
   margin-top: var(--space-3);
-  padding: var(--space-5);
-  border: 1px solid var(--color-rule-strong);
-  border-top-width: 2px;
+  padding: var(--space-6) var(--space-5);
   border-radius: var(--radius-card);
-  background: var(--color-surface);
+  background: var(--color-bg-secondary);
 }
 
 .title {
-  margin: 0 0 var(--space-4);
-  font-size: 0.9375rem;
+  margin: 0 0 var(--space-5);
+  font-size: 17px;
   font-weight: 700;
 }
 
@@ -41,7 +44,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: 0.875rem;
+  font-size: 15px;
   color: var(--color-text-light);
 }
 
@@ -51,45 +54,45 @@
 
 .retryButton {
   flex: none;
-  height: 32px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: transparent;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-}
-
-.retryButton:hover {
-  border-color: var(--color-rule-strong);
 }
 
 .label {
   display: block;
   margin-bottom: var(--space-2);
-  font-size: 0.75rem;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--color-text-light);
 }
 
+/* 큰 입력란 — 테두리 없이 흰 면, 포커스하면 본문색 테두리 */
 .inputBox {
   display: flex;
   align-items: center;
-  height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  gap: var(--space-2);
+  height: 52px;
+  padding: 0 var(--space-4);
+  border-radius: 14px;
   background: var(--color-bg);
+  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
 .inputBox:focus-within {
-  border-color: var(--color-rule-strong);
+  box-shadow: inset 0 0 0 2px var(--color-text);
 }
 
 .inputInvalid,
 .inputInvalid:focus-within {
-  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 2px var(--color-danger);
 }
 
 .input {
@@ -99,20 +102,26 @@
   outline: 0;
   background: transparent;
   color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  font-weight: 600;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.input::placeholder {
+  color: var(--color-text-lighter);
+  font-weight: 500;
 }
 
 .unit {
-  font-size: 0.8125rem;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--color-text-light);
 }
 
 .hint,
 .error {
   margin: var(--space-2) 0 0;
-  font-size: 0.75rem;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -124,77 +133,82 @@
   color: var(--color-danger);
 }
 
+/* 스위치 행 — 구분선 없이 넉넉한 패딩 */
 .toggleRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-3) 0;
-  border-top: 1px solid var(--color-border);
-  font-size: 0.875rem;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .field + .toggleRow {
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .toggleHelp {
   display: block;
-  font-size: 0.75rem;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--color-text-light);
 }
 
+/* 토스식 스위치: 켜지면 검정 트랙 */
 .switch {
   position: relative;
   flex: none;
-  width: 40px;
-  height: 22px;
+  width: 48px;
+  height: 28px;
   padding: 0;
-  border: 1px solid var(--color-rule-strong);
-  border-radius: 11px;
-  background: transparent;
+  border: none;
+  border-radius: 14px;
+  background: var(--color-bg-tertiary);
   cursor: pointer;
 }
 
 .switch::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--color-text);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-md);
   transition: transform var(--transition-fast);
 }
 
 .switch[aria-checked='true'] {
-  background: var(--color-text);
+  background: var(--color-primary);
 }
 
 .switch[aria-checked='true']::after {
-  background: var(--color-bg);
-  transform: translateX(18px);
+  background: var(--color-on-primary);
+  transform: translateX(20px);
 }
 
+/* 안내 문구 아래에 꽉 찬 저장 버튼 */
 .footer {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-3);
-  margin-top: var(--space-2);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-4);
 }
 
 .notice {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 13px;
   color: var(--color-text-light);
 }
 
 .noticeSaved {
-  color: var(--color-buy-signal, #1f6f4a);
+  color: var(--color-text);
   font-weight: 600;
 }
 
@@ -203,21 +217,19 @@
 }
 
 .saveButton {
-  flex: none;
-  height: 36px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-card);
+  height: 52px;
+  border: none;
+  border-radius: 14px;
   background: var(--color-primary);
   color: var(--color-on-primary);
   font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .saveButton:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: default;
 }
 

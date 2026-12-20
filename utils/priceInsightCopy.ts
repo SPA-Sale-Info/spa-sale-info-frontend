@@ -31,15 +31,15 @@ export function describePriceInsight(insight: PriceInsight): PriceInsightCopy | 
 
   switch (verdict) {
     case 'NO_CHANGE':
-      return { tone: 'neutral', text: `추적 ${trackedDays}일 동안 가격 변동 없음` };
+      return { tone: 'neutral', text: `추적 ${trackedDays}일 동안 가격이 그대로예요` };
 
     case 'LOWEST':
-      return { tone: 'good', text: '추적 시작 이후 최저가' };
+      return { tone: 'good', text: '추적 시작 이후 최저가예요' };
 
     case 'NEAR_LOWEST':
       return lowestPrice === null
         ? null
-        : { tone: 'good', text: `최저가에 가까움 (최저 ${formatWon(lowestPrice)})` };
+        : { tone: 'good', text: `최저가에 가까워요 (최저 ${formatWon(lowestPrice)})` };
 
     case 'ABOVE_LOWEST': {
       if (lowestPrice === null || currentPrice === null) {
@@ -50,8 +50,8 @@ export function describePriceInsight(insight: PriceInsight): PriceInsightCopy | 
       return {
         tone: 'neutral',
         text: date
-          ? `최저가보다 ${gap} 높음 · ${date}에 ${formatWon(lowestPrice)}`
-          : `최저가보다 ${gap} 높음 (최저 ${formatWon(lowestPrice)})`,
+          ? `최저가보다 ${gap} 높아요 · ${date}에 ${formatWon(lowestPrice)}이었어요`
+          : `최저가보다 ${gap} 높아요 (최저 ${formatWon(lowestPrice)})`,
       };
     }
 

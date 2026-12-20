@@ -21,7 +21,7 @@ export function describePriceForecast(forecast: PriceForecast): string | null {
   const period = horizonDays % 7 === 0 ? `${horizonDays / 7}주` : `${horizonDays}일`;
   const chance =
     dropProbability < LOW_PROBABILITY
-      ? `${period} 안에 추가 인하 가능성 낮음`
+      ? `${period} 안에 추가 인하 가능성은 낮아요`
       : `${period} 안에 추가 인하 가능성 ${Math.round(dropProbability * 100)}%`;
-  return typicalDropPercent ? `${chance} · 인하 폭은 보통 ${typicalDropPercent}%` : chance;
+  return typicalDropPercent ? `${chance} · 내릴 때는 보통 ${typicalDropPercent}%씩 내려요` : chance;
 }

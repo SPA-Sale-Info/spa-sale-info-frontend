@@ -12,6 +12,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import SEO from '../components/SEO';
+import TopBar from '../components/TopBar';
 import styles from '../styles/Legal.module.css';
 import contactStyles from '../styles/Contact.module.css';
 
@@ -76,45 +77,42 @@ export default function Contact() {
     <div className={styles.container}>
       <SEO
         title="문의하기 - DUPE"
-        description="DUPE에 대한 문의, 제안, 피드백을 보내주세요. 언제나 열려있습니다."
+        description="DUPE에 대한 문의, 제안, 피드백을 보내주세요. 언제나 열려 있어요."
         canonical="https://mion-spa-info.vercel.app/contact"
       />
 
       <div className={styles.content}>
+        <TopBar title="문의하기" />
         <header className={styles.header}>
-          <Link href="/" className={styles.backLink}>
-            ← 홈으로 돌아가기
-          </Link>
-          <h1 className={styles.title}>문의하기</h1>
-          <p className={styles.subtitle}>궁금한 점이나 제안사항이 있으시면 언제든 연락주세요</p>
+          <p className={styles.subtitle}>궁금한 점이나 제안이 있으면 언제든 연락 주세요</p>
         </header>
 
         <main className={styles.main}>
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>📧 이메일 문의</h2>
+            <h2 className={styles.sectionTitle}>이메일 문의</h2>
             <p className={styles.text}>
-              가장 빠르고 확실한 연락 방법입니다.
+              가장 빠르고 확실한 연락 방법이에요.
             </p>
             <div className={styles.contact}>
               <p>
                 <strong>이메일</strong>: <a href="mailto:support@salearchive.com" className={styles.link}>support@salearchive.com</a>
               </p>
               <p className={styles.text}>
-                평일 기준 24시간 이내에 답변드립니다.
+                평일 기준 24시간 안에 답변드려요.
               </p>
             </div>
           </section>
 
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>💬 문의 양식</h2>
+            <h2 className={styles.sectionTitle}>문의 양식</h2>
             <p className={styles.text}>
-              아래 양식을 작성하시면 이메일로 문의를 보낼 수 있습니다.
+              아래 양식을 작성하시면 이메일로 문의를 보낼 수 있어요.
             </p>
 
             {/* 성공 메시지 */}
             {submitStatus === 'success' && (
               <div className={contactStyles.successMessage}>
-                ✅ 문의가 성공적으로 전송되었습니다! 곧 답변드리겠습니다.
+                문의를 보냈어요. 곧 답변드릴게요.
               </div>
             )}
 
@@ -162,7 +160,7 @@ export default function Contact() {
                   value={formData.subject}
                   onChange={handleChange}
                   className={contactStyles.input}
-                  placeholder="문의 제목을 입력하세요"
+                  placeholder="문의 제목을 입력해 주세요"
                   required
                 />
               </div>
@@ -177,7 +175,7 @@ export default function Contact() {
                   value={formData.message}
                   onChange={handleChange}
                   className={contactStyles.textarea}
-                  placeholder="문의 내용을 자세히 작성해주세요"
+                  placeholder="문의 내용을 자세히 적어 주세요"
                   rows={8}
                   required
                 />
@@ -190,29 +188,29 @@ export default function Contact() {
           </section>
 
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>🤔 자주 묻는 질문</h2>
+            <h2 className={styles.sectionTitle}>자주 묻는 질문</h2>
 
             <div className={contactStyles.faqItem}>
               <h3 className={contactStyles.faqQuestion}>Q. 회원가입이 필요한가요?</h3>
               <p className={styles.text}>
-                아니요! DUPE는 회원가입 없이 모든 기능을 무료로 이용할 수 있습니다.
-                즐겨찾기 기능도 브라우저에 저장되어 개인정보 없이 사용 가능합니다.
+                아니요! DUPE는 회원가입 없이 모든 기능을 무료로 이용할 수 있어요.
+                즐겨찾기 기능도 브라우저에 저장되어 개인정보 없이 쓸 수 있어요.
               </p>
             </div>
 
             <div className={contactStyles.faqItem}>
               <h3 className={contactStyles.faqQuestion}>Q. 상품 정보는 어디서 가져오나요?</h3>
               <p className={styles.text}>
-                모든 상품 정보는 각 브랜드의 공식 웹사이트에서 실시간으로 가져옵니다.
-                가격과 재고 정보는 공식 사이트와 동일합니다.
+                모든 상품 정보는 각 브랜드의 공식 웹사이트에서 실시간으로 가져와요.
+                가격과 재고 정보는 공식 사이트와 같아요.
               </p>
             </div>
 
             <div className={contactStyles.faqItem}>
               <h3 className={contactStyles.faqQuestion}>Q. 구매는 어떻게 하나요?</h3>
               <p className={styles.text}>
-                DUPE는 정보 제공 서비스입니다. 상품을 클릭하면 해당 브랜드의
-                공식 웹사이트로 연결되어 안전하게 구매하실 수 있습니다.
+                DUPE는 정보 제공 서비스예요. 상품을 클릭하면 해당 브랜드의
+                공식 웹사이트로 연결되어 안전하게 구매할 수 있어요.
               </p>
             </div>
 
@@ -220,7 +218,7 @@ export default function Contact() {
               <h3 className={contactStyles.faqQuestion}>Q. 브랜드를 추가해주실 수 있나요?</h3>
               <p className={styles.text}>
                 네! 추가를 원하시는 브랜드가 있다면 위 문의 양식이나 이메일로 알려주세요.
-                검토 후 가능한 범위에서 추가하겠습니다.
+                검토 후 가능한 범위에서 추가할게요.
               </p>
             </div>
 
@@ -228,25 +226,25 @@ export default function Contact() {
               <h3 className={contactStyles.faqQuestion}>Q. 광고나 제휴 문의는 어떻게 하나요?</h3>
               <p className={styles.text}>
                 비즈니스 문의는 이메일(support@salearchive.com)로 연락주시면
-                자세히 안내해드리겠습니다.
+                자세히 안내해 드릴게요.
               </p>
             </div>
           </section>
 
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>📱 소셜 미디어</h2>
+            <h2 className={styles.sectionTitle}>소셜 미디어</h2>
             <p className={styles.text}>
               DUPE의 최신 소식과 스타일 팁을 소셜 미디어에서도 만나보세요.
             </p>
             <div className={contactStyles.socialLinks}>
               <p className={styles.text}>
-                준비 중입니다. 곧 다양한 채널에서 만나요! 🎉
+                준비하고 있어요. 곧 다양한 채널에서 만나요!
               </p>
             </div>
           </section>
 
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>💡 이런 문의를 기다립니다</h2>
+            <h2 className={styles.sectionTitle}>이런 문의를 기다려요</h2>
             <ul className={styles.list}>
               <li>서비스 개선 제안</li>
               <li>버그 리포트</li>
@@ -259,7 +257,7 @@ export default function Contact() {
           </section>
 
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>🏢 사업자 정보</h2>
+            <h2 className={styles.sectionTitle}>사업자 정보</h2>
             <div className={styles.contact}>
               <p>
                 <strong>서비스명</strong>: DUPE<br/>

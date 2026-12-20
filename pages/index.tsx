@@ -312,15 +312,6 @@ export default function Home() {
    */
   const topDiscountRate = highlights[0]?.discountRate ?? 0
 
-  /**
-   * leadProduct - 지면 상단(Lead)에 크게 싣는 "오늘의 1번 항목"
-   *
-   * 별도 API 없이 highlights(할인율 높은순 상위)의 첫 항목을 그대로 씁니다.
-   * 장식용 이미지를 새로 만드는 대신, 실제 데이터 중 가장 강한 항목 하나를
-   * 크게 싣는 편이 이 서비스의 성격(인하 기록)을 훨씬 정확히 보여줍니다.
-   */
-  const leadProduct = highlights[0]
-
   // (datelineDate 상태와 날짜 계산 useEffect는 위쪽 todayKey 블록으로 옮겼습니다.
   //  같은 new Date() 호출을 세 번 반복하지 않고 한 번만 하기 위해서입니다.)
 
@@ -486,8 +477,8 @@ export default function Home() {
         setProducts([])
       } else {
         setError(replace
-          ? '상품 정보를 가져오는데 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'
-          : '추가 상품을 불러오는데 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+          ? '상품 정보를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.'
+          : '상품을 더 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
         )
         setHasMore(false)
         if (replace) {
@@ -949,8 +940,8 @@ export default function Home() {
     ? '조건에 맞는 상품이 없어요'
     : '지금은 할인 중인 상품이 없어요'
   const emptyDescription = hasAnyFilter
-    ? '조건을 하나씩 풀어보면 더 많은 상품을 볼 수 있습니다.'
-    : '세일 정보는 매일 갱신됩니다. 잠시 후 다시 확인해 주세요.'
+    ? '조건을 하나씩 풀어보면 더 많은 상품을 볼 수 있어요.'
+    : '세일 정보는 매일 새로 모아요. 잠시 후 다시 확인해 주세요.'
 
   return (
     <div className={styles.container}>
@@ -960,7 +951,7 @@ export default function Home() {
       <div className={styles.mainContent}>
         <SEO
           title="DUPE - 사진으로 찾는 SPA 세일 상품 | H&M, ZARA, UNIQLO, MUJI"
-          description="H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 인기 SPA 브랜드의 할인 상품을 한눈에 비교하세요. 매일 업데이트되는 세일 정보로 합리적인 쇼핑을 즐기세요."
+          description="H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 인기 SPA 브랜드의 할인 상품을 한눈에 비교해 보세요. 매일 새로 모으는 세일 정보로 합리적으로 쇼핑할 수 있어요."
           canonical="https://mion-spa-info.vercel.app"
           googleSiteVerification="Jq8ncQ8slNfWXuqPL_ZZv8f10qrXEApKFkjkwDsy56k"
           structuredData={[
@@ -1015,199 +1006,157 @@ export default function Home() {
         />
 
         {/* ═══════════════════════════════════════════════════════════
-            마스트헤드
+            상단 바 (토스식 앱바)
             ═══════════════════════════════════════════════════════════
-            [Ledger 재설계]
-            이전 헤더는 반투명 배경 + backdrop-filter blur(18px)의 이른바
-            글래스모피즘이었습니다. 뒤로 상품 사진이 지나가면 헤더 글자의 대비가
-            스크롤 위치마다 달라져 읽기가 불안정했고, blur는 저사양 기기에서
-            스크롤 성능도 갉아먹습니다.
-            지금은 신문 제호(masthead)처럼 불투명 지면 위에 얹고
-            아래를 굵은 괘선으로 닫습니다. */}
+            [토스식 개편]
+            예전 마스트헤드는 제호 + 검색창 + 날짜줄을 한 덩어리로 묶은 신문 제호였습니다.
+            지금은 하위 화면의 TopBar와 같은 56px 높이의 얇은 상단 바입니다.
+            - 왼쪽: 로고(D → DUPE 펼침 애니메이션은 그대로 유지)
+            - 오른쪽: 알림 종·테마 토글. 데스크톱에서는 사진 검색·찜 링크도 함께 둡니다.
+              (모바일에서는 하단 탭바가 같은 링크를 갖고 있어 CSS로 숨깁니다)
+            배경은 반투명 + 흐림(backdrop-filter)이라 스크롤하면 아래 내용이 살짝 비칩니다.
+            높이가 늘 56px로 고정이라 아래 sticky 조건 줄의 top 값도 계산이 단순해졌습니다. */}
         <header className={`${styles.masthead} ${navScrolled ? styles.mastheadScrolled : ''}`}>
-          <div className={styles.mastheadInner}>
+          <Link href="/" className={styles.logo} aria-label="DUPE 홈">
+            <span className={styles.logoChar}>D</span>
+            <span className={`${styles.logoWord} ${logoStep >= 1 ? styles.logoWordVisible : ''}`}>
+              UPE
+            </span>
+          </Link>
 
-            {/* 제호 — "D"에서 "DUPE"가 펼쳐지는 리빌은 유지하되,
-                아래에 발행 성격을 밝히는 부제를 붙여 색인의 제호처럼 읽히게 했습니다. */}
-            <Link href="/" className={styles.logo}>
-              <span className={styles.logoSegment}>
-                <span className={styles.logoChar}>D</span>
-                <span className={`${styles.logoWord} ${logoStep >= 1 ? styles.logoWordVisible : ''}`}>
-                  UPE
-                </span>
-              </span>
-              <span className={styles.logoTagline}>Find the SPA dupe</span>
+          <div className={styles.mastheadActions}>
+            {/* 데스크톱 전용 링크 — 모바일은 하단 탭바가 대신합니다. */}
+            <Link href="/search-by-image" className={`${styles.iconLink} ${styles.desktopOnly}`}>
+              사진 검색
             </Link>
-
-            {/* 검색창
-                [버그 수정] 이전에는 480px 이하에서 이 검색 폼이 CSS로 완전히 숨겨져 있었습니다.
-                주석에는 "모바일은 필터 패널 내 검색 사용"이라고 적혀 있었지만
-                필터 패널에는 검색 입력이 존재한 적이 없어서, 실제로는
-                작은 화면 사용자가 검색 기능 자체에 접근할 수 없었습니다.
-                이제 모바일에서는 nav 아래 줄로 내려오도록 바꿔 항상 사용 가능합니다.
-
-                아이콘은 이모지(🔍) 대신 인라인 SVG로 교체했습니다.
-                이모지는 OS/폰트마다 크기와 색이 제각각이고 컬러 이모지라
-                모노크롬 톤을 깨뜨립니다. SVG는 currentColor를 따라갑니다. */}
-            <form className={styles.searchForm} onSubmit={handleSearchSubmit} role="search">
-              <svg
-                className={styles.searchIcon}
-                viewBox="0 0 16 16"
-                width="14"
-                height="14"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                <line x1="10.8" y1="10.8" x2="14" y2="14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-              <input
-                type="text"
-                name="keyword"
-                value={searchInput}
-                onChange={handleSearchInputChange}
-                className={styles.searchInput}
-                placeholder="예) 유니클로 니트 5만원 이하"
-                aria-label="상품 검색"
-              />
-              {/* 검색어가 있을 때만 지우기 버튼 표시 */}
-              {searchInput && (
-                <button
-                  type="button"
-                  className={styles.searchClear}
-                  onClick={() => { setSearchInput(''); setSearchKeyword(''); setAppliedSearchLabels([]); }}
-                  aria-label="검색어 지우기"
-                >
-                  ✕
-                </button>
+            <Link href="/favorites" className={`${styles.iconLink} ${styles.desktopOnly}`} aria-label="찜 목록">
+              찜
+              {getFavoriteCount() > 0 && (
+                <span className={styles.iconLinkCount}>{getFavoriteCount()}</span>
               )}
-            </form>
-
-            {/* 오른쪽 액션 — 찜 목록 + 테마 토글 */}
-            <div className={styles.mastheadActions}>
-              {/* 사진을 올려 비슷한 세일 상품을 찾는 페이지로 이동 */}
-              <Link href="/search-by-image" className={styles.iconLink}>사진으로 찾기</Link>
-              {/* 읽지 않은 가격 알림 개수와 알림함 링크 */}
-              <NotificationBell />
-              <Link href="/favorites" className={styles.iconLink} aria-label="찜 목록">
-                <span aria-hidden="true">♥</span>
-                {getFavoriteCount() > 0 && (
-                  <span className={styles.iconLinkCount}>{getFavoriteCount()}</span>
-                )}
-              </Link>
-              <ThemeToggle />
-            </div>
-
+            </Link>
+            {/* 읽지 않은 가격 알림 개수와 알림함 링크 */}
+            <NotificationBell />
+            <ThemeToggle />
           </div>
-
-          {/* ── 날짜줄(dateline) ──
-              신문 1면에서 제호 아래 가로로 놓이는 발행 정보 줄입니다.
-              전부 실제 데이터이며, 이전 버전의 "지표 카드 3개"를 대체합니다.
-              카드로 감싸지 않고 한 줄에 눕히면 화면 위쪽 무게가 확 줄어들어
-              상품 목록이 훨씬 위로 올라옵니다. */}
-          <dl className={styles.dateline}>
-            <div className={styles.datelineItem}>
-              <dt>발행</dt>
-              <dd className={styles.datelineFigure}>{datelineDate || '—'}</dd>
-            </div>
-            <div className={styles.datelineItem}>
-              <dt>수록</dt>
-              <dd className={styles.datelineFigure}>
-                {(Number.isFinite(animatedCount) ? animatedCount : 0).toLocaleString()}건
-              </dd>
-            </div>
-            <div className={styles.datelineItem}>
-              <dt>브랜드</dt>
-              <dd className={styles.datelineFigure}>{activeBrandCount}</dd>
-            </div>
-            {topDiscountRate > 0 && (
-              <div className={styles.datelineItem}>
-                <dt>최대 인하</dt>
-                <dd className={`${styles.datelineFigure} ${styles.datelineAccent}`}>
-                  −{topDiscountRate}%
-                </dd>
-              </div>
-            )}
-          </dl>
         </header>
 
         {/* ═══════════════════════════════════════════════════════════
-            리드(Lead) — 1면 머리기사
+            인사말 + 검색
             ═══════════════════════════════════════════════════════════
-            좌 7 : 우 5의 비대칭 2단 구성입니다.
-            좌측은 활자만으로 이루어진 사설 블록, 우측은 오늘 가장 크게 인하된
-            "실제 상품 1건"을 크게 싣습니다.
+            검색창은 회색 면 위의 큰 둥근 입력(52px)입니다. 앱의 "첫 동작"이라
+            상단 바 바로 아래, 화면에서 가장 먼저 눈에 들어오는 자리에 둡니다.
 
-            [왜 생성 이미지를 쓰지 않았나]
-            여기에 AI로 만든 히어로 비주얼을 넣을 수도 있었지만, 이 서비스의
-            1면에 실려야 할 그림은 "오늘 실제로 78% 내려간 옷"이지 분위기 사진이
-            아닙니다. 실데이터 항목을 크게 싣는 편이 서비스의 성격을 정확히
-            보여주고, 그 자체가 클릭 가능한 유효한 콘텐츠가 됩니다. */}
-        <section className={styles.lead}>
-          <div className={styles.leadText}>
-            <h1 className={styles.leadTitle}>
-              오늘 가장 많이<br />내려간 옷들
-            </h1>
+            [버그 수정 이력] 예전에는 480px 이하에서 검색 폼이 CSS로 숨겨져
+            작은 화면 사용자가 검색 자체를 못 했습니다. 지금은 모든 폭에서 보입니다.
+            아이콘은 이모지 대신 인라인 SVG라 currentColor(글자색)를 따라갑니다. */}
+        <section className={styles.hero}>
+          <h1 className={styles.heroTitle}>
+            오늘 가장 많이<br />내려간 옷을 모았어요
+          </h1>
+          <p className={styles.heroSub}>
+            H&amp;M · ZARA · UNIQLO · MUJI · 찰스앤키스 세일을 매일 모아 보여드려요
+          </p>
 
-            <p className={styles.leadStanding}>
-              H&amp;M · ZARA · UNIQLO · MUJI · 찰스앤키스의 인하 항목을 매일 모아
-              한 자리에 기록합니다. 값이 내린 순서로 읽으세요.
-            </p>
-
-            {/* 오늘의 시선 — 매일 바뀌는 에디토리얼 한 줄.
-                제목 아래 얇은 괘선으로 본문과 분리해 "주석"처럼 읽히게 했습니다. */}
-            <p className={styles.leadNote}>
-              <span className={styles.leadNoteLabel}>오늘의 시선</span>
-              <strong>{dailyInsight.theme}</strong>
-              <span>{dailyInsight.tip}</span>
-              <span className={styles.leadNoteMood}>{dailyMood.palette} · {dailyMood.focus}</span>
-            </p>
-          </div>
-
-          {/* 1번 항목 — highlights의 첫 항목(할인율 최고)을 그대로 씁니다.
-              데이터가 도착하기 전에는 자리만 잡아두어 레이아웃이 튀지 않게 합니다. */}
-          <div className={styles.leadFeature}>
-            {leadProduct ? (
-              <>
-                <p className={styles.leadFeatureLabel}>
-                  <span className={styles.leadFeatureRank}>01</span>
-                  오늘의 최대 낙폭
-                </p>
-                <ProductCard
-                  product={leadProduct}
-                  {...leadProduct}
-                  isFavorite={isFavorite(leadProduct.id)}
-                  onFavoriteToggle={toggleFavorite}
-                  isComparing={isComparing(leadProduct.id)}
-                  onCompareToggle={toggleCompare}
-                  compareDisabled={isCompareFull}
-                />
-              </>
-            ) : (
-              <div className={styles.leadFeaturePlaceholder} aria-hidden="true" />
+          <form className={styles.searchForm} onSubmit={handleSearchSubmit} role="search">
+            <svg
+              className={styles.searchIcon}
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+              <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            <input
+              type="text"
+              name="keyword"
+              value={searchInput}
+              onChange={handleSearchInputChange}
+              className={styles.searchInput}
+              placeholder="유니클로 니트 5만원 이하"
+              aria-label="상품 검색"
+            />
+            {/* 검색어가 있을 때만 지우기 버튼 표시 */}
+            {searchInput && (
+              <button
+                type="button"
+                className={styles.searchClear}
+                onClick={() => { setSearchInput(''); setSearchKeyword(''); setAppliedSearchLabels([]); }}
+                aria-label="검색어 지우기"
+              >
+                ✕
+              </button>
             )}
-          </div>
+          </form>
+
+          {/* 사진으로 찾기 진입 배너 — 이 서비스의 대표 기능이라
+              상단 바의 작은 링크로만 두지 않고 카드 한 장으로 크게 보여줍니다. */}
+          <Link href="/search-by-image" className={styles.photoBanner}>
+            <span className={styles.photoBannerText}>
+              <strong className={styles.photoBannerTitle}>사진으로 비슷한 세일 상품 찾기</strong>
+              <span className={styles.photoBannerDesc}>마음에 드는 옷 사진을 올리면 비슷한 SPA 세일 상품을 찾아드려요</span>
+            </span>
+            <span className={styles.chevron} aria-hidden="true">›</span>
+          </Link>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════
-            낙폭 상위 — 가로 밴드
+            오늘의 숫자 — 큰 숫자 타일 (가로 스크롤)
             ═══════════════════════════════════════════════════════════
-            리드에 실린 1번 항목 다음(02번부터)을 가로로 이어 붙입니다.
-            메인 색인의 필터와 무관하게 항상 "오늘 가장 많이 내려간 순"입니다. */}
-        {highlights.length > 1 && (
-          <section className={styles.band} aria-label="낙폭 상위 항목">
-            <div className={styles.bandHeader}>
-              <h2 className={styles.bandTitle}>낙폭 상위</h2>
-              <span className={styles.bandHint} aria-hidden="true">→ 옆으로</span>
+            예전 날짜줄(발행·수록·브랜드·최대 인하)의 실제 데이터를
+            토스식 "큰 숫자 카드"로 옮겼습니다. 좁은 화면에서는 옆으로 밀어서 봅니다.
+            빨강은 할인율 타일 하나에만 씁니다(빨강 = 할인 전용 규칙). */}
+        <section className={styles.insights} aria-label="오늘의 세일 요약">
+          <ul className={styles.tileStrip}>
+            <li className={styles.tile}>
+              <span className={styles.tileLabel}>할인 중인 상품</span>
+              <strong className={styles.tileValue}>
+                {(Number.isFinite(animatedCount) ? animatedCount : 0).toLocaleString()}개
+              </strong>
+              <span className={styles.tileNote}>{datelineDate ? `${datelineDate} 기준` : '오늘 기준'}</span>
+            </li>
+            <li className={styles.tile}>
+              <span className={styles.tileLabel}>모으는 브랜드</span>
+              <strong className={styles.tileValue}>{activeBrandCount}곳</strong>
+              <span className={styles.tileNote}>매일 새로 모아요</span>
+            </li>
+            {topDiscountRate > 0 && (
+              <li className={styles.tile}>
+                <span className={styles.tileLabel}>오늘 최대 할인</span>
+                <strong className={`${styles.tileValue} ${styles.tileValueDiscount}`}>{topDiscountRate}%</strong>
+                <span className={styles.tileNote}>아래에서 바로 볼 수 있어요</span>
+              </li>
+            )}
+            {/* 오늘의 시선 — 매일 바뀌는 에디토리얼 한 줄 (dailyContent 상수) */}
+            <li className={`${styles.tile} ${styles.tileWide}`}>
+              <span className={styles.tileLabel}>오늘의 시선</span>
+              <strong className={styles.tileTheme}>{dailyInsight.theme}</strong>
+              <span className={styles.tileNote}>{dailyInsight.tip}</span>
+              <span className={styles.tileNote}>{dailyMood.palette} · {dailyMood.focus}</span>
+            </li>
+          </ul>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════
+            할인율 상위 — 가로 스크롤 상품 카드
+            ═══════════════════════════════════════════════════════════
+            메인 목록의 필터와 무관하게 항상 "오늘 가장 많이 내려간 순"입니다.
+            예전에는 1위를 따로 크게(리드) 싣고 2위부터 띠에 담았지만,
+            지금은 1위부터 한 줄에 이어 붙여 화면을 단순하게 만들었습니다. */}
+        {highlights.length > 0 && (
+          <section className={styles.band} aria-label="할인율 상위 상품">
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>지금 가장 많이 내려갔어요</h2>
             </div>
             <ul className={styles.bandStrip}>
-              {highlights.slice(1).map((product, index) => (
+              {highlights.map((product) => (
                 <li key={product.id} className={styles.bandItem}>
                   <ProductCard
                     product={product}
                     {...product}
-                    /* 리드가 01번이므로 밴드는 02번부터 시작합니다. */
-                    indexNumber={index + 2}
                     isFavorite={isFavorite(product.id)}
                     onFavoriteToggle={toggleFavorite}
                     isComparing={isComparing(product.id)}
@@ -1221,13 +1170,13 @@ export default function Home() {
         )}
 
         {/* ═══════════════════════════════════════════════════════════
-            색인(Index) — 전체 목록
+            전체 세일 상품 목록
             ═══════════════════════════════════════════════════════════ */}
         <main className={styles.index} id="products">
-          <div className={styles.indexHeader} ref={sectionHeaderRef}>
-            <h2 className={styles.indexTitle}>전체 색인</h2>
-            <p className={styles.indexSubtitle}>
-              브랜드와 조건을 좁혀 원하는 항목만 남기세요.
+          <div className={styles.sectionHeader} ref={sectionHeaderRef}>
+            <h2 className={styles.sectionTitle}>전체 세일 상품</h2>
+            <p className={styles.sectionSub}>
+              브랜드와 조건을 골라 원하는 상품만 볼 수 있어요
             </p>
           </div>
 
@@ -1242,13 +1191,12 @@ export default function Home() {
               이 서비스에서 가장 자주 쓰는 축은 "브랜드"이므로 브랜드 칩만 항상 노출하고,
               나머지(성별/카테고리/할인율/가격)는 '상세 필터' 안으로 접었습니다.
 
-              [모바일 바텀시트를 걷어낸 이유]
-              이전 구조는 position: fixed + bottom: -100%로 화면 밖에 "숨겨둔" 패널이었습니다.
-              CSS로 위치만 밀어낸 것이라 실제로는 DOM에 그대로 남아 있어,
-              닫힌 상태에서도 Tab 키로 그 안의 버튼들에 포커스가 들어갔습니다
-              (스크린리더 사용자에게는 보이지 않는 컨트롤이 계속 읽히는 상태).
-              모바일/데스크톱 모두 같은 인라인 접기 구조로 통일해 이 문제를 없앴고,
-              화면을 가리던 플로팅 필터 버튼(FAB)과 오버레이도 함께 제거했습니다. */}
+              [모바일 바텀시트 — 예전 방식과 무엇이 다른가]
+              아주 예전 구조는 position: fixed + bottom: -100%로 화면 밖에 "숨겨둔" 패널이라
+              닫힌 상태에서도 DOM에 남아 Tab 키 포커스가 그 안으로 들어갔습니다.
+              지금의 바텀시트는 열고 닫는 것을 여전히 hidden 속성이 맡고,
+              CSS는 "열렸을 때 어디에 그릴지"만 바꿉니다(모바일 = 화면 아래 시트, 데스크톱 = 인라인).
+              그래서 닫힌 시트는 탭 순서와 접근성 트리에서 완전히 빠집니다. */}
           <div className={styles.browseBar}>
             <BrandFilter
               selectedBrand={selectedBrand}
@@ -1308,6 +1256,11 @@ export default function Home() {
             ref={filterPanelRef}
             hidden={!showFilters}
           >
+            {/* 바텀시트 손잡이 + 제목 — 모바일에서만 보입니다(CSS). */}
+            <div className={styles.sheetHeader}>
+              <span className={styles.sheetHandle} aria-hidden="true" />
+              <strong className={styles.sheetTitle}>상세 필터</strong>
+            </div>
             <DetailedFilters
               selectedDiscount={selectedDiscount}
               onDiscountChange={handleDiscountChange}
@@ -1330,7 +1283,25 @@ export default function Home() {
                 />
               </div>
             </div>
+            {/* 모바일 바텀시트를 닫는 버튼 — 데스크톱 인라인 패널에서는 CSS로 숨깁니다. */}
+            <button
+              type="button"
+              className={styles.sheetDone}
+              onClick={() => setShowFilters(false)}
+            >
+              결과 보기
+            </button>
           </div>
+
+          {/* 바텀시트 뒤 반투명 배경 — 모바일에서만 보이고, 누르면 시트를 닫습니다.
+              키보드 사용자는 Escape 키나 "결과 보기" 버튼으로 닫을 수 있어 aria-hidden 처리합니다. */}
+          {showFilters && (
+            <div
+              className={styles.sheetBackdrop}
+              onClick={() => setShowFilters(false)}
+              aria-hidden="true"
+            />
+          )}
 
           {/* 활성 필터 요약 — 접힌 상태에서도 걸린 조건이 보이도록 합니다.
               각 칩을 눌러 개별 해제하고, 오른쪽 '전체 해제'로 한 번에 초기화합니다. */}
@@ -1450,9 +1421,6 @@ export default function Home() {
                         key={product.id}
                         product={product}
                         {...product}
-                        /* 색인 번호는 1부터. 무한 스크롤로 항목이 늘어나도
-                           목록 내 순번이 이어지므로 "어디까지 봤는지" 감이 잡힙니다. */
-                        indexNumber={index + 1}
                         isFavorite={isFavorite(product.id)}
                         onFavoriteToggle={toggleFavorite}
                         isComparing={isComparing(product.id)}
@@ -1499,7 +1467,7 @@ export default function Home() {
 
               {/* 마지막 페이지까지 다 본 경우 — 무한 스크롤이 왜 멈췄는지 알려줍니다. */}
               {!hasMore && !loadMoreFailed && filteredProducts.length > 0 && (
-                <p className={styles.listEnd}>마지막 상품까지 모두 확인했습니다</p>
+                <p className={styles.listEnd}>마지막 상품까지 다 봤어요</p>
               )}
 
               {/* 이 div는 화면에 보이지 않지만, 관찰 대상이 되어 다음 페이지를 로드합니다. */}

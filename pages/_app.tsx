@@ -50,6 +50,9 @@ import { useEffect } from 'react';
 // Footer: 모든 페이지 하단에 공통으로 표시할 푸터 컴포넌트
 import Footer from '../components/Footer';
 
+// BottomTabBar: 모바일(768px 이하)에서만 보이는 하단 탭바 (홈 / 사진 검색 / 찜 / 알림)
+import BottomTabBar from '../components/BottomTabBar';
+
 // import type: 타입 정보만 가져옵니다. 빌드된 JS에는 포함되지 않습니다.
 // AppProps: { Component: React 컴포넌트, pageProps: 객체 } 구조를 정의
 import type { AppProps } from 'next/app';
@@ -148,6 +151,7 @@ function MyApp({ Component, pageProps }: AppProps) {
       <Component {...pageProps} />
       <Analytics />
       <Footer />
+      <BottomTabBar />
     </ThemeProvider>
   );
 }

@@ -9,12 +9,12 @@ const base = {
 };
 
 test('확률과 보통 인하 폭을 한 줄로 보여준다', () => {
-  assert.equal(describePriceForecast(base), '2주 안에 추가 인하 가능성 33% · 인하 폭은 보통 20%');
+  assert.equal(describePriceForecast(base), '2주 안에 추가 인하 가능성 33% · 내릴 때는 보통 20%씩 내려요');
 });
 
 test('5% 미만은 숫자 대신 "낮음"', () => {
   assert.equal(describePriceForecast({ ...base, dropProbability: 0, typicalDropPercent: null }),
-    '2주 안에 추가 인하 가능성 낮음');
+    '2주 안에 추가 인하 가능성은 낮아요');
 });
 
 test('주 단위가 아니면 일 단위로 쓴다', () => {

@@ -8,6 +8,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import TopBar from '../components/TopBar';
 import SEO from '../components/SEO';
 import ProductCard from '../components/ProductCard';
 import useFavorites from '../hooks/useFavorites';
@@ -48,72 +49,57 @@ export default function Favorites() {
     <>
       <SEO
         title={pageTitle}
-        description="찜한 상품을 모아보고 저렴한 가격에 구매하세요."
+        description="찜한 상품을 모아 보고 저렴한 가격에 구매하세요."
         canonical="https://mion-spa-info.vercel.app/favorites"
       />
 
       <div className={styles.container}>
-        {/* 헤더 영역 */}
-        <header className={styles.header}>
-          <div className={styles.headerContent}>
-            <Link href="/" className={styles.backLink}>
-              ← 홈으로
-            </Link>
-
-            <h1 className={styles.title}>
-              <span className={styles.heartIcon}>♥</span>
-              찜한 상품
-            </h1>
-
-            <NotificationBell />
-
-            {favorites.length > 0 && (
-              <div className={styles.headerActions}>
-                {showClearConfirm ? (
-                  <div className={styles.confirmActions}>
-                    <button
-                      onClick={handleClearAll}
-                      className={`${styles.actionButton} ${styles.confirmButton}`}
-                    >
-                      전체 삭제 확인
-                    </button>
-                    <button
-                      onClick={handleCancelClear}
-                      className={`${styles.actionButton} ${styles.cancelButton}`}
-                    >
-                      취소
-                    </button>
-                  </div>
-                ) : (
-                  <button onClick={handleClearAll} className={`${styles.actionButton} ${styles.clearButton}`}>
-                    전체 삭제
-                  </button>
-                )}
+        {/* 상단 바 — 뒤로 가기 + 제목 + 오른쪽 동작(알림 종, 전체 삭제) */}
+        <TopBar title="찜한 상품">
+          <NotificationBell />
+          {favorites.length > 0 && (
+            showClearConfirm ? (
+              // 되돌릴 수 없는 동작이라 한 번 더 확인받는 단계를 그대로 둡니다.
+              <div className={styles.confirmActions}>
+                <button
+                  onClick={handleClearAll}
+                  className={`${styles.actionButton} ${styles.confirmButton}`}
+                >
+                  전체 삭제
+                </button>
+                <button
+                  onClick={handleCancelClear}
+                  className={`${styles.actionButton} ${styles.cancelButton}`}
+                >
+                  취소
+                </button>
               </div>
-            )}
-          </div>
-        </header>
+            ) : (
+              <button onClick={handleClearAll} className={styles.clearButton}>
+                전체 삭제
+              </button>
+            )
+          )}
+        </TopBar>
 
         {/* 메인 콘텐츠 */}
         <main className={styles.main}>
           {favorites.length === 0 ? (
             /* 찜 목록이 비어있을 때 */
             <div className={styles.emptyState}>
-              <div className={styles.emptyIcon}>♡</div>
+              <div className={styles.emptyIcon} aria-hidden="true">♡</div>
               <h2 className={styles.emptyTitle}>아직 찜한 상품이 없어요</h2>
-              <p className={styles.emptyDescription}>마음에 드는 상품을 찜하고 나중에 다시 확인해보세요.</p>
+              <p className={styles.emptyDescription}>마음에 드는 상품을 찜해 두면 가격이 내려갈 때 여기서 다시 볼 수 있어요.</p>
               <Link href="/" className={styles.emptyButton}>
-                상품 둘러보기
+                세일 상품 보러 가기
               </Link>
             </div>
           ) : (
             /* 찜 목록이 있을 때 */
             <>
-              <div className={styles.summary}>
-                <p className={styles.summaryText}>
-                  총 <strong>{getFavoriteCount()}개</strong>의 상품을 찜하셨습니다.
-                </p>
-              </div>
+              <p className={styles.summaryText}>
+                <strong>{getFavoriteCount()}개</strong>의 상품을 찜했어요
+              </p>
 
               <div className={styles.grid}>
                 {favorites.map((product) => (
@@ -141,7 +127,7 @@ export default function Favorites() {
         {/* 푸터 */}
         <footer className={styles.footer}>
           <p className={styles.footerText}>
-            찜한 상품은 이 브라우저에 연결되어 저장됩니다. 브라우저 데이터를 삭제하면 찜 목록과 가격 알림을 다시 찾을 수 없습니다.
+            찜한 상품은 이 브라우저에 연결해 저장해요. 브라우저 데이터를 지우면 찜 목록과 가격 알림을 다시 찾을 수 없어요.
           </p>
         </footer>
       </div>

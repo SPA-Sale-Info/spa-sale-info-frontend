@@ -10,8 +10,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
+import TopBar from '../components/TopBar';
 import styles from '../styles/Notifications.module.css';
 import type { NotificationItem, NotificationType } from '../types';
 import { appendUniqueById } from '../utils/favoriteSync';
@@ -23,6 +23,17 @@ const TYPE_LABELS: Record<NotificationType, string> = {
   TARGET_PRICE_REACHED: '목표가 도달',
   TARGET_DISCOUNT_REACHED: '목표 할인율',
   BACK_IN_STOCK: '재입고',
+};
+
+/**
+ * 행 왼쪽 둥근 사각 안에 넣을 기호.
+ * 알림 데이터에 상품 이미지가 없어서, 이미지 대신 알림 종류를 기호로 보여줍니다.
+ */
+const TYPE_GLYPHS: Record<NotificationType, string> = {
+  PRICE_DROP: '↓',
+  TARGET_PRICE_REACHED: '₩',
+  TARGET_DISCOUNT_REACHED: '%',
+  BACK_IN_STOCK: '↺',
 };
 
 type Status = 'loading' | 'ready' | 'error' | 'unavailable';
@@ -120,38 +131,38 @@ export default function NotificationsPage() {
       </Head>
 
       <div className={styles.container}>
-        <header className={styles.header}>
-          <div className={styles.headerContent}>
-            <Link href="/" className={styles.backLink}>← 홈으로</Link>
-            <Link href="/favorites" className={styles.backLink}>찜한 상품</Link>
-          </div>
-        </header>
+        {/* TopBar의 title은 문자열만 받으므로, 회색 숫자를 붙인 큰 제목은 본문 첫머리에 둡니다. */}
+        <TopBar />
 
         <main className={styles.main}>
-          <div className={styles.pageHead}>
-            <p className={styles.eyebrow}>Notifications</p>
-            <h1 className={styles.title}>
-              알림
-              {unreadCount > 0 && <span className={styles.titleCount}>{unreadCount}</span>}
-            </h1>
-          </div>
+          <h1 className={styles.title}>
+            알림
+            {/* 제목 옆 회색 숫자 = 지금 불러온 목록 중 안 읽은 알림 수 */}
+            {unreadCount > 0 && <span className={styles.titleCount}>{unreadCount}</span>}
+          </h1>
 
-          {status === 'loading' && <p className={styles.state} role="status">알림을 불러오는 중입니다…</p>}
+          {status === 'loading' && <p className={styles.state} role="status">알림을 불러오고 있어요…</p>}
 
           {status === 'unavailable' && (
-            <p className={styles.state}>이 브라우저에서는 알림을 저장할 수 없습니다.</p>
+            <p className={styles.state}>이 브라우저에서는 알림을 저장할 수 없어요.</p>
           )}
 
           {status === 'error' && (
             <div className={styles.state} role="alert">
-              <p>알림을 불러오지 못했습니다.</p>
+              <p>알림을 불러오지 못했어요.</p>
               <button type="button" className={styles.ghostButton} onClick={loadFirstPage}>다시 시도</button>
             </div>
           )}
 
           {status === 'ready' && items.length === 0 && (
             <div className={styles.empty}>
-              <strong>아직 알림이 없습니다</strong>
+              <span className={styles.emptyIcon} aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Z" strokeLinejoin="round" />
+                  <path d="M10 20a2 2 0 0 0 4 0" strokeLinecap="round" />
+                </svg>
+              </span>
+              <strong>아직 알림이 없어요</strong>
               <p>상품 상세에서 &ldquo;가격 알림 받기&rdquo;를 눌러 목표 가격을 설정해 보세요.</p>
             </div>
           )}
@@ -166,8 +177,9 @@ export default function NotificationsPage() {
                       className={`${styles.row} ${item.read ? '' : styles.unread}`}
                       onClick={() => handleOpen(item)}
                     >
-                      <span className={styles.tag}>{TYPE_LABELS[item.type] ?? '알림'}</span>
+                      <span className={styles.thumb} aria-hidden="true">{TYPE_GLYPHS[item.type] ?? '•'}</span>
                       <span className={styles.body}>
+                        <span className={styles.tag}>{TYPE_LABELS[item.type] ?? '알림'}</span>
                         <span className={styles.rowTitle}>
                           {!item.read && <span className={styles.srOnly}>읽지 않음: </span>}
                           {item.title}

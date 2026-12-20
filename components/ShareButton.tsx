@@ -9,7 +9,7 @@
  *   1. Web Share API 지원 시 (모바일 등): 네이티브 공유 시트 열기
  *      → 카카오톡, 문자, 메모 등 설치된 앱으로 직접 공유할 수 있습니다.
  *   2. Web Share API 미지원 시 (일부 데스크톱): 클립보드에 URL 복사
- *      → 복사 완료 시 "링크가 복사되었습니다!" 툴팁이 2초간 표시됩니다.
+ *      → 복사 완료 시 "링크를 복사했어요" 말풍선이 2초간 표시됩니다.
  *
  * ═══════════════════════════════════════════════════════════════
  * Web Share API란?
@@ -166,7 +166,7 @@ export default function ShareButton({ title, text, url }: ShareButtonProps) {
         /**
          * 복사 성공 시 툴팁 표시:
          *
-         * setShowTooltip(true): "링크가 복사되었습니다!" 툴팁을 표시합니다.
+         * setShowTooltip(true): "링크를 복사했어요" 말풍선을 표시합니다.
          * → React가 리렌더링하여 툴팁 div가 DOM에 나타납니다.
          *
          * setTimeout(() => setShowTooltip(false), 2000):
@@ -267,7 +267,7 @@ export default function ShareButton({ title, text, url }: ShareButtonProps) {
        * Web Share API 환경(모바일)에서는 showTooltip이 변경되지 않으므로
        * 이 툴팁이 표시되지 않습니다 (클립보드 복사 폴백에서만 표시됨).
        */}
-      {showTooltip && <div className={styles.tooltip}>링크가 복사되었습니다!</div>}
+      {showTooltip && <div className={styles.tooltip} role="status">링크를 복사했어요</div>}
     </div>
   );
 }

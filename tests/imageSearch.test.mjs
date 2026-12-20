@@ -9,13 +9,13 @@ test('이미지 파일만, 15MB 이하만 받는다', () => {
   assert.deepEqual(validateImageFile({ type: 'image/jpeg', size: 1000 }), { ok: true });
   assert.deepEqual(validateImageFile({ type: 'image/png', size: MAX_UPLOAD_BYTES }), { ok: true });
   assert.deepEqual(validateImageFile({ type: 'application/pdf', size: 1000 }),
-    { ok: false, reason: '이미지 파일만 올릴 수 있습니다.' });
+    { ok: false, reason: '이미지 파일만 올릴 수 있어요.' });
   assert.deepEqual(validateImageFile({ type: '', size: 1000 }),
-    { ok: false, reason: '이미지 파일만 올릴 수 있습니다.' });
+    { ok: false, reason: '이미지 파일만 올릴 수 있어요.' });
   assert.deepEqual(validateImageFile({ type: 'image/jpeg', size: MAX_UPLOAD_BYTES + 1 }),
-    { ok: false, reason: '사진이 너무 큽니다. 15MB 이하의 사진을 올려 주세요.' });
+    { ok: false, reason: '사진이 너무 커요. 15MB 이하의 사진을 올려 주세요.' });
   assert.deepEqual(validateImageFile({ type: 'image/jpeg', size: 0 }),
-    { ok: false, reason: '빈 파일입니다. 다른 사진을 선택해 주세요.' });
+    { ok: false, reason: '빈 파일이에요. 다른 사진을 골라 주세요.' });
 });
 
 test('긴 변이 1024를 넘으면 비율을 지켜 줄이고, 작은 사진은 키우지 않는다', () => {
@@ -35,11 +35,11 @@ test('결과가 있으면 목록 상태', () => {
 test('사용 불가 사유별 안내', () => {
   const base = { strategy: 'IMAGE', modelVersion: null, items: [] };
   assert.deepEqual(describeSearchOutcome({ ...base, unavailableReason: 'DISABLED' }),
-    { kind: 'unavailable', message: '지금은 사진 검색을 쓸 수 없습니다.', retryable: false });
+    { kind: 'unavailable', message: '지금은 사진 검색을 쓸 수 없어요.', retryable: false });
   assert.deepEqual(describeSearchOutcome({ ...base, unavailableReason: 'SEARCH_ERROR' }),
-    { kind: 'unavailable', message: '검색에 실패했습니다. 잠시 후 다시 시도해 주세요.', retryable: true });
+    { kind: 'unavailable', message: '검색하지 못했어요. 잠시 후 다시 시도해 주세요.', retryable: true });
   assert.deepEqual(describeSearchOutcome({ ...base, unavailableReason: 'NO_MATCH' }),
-    { kind: 'empty', message: '비슷한 세일 상품을 찾지 못했습니다. 다른 사진이나 필터로 다시 찾아보세요.' });
+    { kind: 'empty', message: '비슷한 세일 상품을 찾지 못했어요. 다른 사진이나 필터로 다시 찾아보세요.' });
   // 사유 없이 비어 있거나 모르는 사유는 결과 없음으로 다룬다
   assert.equal(describeSearchOutcome({ ...base, unavailableReason: null }).kind, 'empty');
   assert.equal(describeSearchOutcome({ ...base, unavailableReason: 'SOMETHING_NEW' }).kind, 'empty');
@@ -47,14 +47,14 @@ test('사용 불가 사유별 안내', () => {
 
 test('요청 실패의 상태 코드별 안내', () => {
   assert.deepEqual(describeSearchFailure(429),
-    { kind: 'unavailable', message: '요청이 많습니다. 잠시 후 다시 시도해 주세요.', retryable: true });
+    { kind: 'unavailable', message: '요청이 많아요. 잠시 후 다시 시도해 주세요.', retryable: true });
   assert.deepEqual(describeSearchFailure(400, '이미지를 읽을 수 없습니다. 다른 사진으로 시도해 주세요.'),
     { kind: 'unavailable', message: '이미지를 읽을 수 없습니다. 다른 사진으로 시도해 주세요.', retryable: false });
   assert.deepEqual(describeSearchFailure(413),
-    { kind: 'unavailable', message: '사진이 너무 큽니다. 다른 사진으로 시도해 주세요.', retryable: false });
+    { kind: 'unavailable', message: '사진이 너무 커요. 다른 사진으로 시도해 주세요.', retryable: false });
   for (const status of [500, 502, 403, undefined]) {
     assert.deepEqual(describeSearchFailure(status),
-      { kind: 'unavailable', message: '검색에 실패했습니다. 잠시 후 다시 시도해 주세요.', retryable: true });
+      { kind: 'unavailable', message: '검색하지 못했어요. 잠시 후 다시 시도해 주세요.', retryable: true });
   }
 });
 
@@ -79,17 +79,17 @@ test('웹 결과가 있으면 목록, 기능이 꺼져 있으면 영역을 숨�
 
 test('웹 결과가 없을 때의 사유별 안내', () => {
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'NO_MATCH' }),
-    { kind: 'note', message: 'Google 검색 결과에서 판매가와 재고를 확인한 의류 상품이 없습니다.' });
+    { kind: 'note', message: 'Google 검색 결과에서 판매가와 재고를 확인한 의류 상품이 없어요.' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'QUOTA_EXCEEDED' }),
-    { kind: 'note', message: '이번 달 웹 검색 한도를 모두 사용했습니다.' });
+    { kind: 'note', message: '이번 달 웹 검색 한도를 모두 썼어요.' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'SEARCH_ERROR' }),
-    { kind: 'note', message: '웹 검색에 실패했습니다.' });
+    { kind: 'note', message: '웹 검색을 하지 못했어요.' });
   assert.equal(describeWebOutcome({ items: [], unavailableReason: null }).kind, 'note');
 });
 
 test('웹 검색 요청 실패 안내', () => {
-  assert.deepEqual(describeWebFailure(429), { kind: 'note', message: '요청이 많습니다. 잠시 후 다시 시도해 주세요.' });
-  assert.deepEqual(describeWebFailure(500), { kind: 'note', message: '웹 검색에 실패했습니다.' });
+  assert.deepEqual(describeWebFailure(429), { kind: 'note', message: '요청이 많아요. 잠시 후 다시 시도해 주세요.' });
+  assert.deepEqual(describeWebFailure(500), { kind: 'note', message: '웹 검색을 하지 못했어요.' });
   // 이 기능이 없는 서버(404)에서는 영역을 숨긴다
   assert.deepEqual(describeWebFailure(404), { kind: 'hidden' });
 });
@@ -106,7 +106,7 @@ test('인식한 종류와 넓혀 찾은 범위를 안내한다', () => {
   const base = { strategy: 'IMAGE', modelVersion: 'm', items: [], unavailableReason: null };
   assert.equal(describeDetection(base), null);
   assert.equal(describeDetection({ ...base, detectedCategory: 'SOMETHING_NEW' }), null);
-  assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: null }), /셔츠만 찾았습니다/);
+  assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: null }), /셔츠만 찾았어요/);
   assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: 'TOP' }), /상의 전체에서/);
 });
 
