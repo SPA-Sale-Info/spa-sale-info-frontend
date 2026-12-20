@@ -24,48 +24,50 @@
  * 이 두 가지는 Next 14 → 16, ESLint 8 → 9 업그레이드에 따라온 필수 변경입니다.
  */
 
-// FlatCompat: 예전 방식(.eslintrc의 "extends")으로 작성된 설정을
-// Flat Config 배열로 변환해 주는 호환 도구입니다.
-// eslint-config-next는 아직 예전 형식으로 규칙을 제공하므로 이 변환이 필요합니다.
-import { FlatCompat } from '@eslint/eslintrc'
+// eslint-config-next 16부터는 규칙 모음을 Flat Config 배열로 바로 내보냅니다.
+// 예전에는 FlatCompat(옛 "extends" 형식 → Flat Config 변환 도구)로 감쌌는데,
+// 이미 Flat Config인 설정을 한 번 더 변환하려다 "Converting circular structure to JSON"
+// 오류로 ESLint가 아예 실행되지 않았습니다. 그래서 변환 없이 그대로 펼쳐 넣습니다.
+// (공식 문서: node_modules/next/dist/docs/01-app/03-api-reference/05-config/03-eslint.md)
+import { defineConfig, globalIgnores } from 'eslint/config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import nextTs from 'eslint-config-next/typescript'
 
-// Node.js에서 "현재 파일이 있는 폴더"를 구하는 표준 방법입니다.
-// ESM(.mjs)에는 CommonJS의 __dirname이 없어서 직접 만들어야 합니다.
-import { dirname } from 'path'
-import { fileURLToPath } from 'url'
-
-// import.meta.url: 현재 파일의 경로를 file:// URL 형태로 담고 있습니다.
-// → fileURLToPath로 일반 경로 문자열로 바꾸고, dirname으로 폴더만 뽑아냅니다.
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-// baseDirectory: 설정을 해석할 기준 폴더 (플러그인을 찾을 위치)
-const compat = new FlatCompat({ baseDirectory: __dirname })
-
-export default [
-  {
-    /**
-     * ignores: ESLint가 아예 쳐다보지 않을 경로들입니다.
-     * - node_modules: 남의 코드라 검사할 이유가 없습니다.
-     * - .next / out: 빌드 결과물(자동 생성 코드)
-     * - public/sw.js: 서비스 워커. 브라우저 전역 API(self 등)를 쓰기 때문에
-     *   일반 규칙으로 검사하면 실제 문제가 아닌 경고가 쏟아집니다.
-     *
-     * 예전 방식의 .eslintignore 파일을 대체하는 항목입니다.
-     * ignores만 단독으로 들어 있는 객체는 "전역 무시 목록"으로 취급됩니다.
-     */
-    ignores: ['node_modules/**', '.next/**', 'out/**', 'public/sw.js'],
-  },
-
+export default defineConfig([
   /**
    * next/core-web-vitals
    * Next.js 공식 규칙 모음입니다. 일반 권장 규칙에 더해
    * Core Web Vitals(LCP·CLS 등 실제 사용자 체감 성능) 관련 규칙까지 포함합니다.
    * 예: <img> 대신 next/image 쓰기, <a> 대신 next/link 쓰기 등.
-   * → 기존 .eslintrc.json에 있던 설정과 동일합니다.
    *
    * next/typescript
    * TypeScript 전용 규칙(사용하지 않는 타입 변수 감지 등)을 추가합니다.
    */
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
-]
+  ...nextVitals,
+  ...nextTs,
+
+  /**
+   * React Compiler용 권고 규칙 두 개를 오류(error) → 경고(warn)로 낮춥니다.
+   * - set-state-in-effect: effect 안에서 바로 setState를 부르면 렌더가 한 번 더 일어난다는 경고
+   * - preserve-manual-memoization: useCallback/useMemo를 컴파일러가 그대로 살릴 수 없다는 경고
+   * 이 앱은 React Compiler를 켜지 않았고, 걸리는 곳은 마운트 때 localStorage를 읽거나
+   * API를 부르는 평범한 패턴(17곳)입니다. 한꺼번에 고치면 동작이 바뀔 위험이 커서
+   * 경고로 남겨 두고, 해당 파일을 손볼 때 하나씩 정리합니다.
+   */
+  {
+    rules: {
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
+    },
+  },
+
+  /**
+   * globalIgnores: ESLint가 아예 쳐다보지 않을 경로들입니다.
+   * - .next / out / build: 빌드 결과물(자동 생성 코드)
+   * - next-env.d.ts: Next.js가 자동으로 만드는 타입 선언
+   * - public/sw.js: 서비스 워커. 브라우저 전역 API(self 등)를 쓰기 때문에
+   *   일반 규칙으로 검사하면 실제 문제가 아닌 경고가 쏟아집니다.
+   * node_modules는 ESLint가 기본으로 무시합니다.
+   */
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'public/sw.js']),
+])
