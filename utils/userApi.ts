@@ -122,8 +122,19 @@ export function getSimilarProducts(
 
 // ── 사진으로 비슷한 상품 찾기 ─────────────────────────────────────────────────
 
+/** 원본은 분리 서버로 한 번만 보내고, 감지된 옷만 Google과 세일 검색에 보냅니다. */
+export async function garmentMask(image: Blob): Promise<Blob | null> {
+  const form = new FormData();
+  form.append('image', image, 'photo.jpg');
+  form.append('region', 'MASK');
+  const encoded = await postForm<string | null>('/api/v1/products/search/by-image/garment', form);
+  if (!encoded) return null;
+  return new Blob([Uint8Array.from(atob(encoded), char => char.charCodeAt(0))], { type: 'image/png' });
+}
+
 /** 사진 검색 조건. 값은 백엔드 enum 이름입니다. */
 export interface ImageSearchFilters {
+  garment?: string;
   mainCategory?: string;
   subCategory?: string;
   gender?: string;
@@ -140,15 +151,25 @@ export interface ImageSearchFilters {
 export async function searchByImage(image: Blob, filters: ImageSearchFilters = {}): Promise<ImageSearchResult> {
   const form = new FormData();
   form.append('image', image, 'photo.jpg');
+  if (filters.garment) form.append('garment', filters.garment);
   if (filters.mainCategory) form.append('mainCategory', filters.mainCategory);
   if (filters.subCategory) form.append('subCategory', filters.subCategory);
   if (filters.gender) form.append('gender', filters.gender);
   if (filters.limit) form.append('limit', String(filters.limit));
-  return postForm<ImageSearchResult>('/api/v1/products/search/by-image', form);
+  const path = '/api/v1/products/search/by-image';
+  try {
+    return await postForm<ImageSearchResult>(path, form);
+  } catch (error) {
+    // 추론 서버가 처음 시작될 때 프록시가 먼저 연결을 끊으면 SPA 검색만 한 번 더 시도합니다.
+    if (error instanceof ApiRequestError && [502, 503, 504].includes(error.status ?? 0)) {
+      return postForm<ImageSearchResult>(path, form);
+    }
+    throw error;
+  }
 }
 
 /**
- * 사진과 비슷한 이미지를 웹 전체에서 찾아, SPA 브랜드 공식 사이트의 페이지만 돌려받습니다.
+ * 사진과 비슷한 이미지를 웹 전체에서 찾아, 공식몰 페이지와 Google 유사 이미지를 받습니다.
  * 사진은 서버를 거쳐 외부 이미지 검색 서비스(Google)로 전송됩니다.
  */
 export async function searchWebByImage(image: Blob): Promise<WebImageSearchResult> {
