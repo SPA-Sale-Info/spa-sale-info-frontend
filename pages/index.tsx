@@ -1489,7 +1489,8 @@ export default function Home() {
         showScrollTop && (
           <button
             type="button"
-            className={styles.scrollTopButton}
+            // 비교 트레이가 떠 있으면 모바일에서 버튼을 트레이 위로 올립니다(겹침 방지).
+            className={`${styles.scrollTopButton} ${compareItems.length > 0 ? styles.scrollTopRaised : ''}`}
             onClick={scrollToTop}
             aria-label="맨 위로 이동"
           >

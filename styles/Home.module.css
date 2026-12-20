@@ -893,6 +893,15 @@
   cursor: pointer;
 }
 
+/* 모바일에서 비교 트레이(화면 폭 가득, 높이 약 80px)가 떠 있을 때는 그 위로 올립니다.
+ * 데스크톱은 트레이가 왼쪽·버튼이 오른쪽이라 겹치지 않아 그대로 둡니다.
+ * ponytail: 트레이 높이 80px 고정값. 트레이 내용이 두 줄로 늘어나면 이 값도 함께 키울 것. */
+@media (max-width: 768px) {
+  .scrollTopRaised {
+    bottom: calc(var(--tabbar-height) + 16px + 80px + 12px);
+  }
+}
+
 .scrollTopButton:hover,
 .scrollTopButton:focus-visible {
   background: var(--color-bg-secondary);
