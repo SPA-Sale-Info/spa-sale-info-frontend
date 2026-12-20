@@ -6,8 +6,8 @@
  * 흐름:
  * 1) 사진 선택(파일 선택 · 끌어다 놓기 · 붙여넣기)
  * 2) 브라우저에서 긴 변 1024px 이하로 줄입니다(전송량을 줄이고, 원본을 그대로 보내지 않기 위해).
- * 3) 서버가 사진을 벡터로 바꿔 비슷한 상품을 찾습니다. 사진은 저장되지 않습니다.
- * 4) 분류·성별을 바꾸면 같은 사진으로 다시 찾습니다.
+ * 3) 서버가 옷을 분리하고 분리된 이미지로 DB와 공식몰 상품을 찾습니다. 사진은 저장되지 않습니다.
+ * 4) 옷을 바꾸면 해당 썸네일과 같은 이미지로 다시 검색합니다.
  *
  * 판단 로직(파일 검사, 응답 → 화면 상태)은 utils/imageSearch.ts에 있고 Node 테스트로 검증합니다.
  * 결과는 "이미지가 비슷한 정도"로 고른 것이라 일치율 같은 수치는 보여주지 않습니다.
@@ -27,11 +27,12 @@ import { ApiRequestError } from '../utils/api';
 import {
   CATEGORY_FILTERS, GENDER_FILTERS, MAX_IMAGE_EDGE,
   describeDetection, describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
-  fitWithin, safeHttpUrl, validateImageFile,
+  matchingPart, purchasable, fitWithin, safeHttpUrl, validateImageFile,
 } from '../utils/imageSearch';
 import type { SearchView, WebView } from '../utils/imageSearch';
 import { normalizeProduct } from '../utils/productNormalization';
-import { searchByImage, searchWebByImage } from '../utils/userApi';
+import { splitGarments, type GarmentPart } from '../utils/garmentParts';
+import { garmentMask, searchByImage, searchWebByImage } from '../utils/userApi';
 
 /** 서버가 받는 최대 크기(5MB)보다 여유 있게 작은 값. 줄이지 못한 원본을 그대로 보낼 때의 상한입니다. */
 const MAX_SEND_BYTES = 4 * 1024 * 1024;
@@ -59,6 +60,25 @@ async function shrinkImage(file: Blob): Promise<Blob | null> {
     context.fillRect(0, 0, width, height);
     context.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
+    // 세로 스크린샷 위아래의 검은 여백이 함께 감지될 때만 사진 영역을 남깁니다.
+    if (height > width * 1.8) {
+      const pixels = context.getImageData(0, 0, width, height);
+      const bar = (y: number) => {
+        let dark = 0;
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          if (Math.max(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]) < 32) dark++;
+        }
+        return dark > width * .70;
+      };
+      let start = Math.floor(height * .03), end = height - start;
+      while (start < height && bar(start)) start++;
+      while (end > start && bar(end - 1)) end--;
+      if (start > height * .08 && end < height * .92 && end - start > height * .4) {
+        canvas.height = end - start;
+        context.putImageData(pixels, 0, -start);
+      }
+    }
     return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
   } catch {
     return null;
@@ -73,18 +93,25 @@ export default function SearchByImagePage() {
   const [inputError, setInputError] = useState<string | null>(null);
   const [view, setView] = useState<SearchView | null>(null);
   const [detection, setDetection] = useState<string | null>(null);
-
-  // 사진 검색 서버는 안 쓸 때 꺼져 있어 첫 검색이 느립니다. 화면이 열릴 때 미리 깨워 둡니다.
+  // 업로드 전에 추론 서버를 깨워 첫 검색의 지연을 줄입니다.
   useEffect(() => {
     fetch('/api/v1/products/search/by-image/warmup').catch(() => undefined);
   }, []);
-  const [products, setProducts] = useState<NormalizedProduct[]>([]);
+
+  // 원본은 이 탭에만 보관해 영역을 바꿔도 JPEG가 반복 압축되지 않게 합니다.
+  const [parts, setParts] = useState<GarmentPart[]>([]);
+  const [selected, setSelected] = useState<GarmentPart | null>(null);
+  const [products, setProducts] = useState<(NormalizedProduct & { details?: string[] })[]>([]);
   const [categoryIndex, setCategoryIndex] = useState(0);
   const [genderIndex, setGenderIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
-  // 웹에서 찾은 SPA 브랜드 상품. 사진이 바뀔 때만 다시 찾습니다(분류·성별 필터와 무관).
+  // 웹에서 찾은 SPA 브랜드 상품. 자동 분리 영역이 변경될 때 갱신합니다.
   const [webView, setWebView] = useState<WebView | null>(null);
   const [webItems, setWebItems] = useState<WebImageSearchResult['items']>([]);
+  const [comparison, setComparison] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (comparison) dialog.current?.showModal(); }, [comparison]);
+
   const [webSearching, setWebSearching] = useState(false);
   const webRequestIdRef = useRef(0);
 
@@ -100,6 +127,7 @@ export default function SearchByImagePage() {
     setView(null);
     try {
       const result = await searchByImage(image, {
+        garment: CATEGORY_FILTERS[category].garment,
         mainCategory: CATEGORY_FILTERS[category].mainCategory,
         subCategory: CATEGORY_FILTERS[category].subCategory,
         gender: GENDER_FILTERS[gender].gender,
@@ -107,7 +135,7 @@ export default function SearchByImagePage() {
       if (requestId !== requestIdRef.current) {
         return;
       }
-      setProducts(result.items.map((item) => normalizeProduct(item.product)).filter((product) => product.id));
+      setProducts(result.items.map((item) => ({ ...normalizeProduct(item.product), details: item.matchedDetails })).filter((product) => product.id));
       setView(describeSearchOutcome(result));
       setDetection(describeDetection(result));
     } catch (error) {
@@ -125,7 +153,7 @@ export default function SearchByImagePage() {
     }
   }, []);
 
-  /** 사진과 비슷한 이미지를 웹에서 찾아 SPA 브랜드 사이트의 결과만 받습니다. */
+  /** 같은 영역을 유지하는 필터 변경에서는 Google을 다시 호출하지 않습니다. */
   const runWebSearch = useCallback(async (image: Blob) => {
     const requestId = ++webRequestIdRef.current;
     setWebSearching(true);
@@ -137,8 +165,9 @@ export default function SearchByImagePage() {
         return;
       }
       // 외부에서 온 주소는 http(s)인 것만 링크로 씁니다.
-      setWebItems(result.items.filter((item) => safeHttpUrl(item.pageUrl)));
-      setWebView(describeWebOutcome(result));
+      const items = result.items.filter(purchasable);
+      setWebItems(items);
+      setWebView(describeWebOutcome({ ...result, items }));
     } catch (error) {
       if (requestId !== webRequestIdRef.current) {
         return;
@@ -151,7 +180,20 @@ export default function SearchByImagePage() {
     }
   }, []);
 
-  /** 새 사진을 받아 검사 → 축소 → 검색합니다. */
+  // 대상을 바꿀 때 이전 결과를 지우고 같은 옷의 분류 변경에는 웹 요청을 재사용합니다.
+  const searchPart = useCallback((part: GarmentPart, category: number) => {
+    setCategoryIndex(category);
+    setSelected(part);
+    setComparison('');
+    setDetection(null);
+    setProducts([]);
+    if (preparedRef.current !== part.image) {
+      preparedRef.current = part.image;
+      void runWebSearch(part.webImage);
+    }
+    void runSearch(part.image, category, genderIndex);
+  }, [runSearch, runWebSearch, genderIndex]);
+
   const handleFile = useCallback(async (file: File | Blob | null | undefined) => {
     if (!file) {
       return;
@@ -162,29 +204,49 @@ export default function SearchByImagePage() {
       return;
     }
     setInputError(null);
+    // 이전 사진의 검색·축소가 늦게 끝나도 새 사진에 섞이지 않게 합니다.
+    const selection = ++requestIdRef.current;
+    ++webRequestIdRef.current;
+    preparedRef.current = null;
+    setWebSearching(false);
+    setWebView(null);
     setPhase('preparing');
     setView(null);
     setProducts([]);
 
+    const preferred = selected ? 0 : categoryIndex;
+    setParts([]);
+    setSelected(null);
+    setCategoryIndex(0);
+    setPreviewUrl(URL.createObjectURL(file));
+    setComparison('');
     const shrunk = await shrinkImage(file);
-    // 줄이지 못했더라도 충분히 작은 원본이면 그대로 보냅니다(서버가 읽을 수 있을 수 있음).
-    const prepared = shrunk ?? (file.size <= MAX_SEND_BYTES ? file : null);
-    if (!prepared) {
+    if (selection !== requestIdRef.current) return;
+    const source = shrunk ?? (file.size <= MAX_SEND_BYTES ? file : null);
+    if (shrunk) setPreviewUrl(URL.createObjectURL(shrunk));
+    let detected: GarmentPart[];
+    try {
+      const mask = source && await garmentMask(source);
+      detected = source && mask ? await splitGarments(source, mask) : [];
+    } catch (error) {
+      if (selection !== requestIdRef.current) return;
       setPhase('idle');
-      setInputError('이 사진은 열 수 없습니다. JPG나 PNG 사진으로 시도해 주세요.');
+      setInputError(error instanceof ApiRequestError && error.status === 429
+        ? '요청이 많습니다. 잠시 후 다시 시도해 주세요.' : '옷을 분리하지 못했습니다. 잠시 후 다시 시도해 주세요.');
       return;
     }
-    preparedRef.current = prepared;
-    setPreviewUrl((previous) => {
-      if (previous) {
-        URL.revokeObjectURL(previous);
-      }
-      return URL.createObjectURL(prepared);
-    });
-    // 웹 검색과 우리 DB 검색을 함께 시작합니다. 한쪽이 실패해도 다른 쪽 결과는 보여줍니다.
-    void runWebSearch(prepared);
-    await runSearch(prepared, categoryIndex, genderIndex);
-  }, [runSearch, runWebSearch, categoryIndex, genderIndex]);
+    if (selection !== requestIdRef.current) return;
+    if (!detected.length) {
+      setPhase('idle');
+      setInputError('옷을 찾지 못했습니다. 옷이 잘 보이는 사진으로 다시 시도해 주세요.');
+      return;
+    }
+    setParts(detected);
+    const match = matchingPart(detected, CATEGORY_FILTERS[preferred]);
+    const first = match ?? detected[0];
+    searchPart(first, match ? preferred : first.id === 18
+      ? CATEGORY_FILTERS.findIndex(filter => filter.label === '아우터') : 0);
+  }, [searchPart, categoryIndex, selected]);
 
   // 붙여넣기(Ctrl/⌘+V)로 클립보드의 이미지를 받습니다.
   useEffect(() => {
@@ -219,10 +281,15 @@ export default function SearchByImagePage() {
   };
 
   const selectCategory = (index: number) => {
-    setCategoryIndex(index);
-    if (preparedRef.current) {
-      void runSearch(preparedRef.current, index, genderIndex);
-    }
+    const target = matchingPart(parts, CATEGORY_FILTERS[index]) ?? selected;
+    if (target) searchPart(target, index);
+    else setCategoryIndex(index);
+  };
+
+  const choosePart = (part: GarmentPart) => {
+    if (part === selected) return;
+    const label = part.id === 18 ? '아우터' : part.id === 19 ? '상의' : part.name;
+    searchPart(part, Math.max(0, CATEGORY_FILTERS.findIndex(f => f.label === label)));
   };
 
   const selectGender = (index: number) => {
@@ -232,6 +299,8 @@ export default function SearchByImagePage() {
     }
   };
 
+  const showGoogle = webSearching
+    || (webView && webView.kind !== 'hidden');
   const busy = phase === 'preparing' || phase === 'searching';
 
   return (
@@ -260,13 +329,13 @@ export default function SearchByImagePage() {
             <p className={styles.eyebrow}>Search by image</p>
             <h1 className={styles.title}>사진으로 비슷한 상품 찾기</h1>
             <p className={styles.lead}>
-              마음에 드는 옷이나 가방 사진을 올리면, 지금 세일 중인 SPA 상품 가운데 비슷하게 생긴 것을 찾아 드립니다.
+              사진에서 옷을 자동으로 분리해 SPA 세일 상품과 공식몰에서 구매 가능한 의류를 찾습니다.
             </p>
           </div>
 
           <div className={styles.uploadRow}>
             <label
-              className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ''}`}
+              className={`${styles.dropzone} ${previewUrl ? styles.hasPhoto : ''} ${dragging ? styles.dropzoneActive : ''}`}
               onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
               onDrop={handleDrop}
@@ -280,8 +349,19 @@ export default function SearchByImagePage() {
                 aria-describedby="upload-help"
               />
               {previewUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- 사용자가 방금 고른 로컬 사진의 미리보기
-                <img src={previewUrl} alt="선택한 사진" className={styles.preview} />
+                <span className={styles.photo}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 업로드한 로컬 사진 */}
+                  <img src={previewUrl} alt="업로드한 원본 사진" className={styles.preview} />
+                  {selected && <>
+                    <span className={styles.spotlight} aria-hidden="true"
+                      style={{ backgroundImage: `url("${previewUrl}")`, maskImage: `url("${selected.mask}")` }} />
+                    <span className={styles.focus} style={selected.frame} aria-hidden="true" />
+                  </>}
+                  <span className={styles.photoStatus} role="status">
+                    {phase === 'preparing' ? '옷을 찾는 중' : selected
+                      ? selected.name + (busy ? ' 검색 중' : ' 선택됨') : '다른 사진 선택'}
+                  </span>
+                </span>
               ) : (
                 <span className={styles.dropzoneText}>
                   <strong>사진을 끌어다 놓거나 눌러서 선택하세요</strong>
@@ -291,9 +371,26 @@ export default function SearchByImagePage() {
             </label>
 
             <div className={styles.uploadSide}>
+              {selected && (
+                <div className={styles.picker}>
+                  <h2>사진 속 옷 <span>{parts.length}</span></h2>
+                  <p className={styles.note}>{parts.length > 1
+                    ? '찾고 싶은 옷을 누르면 해당 옷으로 다시 검색해요.'
+                    : '밝은 영역의 옷으로 비슷한 상품을 찾아요.'}</p>
+                  <div className={styles.parts} role="group" aria-label="사진 속 옷 선택">
+                    {parts.map(part => (
+                      <button type="button" key={part.id} aria-pressed={part === selected}
+                        onClick={() => choosePart(part)}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- 기기에서 만든 썸네일 */}
+                        <img src={part.thumb} alt="" />
+                        <span>{part.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <p id="upload-help" className={styles.note}>
-                사진은 비슷한 상품을 찾는 데만 쓰이고 이 서비스에 저장되지 않습니다. 올리기 전에 이 기기에서 크기를 줄여 보내며,
-                웹에서 찾기 위해 Google의 이미지 분석 서비스로 전송될 수 있습니다.
+                사진은 저장하지 않습니다. 선택한 옷을 잘라낸 이미지만 Google Cloud Vision에 전송합니다.
               </p>
               {previewUrl && (
                 <button type="button" className={styles.ghostButton} onClick={() => fileInputRef.current?.click()}>
@@ -311,6 +408,7 @@ export default function SearchByImagePage() {
                   key={filter.label}
                   type="button"
                   className={`${styles.chip} ${index === categoryIndex ? styles.chipOn : ''}`}
+                  disabled={phase === 'preparing'}
                   aria-pressed={index === categoryIndex}
                   onClick={() => selectCategory(index)}
                 >
@@ -324,6 +422,7 @@ export default function SearchByImagePage() {
                   key={filter.label}
                   type="button"
                   className={`${styles.chip} ${index === genderIndex ? styles.chipOn : ''}`}
+                  disabled={phase === 'preparing'}
                   aria-pressed={index === genderIndex}
                   onClick={() => selectGender(index)}
                 >
@@ -333,20 +432,68 @@ export default function SearchByImagePage() {
             </div>
           </div>
 
-          {/* 웹에서 찾은 결과: 우리 DB와 무관하게 웹 전체에서 찾아 SPA 브랜드 사이트만 보여줍니다. */}
-          {(webSearching || (webView && webView.kind !== 'hidden')) && (
-            <section className={styles.webSection} aria-live="polite" aria-busy={webSearching}>
+          {showGoogle && (
+            <a className={styles.googleLink} href="#google-results">Google에서 찾은 구매 가능한 의류 ↓</a>
+          )}
+          <section className={styles.results} aria-live="polite" aria-busy={busy}>
+            {phase === 'preparing' && <p className={styles.state}>사진에서 옷을 분리하고 있습니다…</p>}
+            {phase === 'searching' && <p className={styles.state}>비슷한 상품을 찾는 중입니다…</p>}
+
+            {phase === 'done' && view?.kind === 'results' && (
+              <>
+                <h2 className={styles.resultsTitle}>
+                  {selected && selected.name + ' · '}지금 구매 가능한 SPA 세일 상품 <span className={styles.resultsCount}>{products.length}</span>
+                </h2>
+                {detection && <p className={styles.webNote}>{detection}</p>}
+                <div className={styles.grid}>
+                  {products.map((product) => (
+                    <div key={product.id}>
+                    <ProductCard
+                      product={product}
+                      brand={product.brand}
+                      name={product.name}
+                      salePrice={product.salePrice}
+                      originalPrice={product.originalPrice}
+                      discountRate={product.discountRate}
+                      imageUrl={product.imageUrl}
+                      isFavorite={isFavorite(product.id)}
+                      onFavoriteToggle={toggleFavorite}
+                    />
+                    {!!product.details?.length && (
+                      <p className={styles.note}>사진과 상품명의 공통점 · {product.details.join(' · ')}</p>
+                    )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {phase === 'done' && view && view.kind !== 'results' && (
+              <div className={styles.state}>
+                <p>{view.message}</p>
+                {view.kind === 'unavailable' && view.retryable && (
+                  <button
+                    type="button"
+                    className={styles.ghostButton}
+                    onClick={() => preparedRef.current && runSearch(preparedRef.current, categoryIndex, genderIndex)}
+                  >
+                    다시 시도
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+          {/* 공식몰이 재고와 판매가를 제공하는 상품에만 연결합니다. */}
+          {showGoogle && (
+            <section id="google-results" className={styles.webSection} aria-live="polite" aria-busy={webSearching}>
               <h2 className={styles.resultsTitle}>
-                웹에서 찾은 SPA 브랜드 상품
-                {webView?.kind === 'results' && <span className={styles.resultsCount}>{webItems.length}</span>}
+                Google에서 찾은 공식몰 의류
               </h2>
-              {webSearching && <p className={styles.webNote}>웹에서 찾는 중입니다…</p>}
+              {webSearching && <p className={styles.webNote}>판매가와 재고를 확인하고 있습니다…</p>}
               {webView?.kind === 'note' && <p className={styles.webNote}>{webView.message}</p>}
-              {webView?.kind === 'results' && (
+              {webView?.kind === 'results' && webItems.length > 0 && (
                 <>
-                  <p className={styles.webNote}>
-                    웹에서 사진과 비슷한 이미지가 실린 브랜드 사이트의 페이지입니다. 가격과 재고는 브랜드 사이트에서 확인해 주세요.
-                  </p>
+                  <p className={styles.webNote}>정가와 할인가를 모두 포함합니다. 검색 후 가격과 재고가 달라질 수 있습니다.</p>
                   <ul className={styles.webList}>
                     {webItems.map((item) => {
                       const thumbnail = safeHttpUrl(item.imageUrl);
@@ -372,8 +519,10 @@ export default function SearchByImagePage() {
                             </span>
                             <span className={styles.webBrand}>{item.brandName}</span>
                             <span className={styles.webTitle}>{item.title}</span>
-                            <span className={styles.webLink}>브랜드 사이트에서 보기 →</span>
+                            <span className={styles.webLink}>{item.priceKrw?.toLocaleString('ko-KR')}원 · 구매하러 가기 ↗</span>
                           </a>
+                          {thumbnail && <button className={styles.ghostButton} type="button"
+                            onClick={() => setComparison(thumbnail)}>사진 비교</button>}
                         </li>
                       );
                     })}
@@ -382,51 +531,20 @@ export default function SearchByImagePage() {
               )}
             </section>
           )}
-
-          <section className={styles.results} aria-live="polite" aria-busy={busy}>
-            {phase === 'preparing' && <p className={styles.state}>사진을 준비하는 중입니다…</p>}
-            {phase === 'searching' && <p className={styles.state}>비슷한 상품을 찾는 중입니다…</p>}
-
-            {phase === 'done' && view?.kind === 'results' && (
+          <dialog className={styles.comparison} ref={dialog} onClose={() => setComparison('')} aria-label="사진 비교">
+            {comparison && (
               <>
-                <h2 className={styles.resultsTitle}>
-                  지금 세일 중인 비슷한 상품 <span className={styles.resultsCount}>{products.length}</span>
-                </h2>
-                {detection && <p className={styles.webNote}>{detection}</p>}
-                <div className={styles.grid}>
-                  {products.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      brand={product.brand}
-                      name={product.name}
-                      salePrice={product.salePrice}
-                      originalPrice={product.originalPrice}
-                      discountRate={product.discountRate}
-                      imageUrl={product.imageUrl}
-                      isFavorite={isFavorite(product.id)}
-                      onFavoriteToggle={toggleFavorite}
-                    />
-                  ))}
+                <div>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 검색에 사용한 로컬 이미지 */}
+                  <img src={selected?.detail} alt="검색한 사진" />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Google 유사 이미지 */}
+                  <img src={comparison} referrerPolicy="no-referrer" alt="Google에서 찾은 비슷한 옷" />
                 </div>
+
+                <button className={styles.ghostButton} type="button" onClick={() => dialog.current?.close()}>닫기</button>
               </>
             )}
-
-            {phase === 'done' && view && view.kind !== 'results' && (
-              <div className={styles.state}>
-                <p>{view.message}</p>
-                {view.kind === 'unavailable' && view.retryable && preparedRef.current && (
-                  <button
-                    type="button"
-                    className={styles.ghostButton}
-                    onClick={() => preparedRef.current && runSearch(preparedRef.current, categoryIndex, genderIndex)}
-                  >
-                    다시 시도
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
+          </dialog>
         </main>
       </div>
 

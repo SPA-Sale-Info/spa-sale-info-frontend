@@ -82,16 +82,25 @@ const WIDENED_LABELS: Record<string, string> = {
 
 /** 사진에서 종류를 인식해 좁혀 찾았을 때 결과 위에 보여줄 한 줄. 인식하지 않았으면 null입니다. */
 export function describeDetection(result: ImageSearchResult): string | null {
+  // 상품명에서 확인한 특징과 사진에서 추정한 특징을 구분합니다.
+  const details = result.detectedDetails ?? [];
+  if (details.includes('체크')) {
+    const checked = result.items.some(item => item.matchedDetails?.includes('체크'));
+    return checked
+      ? '사진의 체크 무늬를 기준으로 골랐습니다. 가디건만 보려면 가디건을 선택하세요.'
+      : '체크 무늬가 확인된 상품이 없어 선택한 종류의 다른 무늬도 보여드립니다.';
+  }
+  if (details.includes('트렌치') && result.items.some(item => item.matchedDetails?.includes('트렌치'))) {
+    if (details.includes('롱')) return '긴 트렌치코트로 인식해 숏·크롭 표기가 있는 상품은 제외했습니다.';
+    if (details.includes('크롭')) return '짧은 트렌치로 인식해 숏·크롭 상품을 찾았습니다.';
+  }
   const detected = result.detectedCategory ? DETECTED_LABELS[result.detectedCategory] : undefined;
   const widened = result.widenedTo ? WIDENED_LABELS[result.widenedTo] : undefined;
   if (!detected) {
-    // 세부 종류는 가려내지 못했지만 대분류(아우터 등)는 인식한 경우
-    return widened
-      ? `사진을 ${widened}(으)로 인식해 ${widened}에서 찾았습니다. 다른 종류를 보려면 위에서 분류를 고르세요.`
-      : null;
+    return widened ? `사진과 비슷한 상품을 ${widened} 전체에서 찾았습니다.` : null;
   }
   return widened
-    ? `사진을 ${detected}(으)로 인식했습니다. 비슷한 ${detected}이(가) 적어 ${widened} 전체에서 찾았습니다.`
+    ? `사진에서 인식한 종류는 ${detected}입니다. 비슷한 상품을 ${widened} 전체에서 찾았습니다.`
     : `사진을 ${detected}(으)로 인식해 ${detected}만 찾았습니다. 다른 종류를 보려면 위에서 분류를 고르세요.`;
 }
 
@@ -116,6 +125,7 @@ export function describeSearchFailure(status: number | undefined, serverMessage?
 
 /** 분류 필터 한 칸. mainCategory나 subCategory 중 하나만 갖습니다("전체"는 둘 다 없음). */
 export interface CategoryFilter {
+  garment?: string;
   label: string;
   mainCategory?: string;
   subCategory?: string;
@@ -128,6 +138,9 @@ export interface CategoryFilter {
 export const CATEGORY_FILTERS: CategoryFilter[] = [
   { label: '전체' },
   { label: '상의', mainCategory: 'TOP' },
+  { label: '가디건', subCategory: 'KNIT', garment: 'CARDIGAN' },
+  { label: '트렌치코트', mainCategory: 'OUTER', garment: 'TRENCH' },
+  { label: '패딩', mainCategory: 'OUTER', garment: 'PUFFER' },
   { label: '하의', mainCategory: 'BOTTOM' },
   { label: '아우터', mainCategory: 'OUTER' },
   { label: '원피스', mainCategory: 'DRESS' },
@@ -155,7 +168,7 @@ const WEB_FAILURE = '웹 검색에 실패했습니다.';
 
 /** 서버가 정상 응답했을 때의 웹 결과 상태. 기능이 꺼진 서버에서는 영역을 숨깁니다. */
 export function describeWebOutcome(result: WebImageSearchResult): WebView {
-  if (result.items.length > 0) {
+  if (result.items.some(purchasable)) {
     return { kind: 'results' };
   }
   switch (result.unavailableReason) {
@@ -166,7 +179,7 @@ export function describeWebOutcome(result: WebImageSearchResult): WebView {
     case 'SEARCH_ERROR':
       return { kind: 'note', message: WEB_FAILURE };
     default:
-      return { kind: 'note', message: '웹에서는 비슷한 SPA 브랜드 상품을 찾지 못했습니다.' };
+      return { kind: 'note', message: 'Google 검색 결과에서 판매가와 재고를 확인한 의류 상품이 없습니다.' };
   }
 }
 
@@ -195,4 +208,33 @@ export function safeHttpUrl(url: string | null | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/** 분류를 바꿀 때도 좌표 입력 없이 해당 옷을 다시 감지합니다. */
+export function garmentRegion(filter: CategoryFilter): string {
+  if (filter.subCategory === 'SHOES' || filter.subCategory === 'BAG') return filter.subCategory;
+  if (filter.mainCategory === 'DRESS') return 'DRESS';
+  if (filter.mainCategory === 'BOTTOM' || filter.mainCategory === 'SKIRT') return 'LOWER';
+  return filter.mainCategory || filter.garment ? 'UPPER' : 'AUTO';
+}
+
+/** 구버전 서버의 광고·이미지 단독 응답에는 검증된 판매가가 없습니다. */
+export function purchasable(item: WebImageSearchResult['items'][number]): boolean {
+  return Number.isInteger(item.priceKrw) && (item.priceKrw ?? 0) > 0
+    && !!safeHttpUrl(item.pageUrl)?.startsWith('https://')
+    && !!safeHttpUrl(item.imageUrl)?.startsWith('https://');
+}
+
+/** 겹쳐 입은 상의는 필터에 맞는 레이어를 우선하고 단독 사진은 기존 상의를 사용합니다. */
+export function matchingPart<T extends { id: number }>(parts: T[], filter: CategoryFilter): T | undefined {
+  const region = garmentRegion(filter);
+  const order: Record<string, number[]> = {
+    UPPER: filter.mainCategory === 'TOP' ? [19, 4] : [18, 4],
+    LOWER: [5], DRESS: [7], SHOES: [9], BAG: [16],
+  };
+  for (const id of order[region] ?? []) {
+    const part = parts.find(item => item.id === id);
+    if (part) return part;
+  }
+  return undefined;
 }
