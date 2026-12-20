@@ -166,3 +166,17 @@ test('재압축 오차는 허용하고 국소적인 색상 변화와 빈 입력�
   assert.equal(samePhoto(photo, other), false);
   assert.equal(samePhoto(photo, other.slice(0, 0)), false);
 });
+
+import { purchasableColor } from '../utils/imageSearch.ts';
+
+test('다른 옵션이 남아 있어도 품절·미확인 색상의 구매 카드는 제외한다', () => {
+  const item = { product: { productCode: 'UNIQLO-E123456-000', inStock: true },
+    colorOffer: { status: 'AVAILABLE', priceKrw: 29000,
+      pageUrl: 'https://www.uniqlo.com/kr/ko/products/E123456-000/00?colorDisplayCode=39' } };
+  assert.ok(purchasableColor(item));
+  for (const status of ['SOLD_OUT', 'UNKNOWN']) {
+    assert.equal(purchasableColor({ ...item, colorOffer: { ...item.colorOffer, status } }), false);
+  }
+  assert.equal(purchasableColor({ ...item, product: { productCode: 'UNIQLO-E111111-000' } }), false);
+  assert.ok(catalogPhotoPath('https://image.uniqlo.com/UQ/ST3/kr/imagesgoods/123456/sub/krgoods_123456_sub3_3x4.jpg'));
+});

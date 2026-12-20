@@ -27,7 +27,7 @@ import { ApiRequestError } from '../utils/api';
 import {
   CATEGORY_FILTERS, GENDER_FILTERS, MAX_IMAGE_EDGE,
   describeDetection, describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
-  catalogPhotoPath, catalogTarget, samePhoto, matchingPart, purchasable, fitWithin, safeHttpUrl, validateImageFile,
+  purchasableColor, catalogPhotoPath, catalogTarget, samePhoto, matchingPart, purchasable, fitWithin, safeHttpUrl, validateImageFile,
 } from '../utils/imageSearch';
 import type { SearchView, WebView } from '../utils/imageSearch';
 import { normalizeProduct } from '../utils/productNormalization';
@@ -138,7 +138,9 @@ export default function SearchByImagePage() {
       // 원본 상품은 실제로 대응하는 부위의 기본 검색에만 한 번 표시합니다.
       const item = part.catalog;
       const filter = GENDER_FILTERS[gender].gender;
-      if (item && category === 0 && (!filter || [filter, 'UNISEX'].includes(item.product.gender ?? ''))) {
+      // 같은 품번의 다른 색상을 구매 가능한 원본으로 보여주지 않습니다.
+      if (item?.colorOffer) result.items = result.items.filter(row => row.product.id !== item.product.id);
+      if (item && purchasableColor(item) && category === 0 && (!filter || [filter, 'UNISEX'].includes(item.product.gender ?? ''))) {
         result.items = [item, ...result.items.filter(({ product }) => product.id !== item.product.id
           && (product.brandType !== item.product.brandType || product.name !== item.product.name))].slice(0, 12);
       }
@@ -162,18 +164,25 @@ export default function SearchByImagePage() {
   }, []);
 
   /** 같은 영역을 유지하는 필터 변경에서는 Google을 다시 호출하지 않습니다. */
-  const runWebSearch = useCallback(async (image: Blob) => {
+  const runWebSearch = useCallback(async (part: GarmentPart) => {
     const requestId = ++webRequestIdRef.current;
     setWebSearching(true);
     setWebView(null);
     setWebItems([]);
     try {
-      const result = await searchWebByImage(image);
+      const result = await searchWebByImage(part.webImage);
       if (requestId !== webRequestIdRef.current) {
         return;
       }
       // 외부에서 온 주소는 http(s)인 것만 링크로 씁니다.
-      const items = result.items.filter(purchasable);
+      const color = part.catalog?.colorOffer;
+      const code = part.catalog?.product.productCode;
+      const items = result.items.filter(purchasable).filter(row => {
+        if (!color || typeof code !== 'string' || !code.startsWith('UNIQLO-')) return true;
+        // 웹 검증기는 같은 품번의 첫 재고 색상을 반환할 수 있습니다.
+        return !row.pageUrl.includes('/products/' + code.slice(7) + '/')
+          || (color.status === 'AVAILABLE' && row.pageUrl === color.pageUrl);
+      });
       setWebItems(items);
       setWebView(describeWebOutcome({ ...result, items }));
     } catch (error) {
@@ -198,7 +207,7 @@ export default function SearchByImagePage() {
     void runSearch(part, category, genderIndex);
     if (preparedRef.current !== part) {
       preparedRef.current = part;
-      void runWebSearch(part.webImage);
+      void runWebSearch(part);
     }
   }, [runSearch, runWebSearch, genderIndex]);
 
@@ -234,16 +243,16 @@ export default function SearchByImagePage() {
     if (shrunk) setPreviewUrl(URL.createObjectURL(shrunk));
     // 영역 감지와 독립적으로 업로드당 한 번만 대조합니다.
     const lookup = shrunk ? findCatalogPhoto(shrunk).catch(() => undefined) : undefined;
-    let detected: GarmentPart[];
+    let detected: GarmentPart[] = [];
+    let maskError = '';
     try {
       const mask = source && await garmentMask(source);
       detected = source && mask ? await splitGarments(source, mask) : [];
     } catch (error) {
       if (selection !== requestIdRef.current) return;
-      setPhase('idle');
-      setInputError(error instanceof ApiRequestError && error.status === 429
-        ? '요청이 많아요. 잠시 후 다시 시도해 주세요.' : '옷을 분리하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      return;
+      // 분리 장애여도 독립적으로 대조한 상품 사진이 있으면 해당 정보는 유지합니다.
+      maskError = error instanceof ApiRequestError && error.status === 429
+        ? '요청이 많아요. 잠시 후 다시 시도해 주세요.' : '옷을 분리하지 못했어요. 잠시 후 다시 시도해 주세요.';
     }
     if (selection !== requestIdRef.current) return;
     const matchPhoto = await lookup;
@@ -262,7 +271,7 @@ export default function SearchByImagePage() {
     }
     if (!detected.length) {
       setPhase('idle');
-      setInputError('옷을 찾지 못했어요. 옷이 잘 보이는 사진으로 다시 시도해 주세요.');
+      setInputError(maskError || '옷을 찾지 못했어요. 옷이 잘 보이는 사진으로 다시 시도해 주세요.');
       return;
     }
     setParts(detected);
@@ -459,8 +468,21 @@ export default function SearchByImagePage() {
             </div>
           </div>
 
+          {selected?.catalog?.colorOffer && (
+            <aside className={styles.colorMatch} role="status">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 픽셀을 대조한 공개 상품 사진 */}
+              <img src={catalogPhotoPath(selected.catalog.catalogImageUrl)} alt="" width="60" height="80" />
+              <div>
+                <span>원본 사진 일치 후보 · {selected.catalog.product.brandName}</span>
+                <strong>{selected.catalog.product.name} · {selected.catalog.colorOffer.colorName}</strong>
+                <span>{selected.catalog.colorOffer.status === 'SOLD_OUT'
+                  ? '이 색상은 온라인 전 사이즈 품절이에요.'
+                  : purchasableColor(selected.catalog) ? '이 색상은 온라인 재고가 있어요.' : '이 색상의 재고를 확인하지 못했어요.'}</span>
+              </div>
+            </aside>
+          )}
           {showGoogle && (
-            <a className={styles.googleLink} href="#google-results">Google에서 찾은 구매 가능한 옷 보기 ↓</a>
+            <a className={styles.googleLink} href="#google-results">Google 공식몰 검색 결과 보기 ↓</a>
           )}
           <section className={styles.results} aria-live="polite" aria-busy={busy}>
             {busy && (
@@ -624,7 +646,7 @@ async function findCatalogPhoto(source: Blob) {
   const result = await searchByImage(source, { catalogOnly: true });
   if (result.strategy !== 'CATALOG_CANDIDATES' || !result.items.length) return;
   const original = await photoPixels(source);
-  const checked = await Promise.all(result.items.map(async item => {
+  const checked = await Promise.allSettled(result.items.map(async item => {
     const path = catalogPhotoPath(item.catalogImageUrl);
     if (!path) return undefined;
     const response = await fetch(path, { signal: AbortSignal.timeout(5000) });
@@ -634,6 +656,15 @@ async function findCatalogPhoto(source: Blob) {
     return samePhoto(original, await photoPixels(photo)) ? { item, photo } : undefined;
   }));
   // 서로 다른 품번이 같은 사진을 쓰면 어느 하나를 임의로 고르지 않습니다.
-  const matches = checked.filter(row => row !== undefined);
-  return matches.length === 1 ? matches[0] : undefined;
+  const matches = checked.flatMap(row => row.status === 'fulfilled' && row.value ? [row.value] : []);
+  if (matches.length !== 1) return undefined;
+  const hit = matches[0];
+  const { item } = hit;
+  const offer = item.colorOffer;
+  if (offer && purchasableColor(item)) {
+    // 상품 카드의 사진·가격·링크가 모두 확인된 색상에 대응하도록 갱신합니다.
+    item.product = { ...item.product, imageUrls: [item.catalogImageUrl], colors: [offer.colorName],
+      productUrl: offer.pageUrl, currentPrice: offer.priceKrw, originalPrice: null, discountRate: 0 };
+  }
+  return hit;
 }
