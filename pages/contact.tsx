@@ -1,15 +1,4 @@
-/**
- * contact.tsx - 연락처 페이지
- *
- * 구글 애드센스 승인을 위한 필수 페이지
- * 사용자가 서비스 운영자에게 연락할 수 있는 정보를 제공합니다.
- *
- * TypeScript 문법 포인트:
- * - useState의 제네릭으로 상태 타입을 명확히 지정합니다.
- * - 이벤트 타입(React.ChangeEvent, React.FormEvent)으로 핸들러 안정성 확보
- */
-
-import { useState } from 'react';
+// 실제 수신처가 설정되기 전에는 문의 내용이나 개인정보를 입력받지 않습니다.
 import Link from 'next/link';
 import SEO from '../components/SEO';
 import TopBar from '../components/TopBar';
@@ -17,62 +6,7 @@ import styles from '../styles/Legal.module.css';
 import contactStyles from '../styles/Contact.module.css';
 
 export default function Contact() {
-  // 폼 입력값 상태
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-  });
-
-  // 전송 결과 상태 (성공/실패/없음)
-  const [submitStatus, setSubmitStatus] = useState<'success' | 'error' | null>(null);
-
-  // 입력값 변경 핸들러: name 속성을 기준으로 상태 업데이트
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  // 폼 제출 핸들러: 기본 submit 동작을 막고 유효성 검사 후 처리
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-
-    // 간단한 유효성 검사
-    if (!formData.name || !formData.email || !formData.subject || !formData.message) {
-      alert('모든 필드를 입력해주세요.')
-      return
-    }
-
-    // 이메일 형식 검사
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(formData.email)) {
-      alert('올바른 이메일 주소를 입력해주세요.')
-      return
-    }
-
-    // 실제로는 여기서 백엔드 API를 호출합니다
-
-    // 성공 상태로 설정
-    setSubmitStatus('success')
-
-    // 폼 초기화
-    setFormData({
-      name: '',
-      email: '',
-      subject: '',
-      message: ''
-    })
-
-    // 3초 후 성공 메시지 제거
-    setTimeout(() => {
-      setSubmitStatus(null)
-    }, 3000)
-  }
-
+  const email = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim()
   return (
     <div className={styles.container}>
       <SEO
@@ -89,102 +23,14 @@ export default function Contact() {
 
         <main className={styles.main}>
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>이메일 문의</h2>
-            <p className={styles.text}>
-              가장 빠르고 확실한 연락 방법이에요.
-            </p>
-            <div className={styles.contact}>
-              <p>
-                <strong>이메일</strong>: <a href="mailto:support@salearchive.com" className={styles.link}>support@salearchive.com</a>
-              </p>
+            <h2 className={styles.sectionTitle}>상품 오류 · 권리 침해 · 개인정보 문의</h2>
+            {email ? (
               <p className={styles.text}>
-                평일 기준 24시간 안에 답변드려요.
+                <a className={styles.link} href={`mailto:${email}`}>{email}</a>로 문의해 주세요.
+                상품 관련 문의에는 상품 링크와 확인할 내용을 포함해 주세요.
+                비밀번호, 신분증, 결제 정보는 보내지 마세요.
               </p>
-            </div>
-          </section>
-
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>문의 양식</h2>
-            <p className={styles.text}>
-              아래 양식을 작성하시면 이메일로 문의를 보낼 수 있어요.
-            </p>
-
-            {/* 성공 메시지 */}
-            {submitStatus === 'success' && (
-              <div className={contactStyles.successMessage}>
-                문의를 보냈어요. 곧 답변드릴게요.
-              </div>
-            )}
-
-            <form className={contactStyles.form} onSubmit={handleSubmit}>
-              <div className={contactStyles.formGroup}>
-                <label htmlFor="name" className={contactStyles.label}>
-                  이름 <span className={contactStyles.required}>*</span>
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  className={contactStyles.input}
-                  placeholder="홍길동"
-                  required
-                />
-              </div>
-
-              <div className={contactStyles.formGroup}>
-                <label htmlFor="email" className={contactStyles.label}>
-                  이메일 <span className={contactStyles.required}>*</span>
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className={contactStyles.input}
-                  placeholder="example@email.com"
-                  required
-                />
-              </div>
-
-              <div className={contactStyles.formGroup}>
-                <label htmlFor="subject" className={contactStyles.label}>
-                  제목 <span className={contactStyles.required}>*</span>
-                </label>
-                <input
-                  type="text"
-                  id="subject"
-                  name="subject"
-                  value={formData.subject}
-                  onChange={handleChange}
-                  className={contactStyles.input}
-                  placeholder="문의 제목을 입력해 주세요"
-                  required
-                />
-              </div>
-
-              <div className={contactStyles.formGroup}>
-                <label htmlFor="message" className={contactStyles.label}>
-                  내용 <span className={contactStyles.required}>*</span>
-                </label>
-                <textarea
-                  id="message"
-                  name="message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  className={contactStyles.textarea}
-                  placeholder="문의 내용을 자세히 적어 주세요"
-                  rows={8}
-                  required
-                />
-              </div>
-
-              <button type="submit" className={contactStyles.submitButton}>
-                문의 보내기
-              </button>
-            </form>
+            ) : <p className={styles.text}>현재 이메일 접수처를 확인하고 있어요. 이 페이지에서는 문의 내용을 수집하지 않습니다.</p>}
           </section>
 
           <section className={styles.section}>
@@ -194,15 +40,14 @@ export default function Contact() {
               <h3 className={contactStyles.faqQuestion}>Q. 회원가입이 필요한가요?</h3>
               <p className={styles.text}>
                 아니요! DUPE는 회원가입 없이 모든 기능을 무료로 이용할 수 있어요.
-                즐겨찾기 기능도 브라우저에 저장되어 개인정보 없이 쓸 수 있어요.
+                찜과 알림 설정은 브라우저 식별값을 이용해 서버에 저장해요.
               </p>
             </div>
 
             <div className={contactStyles.faqItem}>
               <h3 className={contactStyles.faqQuestion}>Q. 상품 정보는 어디서 가져오나요?</h3>
               <p className={styles.text}>
-                모든 상품 정보는 각 브랜드의 공식 웹사이트에서 실시간으로 가져와요.
-                가격과 재고 정보는 공식 사이트와 같아요.
+                브랜드별로 상품 정보를 주기적으로 수집해요. 실제 가격과 재고는 공식몰에서 확인해 주세요.
               </p>
             </div>
 
@@ -214,55 +59,13 @@ export default function Contact() {
               </p>
             </div>
 
-            <div className={contactStyles.faqItem}>
-              <h3 className={contactStyles.faqQuestion}>Q. 브랜드를 추가해주실 수 있나요?</h3>
-              <p className={styles.text}>
-                네! 추가를 원하시는 브랜드가 있다면 위 문의 양식이나 이메일로 알려주세요.
-                검토 후 가능한 범위에서 추가할게요.
-              </p>
-            </div>
-
-            <div className={contactStyles.faqItem}>
-              <h3 className={contactStyles.faqQuestion}>Q. 광고나 제휴 문의는 어떻게 하나요?</h3>
-              <p className={styles.text}>
-                비즈니스 문의는 이메일(support@salearchive.com)로 연락주시면
-                자세히 안내해 드릴게요.
-              </p>
-            </div>
           </section>
-
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>소셜 미디어</h2>
-            <p className={styles.text}>
-              DUPE의 최신 소식과 스타일 팁을 소셜 미디어에서도 만나보세요.
-            </p>
-            <div className={contactStyles.socialLinks}>
-              <p className={styles.text}>
-                준비하고 있어요. 곧 다양한 채널에서 만나요!
-              </p>
-            </div>
-          </section>
-
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>이런 문의를 기다려요</h2>
-            <ul className={styles.list}>
-              <li>서비스 개선 제안</li>
-              <li>버그 리포트</li>
-              <li>새로운 브랜드 추가 요청</li>
-              <li>스타일 가이드 주제 제안</li>
-              <li>비즈니스 제휴 문의</li>
-              <li>기술적인 질문</li>
-              <li>기타 모든 피드백</li>
-            </ul>
-          </section>
-
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>사업자 정보</h2>
+            <h2 className={styles.sectionTitle}>서비스 운영 정보</h2>
             <div className={styles.contact}>
               <p>
                 <strong>서비스명</strong>: DUPE<br/>
                 <strong>운영자</strong>: 개인 프로젝트<br/>
-                <strong>이메일</strong>: support@salearchive.com<br/>
                 <strong>호스팅</strong>: Vercel
               </p>
               <p className={styles.text}>

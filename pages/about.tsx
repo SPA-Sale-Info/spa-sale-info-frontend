@@ -5,6 +5,7 @@
  * 공통 SEO 컴포넌트로 검색 엔진용 메타를 설정합니다.
  */
 
+import Link from 'next/link';
 import SEO from '../components/SEO';
 import TopBar from '../components/TopBar';
 import styles from '../styles/Legal.module.css';
@@ -21,66 +22,16 @@ export default function About() {
 
       <div className={styles.content}>
         <TopBar title="DUPE 소개" />
-        <header className={styles.header}>
-          <p className={styles.subtitle}>최종 업데이트: 2024년 12월 16일</p>
-        </header>
-
         <main className={styles.main}>
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>서비스 미션</h2>
-            <p className={styles.text}>
-              DUPE는 H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 주요 SPA 브랜드의 할인 상품을 한곳에서
-              비교할 수 있게 만든 큐레이션 서비스예요. 단순 나열이 아닌, 시즌별 스타일링 팁과 소재·체형·예산을
-              고려한 추천을 제공해 사용자가 빠르게 &quot;지금 사도 되는 상품&quot;을 찾도록 도와요.
-            </p>
-            <p className={styles.text}>
-              마음에 드는 옷이나 가방 사진을 올리면, 지금 세일 중인 SPA 상품 가운데 비슷하게 생긴 것을 찾아 주는
-              사진 검색도 제공해요. 결과는 사진의 생김새가 비슷한 정도로 고른 것이며, 같은 제품이거나 품질이
-              같다는 뜻은 아니에요.
-            </p>
-            <p className={styles.text}>
-              매일 2회 이상 데이터를 갱신하며, 가격·할인율·이미지 오류가 확인되면 비노출 처리 후 대체 상품을
-              제안해요. 광고나 제휴 여부와 관계없이 동일한 노출 기준을 적용하고, 광고 위치는 라벨을 붙여 명확히
-              구분해요.
-            </p>
+            <h2 className={styles.sectionTitle}>공식몰의 할인 상품을 한곳에서 비교하세요</h2>
+            <p className={styles.text}>DUPE는 독립적인 상품 정보 서비스입니다. 브랜드 공식몰에서 상품 정보를 수집해 가격과 할인율을 비교할 수 있도록 정리합니다. 주문, 결제, 배송, 교환과 환불은 판매처에서 진행합니다.</p>
+            <p className={styles.text}>브랜드마다 수집 시점이 달라 판매가와 재고가 바뀔 수 있습니다. 구매 전 공식몰에서 색상과 사이즈별 재고를 확인하세요.</p>
           </section>
-
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>운영 및 연락처</h2>
-            <ul className={styles.list}>
-              <li>운영: 개인 프로젝트(패션·UX 리서처 출신), 비회원제 공개 서비스</li>
-              <li>문의: contact@salearchive.com (오류 제보, 제휴/광고, 피드백)</li>
-              <li>응답 목표: 영업일 기준 48시간 이내 1차 회신</li>
-            </ul>
-          </section>
-
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>데이터 수집·검증 과정</h2>
-            <ol className={styles.numberedList}>
-              <li>공식 스토어 페이지를 기준으로 가격, 할인율, 이미지, 카테고리 메타데이터 수집</li>
-              <li>원가 대비 할인율을 재계산해 표기 불일치 여부를 확인, 오류 시 숨김 처리</li>
-              <li>카테고리/성별/브랜드 태그 매핑 및 노출 우선순위(재고·할인율·신상품 여부) 산정</li>
-              <li>매일 2회 이상 배치 실행 후 실패 로그 수동 점검, 중복 상품 정리</li>
-            </ol>
-            <p className={styles.text}>
-              수집된 데이터는 사용자 로컬 저장소(찜 기능)와 읽기 전용 DB에만 저장되며, 별도의 회원 정보를 요구하지
-              않아요. 가격 변동과 품절이 감지되면 즉시 목록에서 제외하고, 대체 가능한 유사 아이템을 추천 리스트에
-              연결해요.
-            </p>
-          </section>
-
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>에디토리얼 가이드</h2>
-            <ul className={styles.list}>
-              <li>트렌드와 실사용을 모두 고려한 스타일링 노트 제공(컬러/소재/체형별 추천)</li>
-              <li>광고·제휴 여부와 상관없이 동일한 품질 기준 적용, 리뷰는 대가성 없이 작성</li>
-              <li>중복·낮은 해상도 이미지, 가격 정보가 불명확한 상품은 노출에서 제외</li>
-              <li>모바일 사용성을 우선으로 한 카드 디자인과 접근성 기준 준수</li>
-            </ul>
-            <p className={styles.text}>
-              모든 코멘트는 내부 에디토리얼 체크리스트(출처 명시, 시즌성, 착용 맥락, 관리 팁) 기반으로 작성해요.
-              AI 자동 생성 문구는 사용하지 않으며, 검수된 문장만 게재해요.
-            </p>
+            <h2 className={styles.sectionTitle}>사진으로 비슷한 옷 찾기</h2>
+            <p className={styles.text}>사진 속 옷을 선택하면 할인 목록과 공식몰의 상품을 찾아 보여드립니다. 공식몰 결과에는 정가 상품도 포함됩니다. 사진이 비슷해도 상품의 소재와 핏은 다를 수 있습니다.</p>
+            <p className={styles.text}>광고가 포함될 수 있습니다. 상품 정보 수정이나 권리 관련 안내는 <Link href="/contact">문의하기</Link>에서 확인하세요.</p>
           </section>
         </main>
       </div>
