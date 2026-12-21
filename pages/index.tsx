@@ -902,7 +902,7 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
     : '지금은 할인 중인 상품이 없어요'
   const emptyDescription = hasAnyFilter
     ? '조건을 하나씩 풀어보면 더 많은 상품을 볼 수 있어요.'
-    : '세일 정보는 매일 새로 모아요. 잠시 후 다시 확인해 주세요.'
+    : '브랜드별로 수집 시점이 달라요. 잠시 후 다시 확인해 주세요.'
 
   return (
     <div className={styles.container}>
@@ -912,7 +912,7 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
       <div className={styles.mainContent}>
         <SEO
           title="DUPE - 사진으로 찾는 SPA 세일 상품 | H&M, ZARA, UNIQLO, MUJI"
-          description="H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 인기 SPA 브랜드의 할인 상품을 한눈에 비교해 보세요. 매일 새로 모으는 세일 정보로 합리적으로 쇼핑할 수 있어요."
+          description="H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 인기 SPA 브랜드의 할인 상품을 한눈에 비교해 보세요. 브랜드별 세일 정보로 합리적으로 쇼핑할 수 있어요."
           robots={hasAnyFilter || sortValue !== DEFAULT_SORT_VALUE ? 'noindex, follow' : undefined}
           canonical="https://spa-sale-info.com/"
           googleSiteVerification="Jq8ncQ8slNfWXuqPL_ZZv8f10qrXEApKFkjkwDsy56k"
@@ -1017,7 +1017,7 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
             오늘 가장 많이<br />내려간 옷을 모았어요
           </h1>
           <p className={styles.heroSub}>
-            H&amp;M · ZARA · UNIQLO · MUJI · 찰스앤키스 세일을 매일 모아 보여드려요
+            H&amp;M · ZARA · UNIQLO · MUJI · 찰스앤키스 세일을 모아 보여드려요
           </p>
 
           <form className={styles.searchForm} onSubmit={handleSearchSubmit} role="search">
@@ -1083,7 +1083,7 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
             <li className={styles.tile}>
               <span className={styles.tileLabel}>모으는 브랜드</span>
               <strong className={styles.tileValue}>{activeBrandCount}곳</strong>
-              <span className={styles.tileNote}>매일 새로 모아요</span>
+              <span className={styles.tileNote}>브랜드별로 갱신</span>
             </li>
             {topDiscountRate > 0 && (
               <li className={styles.tile}>

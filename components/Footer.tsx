@@ -183,20 +183,7 @@ export default function Footer() {
               <strong>운영</strong>: 개인 프로젝트
             </p>
             <p className={styles.infoText}>
-              <strong>문의</strong>:{' '}
-              {/**
-               * {' '}: JSX에서 명시적 공백 문자
-               * JSX는 연속된 공백을 하나로 합치므로, 명시적으로 공백이 필요할 때 사용합니다.
-               * HTML의 &nbsp;(non-breaking space)와 유사한 역할입니다.
-               *
-               * <a href="mailto:...">: 이메일 링크
-               * mailto: 프로토콜은 클릭 시 기본 메일 클라이언트(Gmail, 메일앱 등)를 엽니다.
-               * Next.js Link 대신 일반 <a>를 쓰는 이유: mailto는 외부 링크이기 때문입니다.
-               * Next.js Link는 내부 페이지 이동에만 사용합니다.
-               */}
-              <a href="mailto:support@salearchive.com" className={styles.emailLink}>
-                support@salearchive.com
-              </a>
+              <Link href="/contact" className={styles.emailLink}>상품 오류 및 권리 관련 문의</Link>
             </p>
             <p className={styles.infoText}>
               <strong>호스팅</strong>: Vercel
@@ -227,7 +214,7 @@ export default function Footer() {
           <div className={styles.disclaimer}>
             <p>
               DUPE는 정보 제공을 위해 운영되고, 실제 구매는 각 브랜드 공식 사이트에서 이뤄져요. 상품
-              정보는 매일 새로 모으지만, 최종 가격과 재고는 공식 사이트에서 확인해 주세요.
+              정보는 브랜드별로 수집 시점이 달라요. 최종 가격과 재고는 공식 사이트에서 확인해 주세요.
             </p>
           </div>
         </div>
