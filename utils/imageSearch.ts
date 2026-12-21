@@ -84,6 +84,13 @@ const WIDENED_LABELS: Record<string, string> = {
 export function describeDetection(result: ImageSearchResult): string | null {
   // 상품명에서 확인한 특징과 사진에서 추정한 특징을 구분합니다.
   const details = result.detectedDetails ?? [];
+  // 자동 검색에서만 대분류보다 실제로 적용된 가디건 필터를 먼저 안내합니다.
+  if (result.detectedCategory === 'KNIT' && !result.widenedTo && details.includes('가디건')) {
+    const traits = details.filter(word => word !== '가디건');
+    return traits.length
+      ? `사진을 가디건으로 인식했어요. ${traits.join(' · ')} 특징을 참고해 비슷한 가디건을 골랐어요.`
+      : '사진을 가디건으로 인식해 가디건만 찾았어요.';
+  }
   if (details.includes('체크')) {
     const checked = result.items.some(item => item.matchedDetails?.includes('체크'));
     return checked

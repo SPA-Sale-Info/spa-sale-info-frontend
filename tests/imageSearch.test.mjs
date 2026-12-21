@@ -105,6 +105,10 @@ test('외부에서 온 주소는 http(s)만 링크·이미지로 쓴다', () => 
 test('인식한 종류와 넓혀 찾은 범위를 안내한다', () => {
   const base = { strategy: 'IMAGE', modelVersion: 'm', items: [], unavailableReason: null };
   assert.equal(describeDetection(base), null);
+  // 니트 분류 안에서 확인된 가디건은 세부 특징까지 안내합니다.
+  const cardigan = { ...base, detectedCategory: 'KNIT', detectedDetails: ['가디건', '단추', '케이블', '그레이'] };
+  assert.match(describeDetection(cardigan), /가디건으로.*단추 · 케이블 · 그레이/);
+  assert.equal(describeDetection({ ...cardigan, detectedCategory: null }), null);
   assert.equal(describeDetection({ ...base, detectedCategory: 'SOMETHING_NEW' }), null);
   assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: null }), /셔츠만 찾았어요/);
   assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: 'TOP' }), /상의 전체에서/);
