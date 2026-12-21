@@ -127,7 +127,7 @@ export function getSimilarProducts(
 
 // ── 사진으로 비슷한 상품 찾기 ─────────────────────────────────────────────────
 
-/** 원본은 분리 서버로 한 번만 보내고, 감지된 옷만 Google과 세일 검색에 보냅니다. */
+/** 원본 분리와 원본 대조는 내부 API에서만 수행합니다. */
 export async function garmentMask(image: Blob): Promise<Blob | null> {
   const form = new FormData();
   form.append('image', image, 'photo.jpg');
@@ -139,7 +139,7 @@ export async function garmentMask(image: Blob): Promise<Blob | null> {
 
 /** 사진 검색 조건. 값은 백엔드 enum 이름입니다. */
 export interface ImageSearchFilters {
-  catalogImage?: Blob;
+  catalogOnly?: boolean;
   garment?: string;
   mainCategory?: string;
   subCategory?: string;
@@ -157,10 +157,7 @@ export interface ImageSearchFilters {
 export async function searchByImage(image: Blob, filters: ImageSearchFilters = {}): Promise<ImageSearchResult> {
   const form = new FormData();
   form.append('image', image, 'photo.jpg');
-  // 웹 요청과 분리하고 업로드 프록시 한도를 넘으면 기존 검색만 진행합니다.
-  if (filters.catalogImage && filters.catalogImage.size + image.size < 4_000_000) {
-    form.append('catalogImage', filters.catalogImage, 'catalog.jpg');
-  }
+  if (filters.catalogOnly) form.append('catalogOnly', 'true');
   if (filters.garment) form.append('garment', filters.garment);
   if (filters.mainCategory) form.append('mainCategory', filters.mainCategory);
   if (filters.subCategory) form.append('subCategory', filters.subCategory);

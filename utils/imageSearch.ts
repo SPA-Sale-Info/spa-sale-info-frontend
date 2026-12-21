@@ -241,6 +241,49 @@ export function matchingPart<T extends { id: number }>(parts: T[], filter: Categ
 
 /** Next 이미지 프록시에는 공개 상품 CDN의 고정된 상품 사진 경로만 전달합니다. */
 export function catalogPhotoPath(url?: string | null): string | undefined {
-  if (!url || !/^https:\/\/image\.uniqlo\.com\/UQ\/ST3\/kr\/imagesgoods\/(\d{6})\/item\/krgoods_\d{2}_\1_3x4\.jpg$/.test(url)) return;
+  if (!url) return;
+  // 공개 의류 CDN의 상품 경로만 허용합니다. 임의의 쿼리나 호스트는 전달하지 않습니다.
+  const other = /^https:\/\/(?:image\.hm\.com\/assets\/hm|(?:static\.zara\.net|static\.massimodutti\.net)\/assets\/public|product\.mujikorea\.co\.kr\/images\/products|image\.thehyundai\.com)\/[\w/-]+\.jpe?g(?:\?(?:ts=\d+(?:&w=\d+)?|RS=\d+x\d+&AR=0&SF=webp))?$/;
+  const sub = /^https:\/\/image\.uniqlo\.com\/UQ\/ST3\/kr\/imagesgoods\/(\d{6})\/sub\/krgoods_\1_sub\d+_3x4\.jpg$/;
+  if (!sub.test(url) && !other.test(url) && !/^https:\/\/image\.uniqlo\.com\/UQ\/ST3\/kr\/imagesgoods\/(\d{6})\/item\/krgoods_\d{2}_\1_3x4\.jpg$/.test(url)) return;
   return `/_next/image?url=${encodeURIComponent(url)}&w=1080&q=75`;
+}
+
+/** 상품명에 명시된 옷 종류를 우선합니다. 감지 면적이나 배열 순서로 구매 대상을 추측하지 않습니다. */
+export function catalogTarget<T extends { id: number }>(parts: T[], product: ImageSearchResult['items'][number]['product']) {
+  const name = product.name ?? '';
+  const type = /원피스|드레스|\bdress\b/i.test(name) ? 'DRESS'
+    : /팬츠|바지|슬랙스|청바지|스커트|쇼츠|트라우저|큐롯|레깅스/.test(name) ? 'BOTTOM'
+    : /재킷|자켓|코트|점퍼|패딩|블루종|블루죵|블레이저|파카/.test(name) ? 'OUTER'
+    : /셔츠|스웨터|가디건|카디건|블라우스|맨투맨|후디|풀오버/.test(name) ? 'TOP'
+    : product.mainCategory;
+  const ids: Record<string, number[]> = { DRESS: [7], BOTTOM: [5], SKIRT: [5], TOP: [19, 4], OUTER: [18, 4] };
+  for (const id of ids[type ?? ''] ?? []) {
+    const part = parts.find(p => p.id === id);
+    if (part) return part;
+  }
+  return undefined;
+}
+
+/** 32×32 RGB 오차와 국소 차이를 함께 제한해 비슷한 배경만으로 승격하지 않습니다. */
+export function samePhoto(a: Uint8ClampedArray, b: Uint8ClampedArray) {
+  if (a.length !== 32 * 32 * 4 || a.length !== b.length) return false;
+  let error = 0, changed = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    const delta = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i+1] - b[i+1]), Math.abs(a[i+2] - b[i+2]));
+    error += delta;
+    if (delta > 24) changed++;
+  }
+  return error / 1024 <= 2.5 && changed <= 20;
+}
+
+/** 색상 검증이 붙은 후보는 같은 품번의 국내 상세 링크와 재고·가격이 모두 필요합니다. */
+export function purchasableColor(item: ImageSearchResult['items'][number]): boolean {
+  const offer = item.colorOffer;
+  if (!offer) return true;
+  const code = String(item.product.productCode ?? '');
+  return offer.status === 'AVAILABLE' && Number(offer.priceKrw) > 0
+    && /^UNIQLO-E\d{6}-\d{3}$/.test(code)
+    && !!offer.pageUrl?.startsWith('https://www.uniqlo.com/kr/ko/products/' + code.slice(7) + '/')
+    && /\/\d{2}\?colorDisplayCode=\d{2}$/.test(offer.pageUrl);
 }

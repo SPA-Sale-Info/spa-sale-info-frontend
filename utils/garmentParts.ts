@@ -8,7 +8,7 @@ export interface GarmentPart {
   name: string;
   image: Blob;
   webImage: Blob;
-  catalogImage?: Blob;
+  catalog?: import('../types').ImageSearchResult['items'][number];
   thumb: string;
   detail: string;
   mask: string;
@@ -84,9 +84,7 @@ export async function splitGarments(source: Blob, map: Blob): Promise<GarmentPar
       const centerY = (y + height * (id === 19 ? .27 : .5)) * sy;
       const dy = Math.min(0, Math.max(180 - photo.height * zoom, 90 - centerY * zoom));
       ctx.drawImage(photo, dx, dy, photo.width * zoom, photo.height * zoom);
-      // 가장 큰 옷만 원본과 대조해 이너나 하의 선택 시 겉옷이 끼어들지 않게 합니다.
       parts.push({
-        catalogImage: !parts.length && source.type === 'image/jpeg' ? source : undefined,
         id, name: labels[id], image, webImage, detail, mask: canvas.toDataURL(), thumb: output.toDataURL('image/jpeg', .8),
         frame: {
           left: x / canvas.width * 100 + '%', top: y / canvas.height * 100 + '%',

@@ -144,3 +144,39 @@ test('공식 사진 경로와 품번이 일치할 때만 외부 검색용으로 
     assert.equal(catalogPhotoPath(invalid), undefined);
   }
 });
+
+import { catalogTarget, samePhoto } from '../utils/imageSearch.ts';
+
+test('하의가 더 넓어도 재킷은 상의로, 원피스 부위 누락 시 독립 결과로 보낸다', () => {
+  for (const parts of [[{ id: 5 }, { id: 4 }], [{ id: 4 }, { id: 5 }]]) {
+    assert.equal(catalogTarget(parts, { name: '데님 재킷', mainCategory: 'BOTTOM' }).id, 4);
+    assert.equal(catalogTarget(parts, { name: '슬림 팬츠' }).id, 5);
+    assert.equal(catalogTarget(parts, { name: '셔츠 원피스', mainCategory: 'TOP' }), undefined);
+  }
+  const layers = [{ id: 18 }, { id: 19 }];
+  assert.equal(catalogTarget(layers, { name: '블루종' }).id, 18);
+  assert.equal(catalogTarget(layers, { name: '니트 셔츠' }).id, 19);
+});
+
+test('재압축 오차는 허용하고 국소적인 색상 변화와 빈 입력은 거절한다', () => {
+  const photo = new Uint8ClampedArray(4096).fill(100);
+  const other = photo.map(x => x + 2);
+  assert.equal(samePhoto(photo, other), true);
+  other.fill(170, 0, 128);
+  assert.equal(samePhoto(photo, other), false);
+  assert.equal(samePhoto(photo, other.slice(0, 0)), false);
+});
+
+import { purchasableColor } from '../utils/imageSearch.ts';
+
+test('다른 옵션이 남아 있어도 품절·미확인 색상의 구매 카드는 제외한다', () => {
+  const item = { product: { productCode: 'UNIQLO-E123456-000', inStock: true },
+    colorOffer: { status: 'AVAILABLE', priceKrw: 29000,
+      pageUrl: 'https://www.uniqlo.com/kr/ko/products/E123456-000/00?colorDisplayCode=39' } };
+  assert.ok(purchasableColor(item));
+  for (const status of ['SOLD_OUT', 'UNKNOWN']) {
+    assert.equal(purchasableColor({ ...item, colorOffer: { ...item.colorOffer, status } }), false);
+  }
+  assert.equal(purchasableColor({ ...item, product: { productCode: 'UNIQLO-E111111-000' } }), false);
+  assert.ok(catalogPhotoPath('https://image.uniqlo.com/UQ/ST3/kr/imagesgoods/123456/sub/krgoods_123456_sub3_3x4.jpg'));
+});

@@ -653,9 +653,10 @@ export interface SimilarProducts {
  * 검색을 쓸 수 없거나 결과가 없으면 items가 비고 unavailableReason에 이유가 담깁니다.
  */
 export interface ImageSearchResult {
-  strategy: 'IMAGE';
+  strategy: 'IMAGE' | 'CATALOG_CANDIDATES';
   modelVersion: string | null;
-  items: { product: ApiProduct; score: number | null; matchedDetails?: string[]; catalogImageUrl?: string | null }[];
+  items: { product: ApiProduct; score: number | null; matchedDetails?: string[]; catalogImageUrl?: string | null;
+    colorOffer?: { colorName: string; status: 'AVAILABLE' | 'SOLD_OUT' | 'UNKNOWN'; pageUrl?: string | null; priceKrw?: number | null } | null }[];
   unavailableReason: 'DISABLED' | 'SEARCH_ERROR' | 'NO_MATCH' | null;
   /** 분류를 고르지 않았을 때 사진에서 인식해 적용한 종류(백엔드 ProductCategory 이름). 없으면 null */
   detectedCategory?: string | null;
