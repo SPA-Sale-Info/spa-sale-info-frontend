@@ -18,9 +18,8 @@
  */
 
 // 컴포넌트 및 훅 임포트
-import { useRouter } from 'next/router'
-import { useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
+import type { GetServerSideProps } from 'next'
+import { useEffect } from 'react'
 import Image from 'next/image'
 import PriceHistoryChart from '../../components/PriceHistoryChart'
 import FavoriteButton from '../../components/FavoriteButton'
@@ -122,15 +121,17 @@ function formatPriceValue(value: number | null | undefined): string {
  * - 최근 본 상품 목록 표시
  * - 동적 SEO 메타 태그 생성 (Open Graph)
  */
-export default function ProductDetail() {
-  const router = useRouter()
-  const { id } = router.query
+export const getServerSideProps: GetServerSideProps = async ({ params, res }) => {
+  const id = params?.id
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) return { notFound: true }
+  const detail = await fetchProductDetail(id)
+  if (!detail) return { notFound: true }
+  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120')
+  // 정규화된 선택 필드의 undefined를 Next 직렬화 전에 제거합니다.
+  return { props: { product: JSON.parse(JSON.stringify(detail.product)) } }
+}
 
-  // 상태: 상품 정보, 로딩, 에러 메시지
-  const [product, setProduct] = useState<ProductDetail | null>(null)
-  const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string | null>(null)
-
+export default function ProductDetail({ product }: { product: ProductDetail }) {
   // 커스텀 훅 사용 (찜/최근 본 상품)
   const {
     isFavorite, toggleFavorite, getWatchlistItem, refresh: refreshFavorites, applyWatchlistItem,
@@ -138,60 +139,10 @@ export default function ProductDetail() {
   } = useFavorites()
   const { addRecentItem, recentItems } = useRecentlyViewed()
 
-  // API 호출 중복 방지를 위한 ref (상품 ID별로 관리)
-  // useRef는 값이 바뀌어도 리렌더가 발생하지 않습니다.
-  const lastFetchedIdRef = useRef<string | null>(null)
-
-  /**
-   * 상품 정보 로드
-   * API를 통해 상품 상세 정보를 가져옵니다
-   */
+  // 실제 상세 화면이 열린 뒤에만 기존 조회 API를 호출합니다.
   useEffect(() => {
-    const productId = Array.isArray(id) ? id[0] : id
-    // id가 준비되지 않았거나 문자열이 아니면 요청하지 않습니다.
-    if (!productId || typeof productId !== 'string') return
-
-    // React Strict Mode의 이중 실행 방지
-    // 같은 ID로 이미 호출했으면 스킵
-    if (lastFetchedIdRef.current === productId) return
-    lastFetchedIdRef.current = productId
-
-    const loadProduct = async () => {
-      try {
-        setLoading(true)
-        setError(null)
-
-        // API를 통해 상품 정보 가져오기
-        const productData = await fetchProductDetail(productId)
-
-        if (!productData) {
-          throw new Error('상품 정보를 불러오지 못했어요.')
-        }
-
-        /**
-         * ⚠️ 변경 이력(버그 수정):
-         * 이전에는 여기서 product를 다시 만들면서 colors/sizes/inStock/tags/vibeTags/
-         * viewCount/likeCount/updatedAt 등을 전부 빈 값으로 덮어썼습니다.
-         * 그 결과 "상품 정보(색상/사이즈/소재/재고)"와 "조회수/좋아요" 영역이
-         * 데이터가 있어도 절대 표시되지 않는 버그가 있었습니다.
-         *
-         * fetchProductDetail()은 이미 normalizeProduct()로 모든 필드를 정리해서
-         * 내려주므로(NormalizedProduct), 여기서는 그대로 사용하면 됩니다.
-         * NormalizedProduct는 ProductDetail이 요구하는 모든 필드를 포함합니다.
-         */
-        const normalizedProduct = productData.product as ProductDetail
-
-        setProduct(normalizedProduct)
-
-      } catch (err) {
-        setError((err as Error).message || '상품 정보를 불러오다 문제가 생겼어요.')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadProduct()
-  }, [id])
+    void fetch('/api/v1/products/' + encodeURIComponent(product.id) + '/view', { method: 'POST' }).catch(() => {})
+  }, [product.id])
 
   // 최근 본 상품 추가 효과
   // 상품 데이터가 로드되면 addRecentItem을 호출하여 로컬 스토리지에 저장합니다.
@@ -200,38 +151,6 @@ export default function ProductDetail() {
       addRecentItem(product)
     }
   }, [product, addRecentItem])
-
-  /**
-   * 로딩 상태
-   */
-  if (loading) {
-    return (
-      <div className={styles.container}>
-        <TopBar backHref="/" backLabel="목록으로" />
-        <div className={styles.loadingContainer}>
-          <div className={styles.loadingSpinner}></div>
-          <p>상품 정보를 불러오고 있어요</p>
-        </div>
-      </div>
-    )
-  }
-
-  /**
-   * 에러 상태
-   */
-  if (error || !product) {
-    return (
-      <div className={styles.container}>
-        <TopBar backHref="/" backLabel="목록으로" />
-        <div className={styles.errorContainer}>
-          <h2>{error || '상품을 찾을 수 없어요'}</h2>
-          <Link href="/" className={styles.backButton}>
-            홈으로 돌아가기
-          </Link>
-        </div>
-      </div>
-    )
-  }
 
   const genderMeta = getGenderDisplayMeta(product.gender)
   const brandName = getBrandDisplayName(product.brand)
@@ -244,8 +163,8 @@ export default function ProductDetail() {
       */}
       <SEO
         title={`${brandName} ${product.name} - DUPE`}
-        description={`${brandName} ${product.name} ${product.discountRate}% 할인 중! 현재 가격: ${formatPriceValue(product.salePrice)}`}
-        canonical={`https://mion-spa-info.vercel.app/product/${product.id}`}
+        description={`${brandName} ${product.name} · ${product.inStock === false ? "품절" : formatPriceValue(product.salePrice)} · 공식몰 가격과 재고를 확인하세요.`}
+        canonical={`https://spa-sale-info.com/product/${product.id}`}
         ogImage={product.imageUrl}
         ogType="product"
         structuredData={{
@@ -261,7 +180,7 @@ export default function ProductDetail() {
             '@type': 'Offer',
             price: product.salePrice,
             priceCurrency: 'KRW',
-            availability: product.inStock === false
+            availability: product.inStock === undefined ? undefined : product.inStock === false
               ? 'https://schema.org/OutOfStock'
               : 'https://schema.org/InStock',
             url: product.productUrl,
@@ -350,14 +269,14 @@ export default function ProductDetail() {
 
             {/* 구매 버튼: 데스크톱은 이 자리의 큰 버튼, 모바일은 탭바 위에 고정된 하단 바로 바뀝니다(CSS). */}
             <div className={styles.actions}>
-              <a
+              {product.inStock === false ? <span>품절</span> : <a
                 href={product.productUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.purchaseButton}
               >
                 {brandName}에서 구매하기
-              </a>
+              </a>}
             </div>
 
             {/* 가격 알림: 관심상품으로 등록하고 목표 가격·알림 종류를 설정합니다. */}

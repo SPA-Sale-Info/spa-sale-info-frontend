@@ -220,9 +220,10 @@ export default function StyleGuide() {
   return (
     <div className={styles.container}>
       <SEO
+        robots="noindex, follow"
         title="스타일 가이드 - 100가지 코디 팁 | DUPE"
         description="DUPE의 스타일 가이드. 미니멀, 캐주얼, 스트리트, 오피스 등 다양한 스타일의 100가지 코디 팁과 패션 노하우를 모았어요."
-        canonical="https://mion-spa-info.vercel.app/style-guide"
+        canonical="https://spa-sale-info.com/style-guide"
         keywords="스타일 가이드, 코디 팁, 패션, 미니멀, 캐주얼, 스트리트 패션, 오피스룩, 빈티지 스타일"
       />
 

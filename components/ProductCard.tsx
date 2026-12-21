@@ -28,6 +28,7 @@
  */
 
 import Link from 'next/link';
+import { useSyncExternalStore } from 'react';
 import Image from 'next/image';
 
 import styles from '../styles/ProductCard.module.css';
@@ -95,6 +96,9 @@ const GENDER_LABEL: Record<Gender, string> = {
   UNISEX: '공용',
 };
 
+// 갱신 시각 표시는 카드가 다시 렌더링될 때 재평가합니다.
+const subscribeClock = () => () => {};
+
 /**
  * formatRelativeTime - ISO 날짜 문자열을 "N시간 전 / N일 전" 형식으로 변환합니다.
  *
@@ -110,7 +114,8 @@ function formatRelativeTime(iso?: string): string | null {
     return null;
   }
 
-  const time = new Date(iso).getTime();
+  // 운영 API의 LocalDateTime은 UTC이며 오프셋이 없을 때만 명시합니다.
+  const time = Date.parse(/T.*(?:Z|[+-]\d\d:?\d\d)$/i.test(iso) ? iso : iso + 'Z');
   // 유효하지 않은 날짜면(NaN) 표시하지 않습니다.
   if (Number.isNaN(time)) {
     return null;
@@ -182,8 +187,8 @@ function ProductCard({
   // 표시용 브랜드명: 정규화된 brandName 우선, 없으면 코드 변환
   const displayBrand = brandName || getBrandDisplayName(brand);
 
-  // 상대 시간 문자열(없으면 null → 미표시)
-  const updatedLabel = formatRelativeTime(updatedAt);
+  // 캐시된 HTML의 생성 시각과 방문 시각이 달라 상대 시간은 hydration 후에만 표시합니다.
+  const updatedLabel = useSyncExternalStore(subscribeClock, () => formatRelativeTime(updatedAt), () => null);
 
   // 외부 사이트로 이동 가능한지(유효한 productUrl인지)
   const hasExternalLink = Boolean(productUrl) && productUrl !== '#';

@@ -734,7 +734,7 @@ export async function fetchSaleProducts(params: {
 export async function fetchProductDetail(productId: string | number): Promise<ProductDetailResponse | null> {
   try {
     const encodedProductId = encodeURIComponent(String(productId));
-    const url = `${API_BASE_URL}${API_ENDPOINTS.PRODUCT_DETAIL}/${encodedProductId}`;
+    const url = `${API_BASE_URL}${API_ENDPOINTS.PRODUCT_DETAIL}/${encodedProductId}?recordView=false`;
     const product = await fetchAPI<ApiProduct>(url);
     const normalizedProduct = normalizeProduct(product);
 
@@ -752,8 +752,11 @@ export async function fetchProductDetail(productId: string | number): Promise<Pr
     return {
       product: normalizedProduct,
     };
-  } catch {
-    return null;
+  } catch (error) {
+    // 일시 장애를 삭제된 상품으로 색인하지 않습니다.
+    if (error instanceof ApiRequestError && (error.status === 404 ||
+        (error.status === 400 && error.message.startsWith('상품을 찾을 수 없습니다:')))) return null;
+    throw error;
   }
 }
 

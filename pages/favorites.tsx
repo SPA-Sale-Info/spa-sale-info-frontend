@@ -48,9 +48,10 @@ export default function Favorites() {
   return (
     <>
       <SEO
+        robots="noindex, follow"
         title={pageTitle}
         description="찜한 상품을 모아 보고 저렴한 가격에 구매하세요."
-        canonical="https://mion-spa-info.vercel.app/favorites"
+        canonical="https://spa-sale-info.com/favorites"
       />
 
       <div className={styles.container}>

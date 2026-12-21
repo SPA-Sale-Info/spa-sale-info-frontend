@@ -16,7 +16,7 @@ export default function Privacy() {
       <SEO
         title="개인정보처리방침 - DUPE"
         description="DUPE의 개인정보처리방침이에요."
-        canonical="https://mion-spa-info.vercel.app/privacy"
+        canonical="https://spa-sale-info.com/privacy"
       />
 
       <div className={styles.content}>

@@ -50,7 +50,8 @@ import ProductCard from '../components/ProductCard'
 import CompareTray from '../components/CompareTray'
 import SEO from '../components/SEO'
 import styles from '../styles/Home.module.css'
-import { ApiRequestError, fetchSaleProducts, type SaleProductsResult } from '../utils/api'
+import { ApiRequestError, fetchSaleCatalog, fetchSaleProducts, type SaleProductsResult } from '../utils/api'
+import { visibleCollections } from '../utils/collections'
 import { normalizeProducts } from '../utils/productNormalization'
 import { parseSearchQuery, isActiveBrand } from '../utils/parseSearchQuery'
 import useFavorites from '../hooks/useFavorites'
@@ -85,10 +86,11 @@ const PAGE_SIZE = 12
 // 첫 HTML부터 상품과 총수를 함께 표시하고, 재생성 실패 시 기존 페이지를 유지합니다.
 export async function getStaticProps() {
   const initial = await fetchSaleProducts({ page: 0, size: PAGE_SIZE })
-  return { props: { initial }, revalidate: 300 }
+  const links = visibleCollections(await fetchSaleCatalog()).map(({ path, label }) => ({ path, label }))
+  return { props: { initial, links }, revalidate: 300 }
 }
 
-export default function Home({ initial }: { initial: SaleProductsResult }) {
+export default function Home({ initial, links }: { initial: SaleProductsResult; links: { path: string; label: string }[] }) {
   /**
    * ═══════════════════════════════════════════════════════════════
    * 상태(State) 변수 선언 — useState
@@ -911,7 +913,8 @@ export default function Home({ initial }: { initial: SaleProductsResult }) {
         <SEO
           title="DUPE - 사진으로 찾는 SPA 세일 상품 | H&M, ZARA, UNIQLO, MUJI"
           description="H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 인기 SPA 브랜드의 할인 상품을 한눈에 비교해 보세요. 매일 새로 모으는 세일 정보로 합리적으로 쇼핑할 수 있어요."
-          canonical="https://mion-spa-info.vercel.app"
+          robots={hasAnyFilter || sortValue !== DEFAULT_SORT_VALUE ? 'noindex, follow' : undefined}
+          canonical="https://spa-sale-info.com/"
           googleSiteVerification="Jq8ncQ8slNfWXuqPL_ZZv8f10qrXEApKFkjkwDsy56k"
           structuredData={[
             {
@@ -919,10 +922,10 @@ export default function Home({ initial }: { initial: SaleProductsResult }) {
               '@type': 'WebSite',
               name: 'DUPE',
               description: 'SPA 브랜드 세일 정보 큐레이션 서비스 - DUPE',
-              url: 'https://mion-spa-info.vercel.app',
+              url: 'https://spa-sale-info.com',
               potentialAction: {
                 '@type': 'SearchAction',
-                target: 'https://mion-spa-info.vercel.app/?search={search_term_string}',
+                target: 'https://spa-sale-info.com/?q={search_term_string}',
                 'query-input': 'required name=search_term_string',
               },
             },
@@ -956,8 +959,8 @@ export default function Home({ initial }: { initial: SaleProductsResult }) {
               '@context': 'https://schema.org',
               '@type': 'Organization',
               name: 'DUPE',
-              url: 'https://mion-spa-info.vercel.app',
-              logo: 'https://mion-spa-info.vercel.app/favicon.ico',
+              url: 'https://spa-sale-info.com',
+              logo: 'https://spa-sale-info.com/favicon.ico',
               description: 'DUPE - SPA 브랜드 할인 상품 정보를 제공하는 큐레이션 서비스',
               sameAs: [],
             },
@@ -1438,6 +1441,10 @@ export default function Home({ initial }: { initial: SaleProductsResult }) {
             </>
           )}
         </main>
+        <nav aria-label="브랜드 및 카테고리별 세일" className={styles.saleLinks}>
+          {links.map(link => <Link key={link.path} href={link.path} prefetch={false}>{link.label}</Link>)}
+        </nav>
+
 
 
       </div >
