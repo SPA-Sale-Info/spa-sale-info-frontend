@@ -39,7 +39,7 @@ test('사용 불가 사유별 안내', () => {
   assert.deepEqual(describeSearchOutcome({ ...base, unavailableReason: 'SEARCH_ERROR' }),
     { kind: 'unavailable', message: '검색하지 못했어요. 잠시 후 다시 시도해 주세요.', retryable: true });
   assert.deepEqual(describeSearchOutcome({ ...base, unavailableReason: 'NO_MATCH' }),
-    { kind: 'empty', message: '비슷한 세일 상품을 찾지 못했어요. 다른 사진이나 필터로 다시 찾아보세요.' });
+    { kind: 'empty', message: '비슷한 상품을 찾지 못했어요. 다른 사진이나 필터로 다시 찾아보세요.' });
   // 사유 없이 비어 있거나 모르는 사유는 결과 없음으로 다룬다
   assert.equal(describeSearchOutcome({ ...base, unavailableReason: null }).kind, 'empty');
   assert.equal(describeSearchOutcome({ ...base, unavailableReason: 'SOMETHING_NEW' }).kind, 'empty');
