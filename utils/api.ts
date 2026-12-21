@@ -37,7 +37,6 @@ import type {
   NormalizedProduct,   // 정규화된 상품 구조 (카탈로그 캐시의 필터/정렬 매칭용)
   ProductDetailResponse, // 상품 상세 응답 구조 (가격 히스토리 포함)
   SearchProductsParams,  // 검색 파라미터 구조
-  SaleCountResponse,     // 세일 개수 응답 구조
   Brand,               // 브랜드 코드 유니온 타입 ('HM' | 'ZARA' | ...)
   Category,
   Gender,
@@ -120,7 +119,6 @@ const API_ENDPOINTS = {
   PRODUCTS_BY_BRAND: '/api/v1/products/brand',  // 브랜드별 상품 목록
   PRODUCT_DETAIL: '/api/v1/products',           // 상품 상세
   PRODUCT_SEARCH: '/api/v1/product/search',     // 검색/필터
-  SALE_COUNT: '/api/v1/products/sale/count',    // 세일 상품 개수
   BRANDS: '/api/v1/brands',                     // 브랜드 목록
 } as const;
 
@@ -436,43 +434,15 @@ export async function searchProducts(
 export interface SaleProductsResult {
   products: ApiProduct[]; // API 원본 상품 배열
   totalPages: number;     // 전체 페이지 수
-  totalElements: number;  // 전체 상품 수
+  totalElements: number;  // 현재 조건의 전체 상품 수
+  highlights?: ApiProduct[];
+  catalogTotal: number;   // 상단 요약용 전체 상품 수
   hasMore: boolean;       // 다음 페이지가 있는지 (Spring Page.isLast()의 반대)
   currentPage: number;    // 현재 페이지 번호 (0부터 시작)
 }
 
 // ============================================================================
-// 세일 상품 전체 카탈로그 캐시 — 클라이언트 사이드 필터링 엔진
-// ============================================================================
-//
-// ── 왜 이런 구조가 필요한가요? (2026-07-19 백엔드 전수 감사 결과) ──
-//
-// 백엔드가 실제로 지원하는 것:
-//   ✓ GET /products/sale?page&size&sort={필드},{방향}   — 페이지네이션 + 정렬만
-//     (정렬 허용 필드: discountRate, currentPrice, createdAt — viewCount는 400 거부)
-//   ✓ GET /products/brand/{brand}/sale                  — 브랜드 필터 (단, 정렬 무시)
-//   ✓ GET /products/{id}, /products/sale/count, /brands
-//
-// 백엔드가 지원하지 않는 것:
-//   ✗ 성별/카테고리/검색어/최대가격/최소할인율 필터 — sale 엔드포인트가 전부 무시
-//     (어떤 파라미터를 보내도 totalElements가 그대로이고 조건 위반 상품이 섞여 옴)
-//   ✗ /product/search — 어떤 파라미터로도 항상 0건 반환 (검색 인덱스 미구축)
-//   ✗ 브랜드 + 정렬 조합 — 브랜드 엔드포인트는 sort 파라미터를 무시
-//
-// ── 해결 전략: 하이브리드 ──
-// 1) 필터가 하나도 없는 기본 화면 → 서버 페이지네이션 + 서버 정렬 (가볍고 빠름)
-// 2) 필터가 하나라도 있으면 → 전체 카탈로그(~3,900개)를 한 번에 받아 캐시하고,
-//    필터·정렬·페이지네이션을 전부 클라이언트에서 수행
-//
-// 전체 데이터가 4천 개 미만이라 가능한 전략입니다:
-// - size=1000이 동작하므로 4번의 병렬 요청으로 전체 확보 (~1-2MB)
-// - 이후 모든 필터 변경은 네트워크 없이 즉시 반영 (서버 왕복보다 오히려 빠름)
-// - 페이지네이션이 "필터링 후"에 일어나므로, 과거에 있었던
-//   "서버 페이지 12개를 클라에서 필터링해 화면이 비는 버그"가 원천적으로 없습니다.
-//
-// Java 비유: @Cacheable("saleCatalog") + 스트림 필터링
-//   products.stream().filter(...).sorted(...).skip(page*size).limit(size)
-
+// 동일한 서버 캐시에서 목록과 총수를 함께 계산해 페이지별 중복을 방지합니다.
 /** 카탈로그 요청 한 페이지 크기 — 백엔드가 size=1000까지 허용함을 확인했습니다. */
 const CATALOG_PAGE_SIZE = 1000;
 
@@ -506,7 +476,7 @@ let catalogInFlight: Promise<CatalogEntry[]> | null = null;
  * 2. 이미 다운로드 중이면 그 Promise를 공유 (중복 요청 방지)
  * 3. 첫 페이지(size=1000)로 전체 페이지 수를 파악한 뒤, 나머지를 병렬로 요청
  */
-async function fetchSaleCatalog(): Promise<CatalogEntry[]> {
+export async function fetchSaleCatalog(): Promise<CatalogEntry[]> {
   // 1) 캐시 히트: TTL 이내면 그대로 사용
   if (catalogCache && Date.now() - catalogCache.fetchedAt < CATALOG_TTL_MS) {
     return catalogCache.entries;
@@ -549,6 +519,7 @@ async function fetchSaleCatalog(): Promise<CatalogEntry[]> {
     // 일관되게 계산됩니다. (화면에서 지우면 페이지마다 개수가 들쭉날쭉해짐)
     const seenKeys = new Set<string>();
     const entries = normalized.filter(({ norm }) => {
+      if (!norm.id || norm.inStock === false || !norm.imageUrl || /undefined|null/.test(norm.imageUrl)) return false;
       const keys = [norm.id, `${norm.brand}|${norm.name}|${norm.salePrice}`];
       if (keys.some((key) => seenKeys.has(key))) return false;
       keys.forEach((key) => seenKeys.add(key));
@@ -564,19 +535,6 @@ async function fetchSaleCatalog(): Promise<CatalogEntry[]> {
 
   return catalogInFlight;
 }
-
-/**
- * SERVER_SORT_FIELD_MAP - 프론트 논리 정렬 키 → 백엔드 실제 필드명 변환 맵
- *
- * 백엔드는 Spring 표준 `?sort={필드},{방향}` 형식만 인식합니다.
- * (기존에 보내던 sortBy/sortDirection 파라미터는 조용히 무시되고 있었습니다!)
- * 허용 필드 화이트리스트: discountRate | currentPrice | createdAt
- */
-const SERVER_SORT_FIELD_MAP: Record<SortBy, string> = {
-  discount: 'discountRate',
-  price: 'currentPrice',
-  createdAt: 'createdAt',
-};
 
 /**
  * compareForSort - 클라이언트 정렬용 비교 함수 생성기
@@ -694,7 +652,7 @@ function matchesFilters(
  *   - keyword: 검색어
  *   - page: 페이지 번호 (0부터 시작, Spring Pageable과 동일)
  *   - size: 페이지당 상품 수
- * @returns SaleProductsResult (실패 시 빈 결과 반환 — 에러를 던지지 않음)
+ * @returns SaleProductsResult
  *
  * Java/Spring 비유:
  * @GetMapping("/api/v1/products/sale")
@@ -719,62 +677,9 @@ export async function fetchSaleProducts(params: {
   const sortBy: SortBy = params.sortBy ?? 'discount';
   const sortDirection: SortDirection = params.sortDirection ?? 'desc';
 
-  /**
-   * 라우팅 결정: 필터가 하나라도 있으면 클라이언트 엔진, 없으면 서버 페이지네이션
-   *
-   * 백엔드 전수 감사(파일 상단 주석 참고) 결과, 서버는 필터를 전혀 지원하지 않으므로
-   * 필터가 있는 요청을 서버에 그대로 보내면 "조건과 무관한 상품"이 내려옵니다.
-   * → 필터가 있으면 전체 카탈로그를 받아 클라이언트에서 처리합니다.
-   */
-  const hasClientSideWork =
-    (params.brands?.length ?? 0) > 0 ||
-    (params.genders?.length ?? 0) > 0 ||
-    (params.categories?.length ?? 0) > 0 ||
-    Boolean(params.keyword) ||
-    (typeof params.maxPrice === 'number' && Number.isFinite(params.maxPrice)) ||
-    (typeof params.minDiscountRate === 'number' && params.minDiscountRate > 0);
+  // 브라우저에는 현재 페이지 데이터만 전달합니다.
+  if (isBrowser) return fetchAPI<SaleProductsResult>('/api/catalog' + buildQueryString(params));
 
-  // ──────────────────────────────────────────────────────────────
-  // 경로 A: 필터 없음 → 서버 페이지네이션 + 서버 정렬 (가장 가벼운 경로)
-  // ──────────────────────────────────────────────────────────────
-  if (!hasClientSideWork) {
-    /**
-     * 서버 정렬은 Spring 표준 `?sort={필드},{방향}` 형식입니다.
-     * 예: ?sort=discountRate,desc → 할인율 높은순
-     *
-     * ⚠ 과거에 보내던 sortBy/sortDirection 파라미터는 서버가 조용히 무시했습니다.
-     *   (그래서 정렬 드롭다운이 무동작이었음 — 2026-07-19 감사에서 발견)
-     */
-    const queryParams: Record<string, unknown> = {
-      page,
-      size,
-      sort: `${SERVER_SORT_FIELD_MAP[sortBy]},${sortDirection}`,
-    };
-
-    const queryString = buildQueryString(queryParams);
-    const url = `${API_BASE_URL}${API_ENDPOINTS.PRODUCTS_SALE}${queryString}`;
-
-    /**
-     * PagedResponse<ApiProduct>: Spring의 Page<T> 구조와 동일합니다.
-     * { content: [...], totalPages, totalElements, last, number, ... }
-     */
-    const pagedData = await fetchAPI<PagedResponse<ApiProduct>>(url);
-
-    // Java 비유: boolean hasMore = !page.isLast();
-    return {
-      products: pagedData.content,
-      totalPages: pagedData.totalPages,
-      totalElements: pagedData.totalElements,
-      hasMore: !pagedData.last,
-      currentPage: pagedData.number,
-    };
-  }
-
-  // ──────────────────────────────────────────────────────────────
-  // 경로 B: 필터 있음 → 전체 카탈로그 캐시에서 필터·정렬·페이지네이션
-  // ──────────────────────────────────────────────────────────────
-  // 첫 호출만 네트워크 비용(~4요청)이 들고, 이후 5분간은 모든 필터 조작이
-  // 네트워크 없이 즉시 처리됩니다. (서버 왕복 1번보다 빠른 체감 속도)
   const catalog = await fetchSaleCatalog();
 
   // 1) 필터링 — 모든 조건 AND 결합 (matchesFilters 참고)
@@ -806,42 +711,12 @@ export async function fetchSaleProducts(params: {
     products: pageEntries.map((entry) => entry.raw),
     totalPages,
     totalElements,
+    catalogTotal: catalog.length,
+    // 첫 응답에만 필터와 독립적인 할인율 상위 목록을 포함합니다.
+    highlights: page === 0 ? [...catalog].sort(compareForSort('discount', 'desc')).slice(0, 10).map(e => e.raw) : undefined,
     hasMore: start + size < totalElements,
     currentPage: page,
   };
-}
-
-/**
- * fetchSaleProductCount - 현재 세일 중인 상품의 총 개수를 조회하는 함수
- *
- * 메인 페이지 헤더에 "현재 X개 할인 중"을 표시하기 위해 사용됩니다.
- *
- * @returns 세일 상품 총 개수 (실패 시 0 반환)
- *
- * typeof data === 'number': data가 직접 숫자인 경우를 처리합니다.
- * 백엔드 응답이 { count: 120 } 형태이거나 120처럼 숫자 자체일 수 있습니다.
- * → 두 가지 경우를 모두 처리합니다.
- */
-export async function fetchSaleProductCount(): Promise<number> {
-  try {
-    const url = `${API_BASE_URL}${API_ENDPOINTS.SALE_COUNT}`;
-    // SaleCountResponse: { count: number } 구조의 타입
-    const data = await fetchAPI<SaleCountResponse>(url);
-
-    // 백엔드가 숫자를 직접 반환하는 경우
-    if (typeof data === 'number') {
-      return data;
-    }
-
-    // 백엔드가 { count: 120 } 객체를 반환하는 경우
-    if (data && typeof data.count === 'number') {
-      return data.count;
-    }
-
-    return 0;
-  } catch {
-    return 0;
-  }
 }
 
 /**

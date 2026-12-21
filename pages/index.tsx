@@ -50,7 +50,7 @@ import ProductCard from '../components/ProductCard'
 import CompareTray from '../components/CompareTray'
 import SEO from '../components/SEO'
 import styles from '../styles/Home.module.css'
-import { ApiRequestError, fetchSaleProducts, fetchSaleProductCount } from '../utils/api'
+import { ApiRequestError, fetchSaleProducts, type SaleProductsResult } from '../utils/api'
 import { normalizeProducts } from '../utils/productNormalization'
 import { parseSearchQuery, isActiveBrand } from '../utils/parseSearchQuery'
 import useFavorites from '../hooks/useFavorites'
@@ -82,7 +82,13 @@ const PAGE_SIZE = 12
  * - function Home(): 함수형 컴포넌트 선언 (클래스 컴포넌트보다 간결하고 현대적인 방식)
  * - 이 함수가 반환하는 JSX가 화면에 그려집니다.
  */
-export default function Home() {
+// 첫 HTML부터 상품과 총수를 함께 표시하고, 재생성 실패 시 기존 페이지를 유지합니다.
+export async function getStaticProps() {
+  const initial = await fetchSaleProducts({ page: 0, size: PAGE_SIZE })
+  return { props: { initial }, revalidate: 300 }
+}
+
+export default function Home({ initial }: { initial: SaleProductsResult }) {
   /**
    * ═══════════════════════════════════════════════════════════════
    * 상태(State) 변수 선언 — useState
@@ -102,7 +108,7 @@ export default function Home() {
 
   // 화면에 표시할 상품 목록 (NormalizedProduct 배열)
   // 빈 배열([])로 시작하여 API 응답이 오면 채워집니다.
-  const [products, setProducts] = useState<NormalizedProduct[]>([])
+  const [products, setProducts] = useState(() => normalizeProducts(initial.products))
 
   // 필터 상태들
   // Brand | 'all': 특정 브랜드 또는 '전체'(all) 중 하나
@@ -124,7 +130,7 @@ export default function Home() {
   // isInitialLoading: 첫 데이터 로딩 중 (전체 화면 스켈레톤 표시)
   // isFetchingMore: 무한 스크롤로 추가 데이터 로딩 중 (하단 작은 스켈레톤 표시)
   // 두 상태를 분리하는 이유: 각각 다른 UI를 보여주기 위해
-  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true)
+  const [isInitialLoading, setIsInitialLoading] = useState(false)
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false)
 
   // error: null이면 에러 없음, 문자열이면 에러 메시지
@@ -134,7 +140,7 @@ export default function Home() {
   // 페이지네이션 상태
   // hasMore: 더 불러올 데이터가 있는지 (false이면 스크롤해도 더 로드 안 함)
   // page: 현재 페이지 번호 (0부터 시작, Spring Pageable과 동일)
-  const [hasMore, setHasMore] = useState<boolean>(true)
+  const [hasMore, setHasMore] = useState(initial.hasMore)
   const [page, setPage] = useState<number>(0)
 
   // 검색 상태
@@ -155,12 +161,13 @@ export default function Home() {
 
   // highlights: 메인 상단 "최대 할인율 TOP" 가로 스트립에 보여줄 상품들
   // 메인 그리드의 필터와 무관하게, 진입 시 한 번만 "할인율 높은순" 상위 상품을 가져옵니다.
-  const [highlights, setHighlights] = useState<NormalizedProduct[]>([])
+  const [highlights, setHighlights] = useState(() => normalizeProducts(initial.highlights ?? []))
 
   // 세일 상품 총 개수 (헤더의 "X개 할인 중" 표시용)
-  const [totalSaleCount, setTotalSaleCount] = useState<number>(0)
-  // animatedCount: totalSaleCount까지 숫자가 올라가는 카운터 애니메이션용
-  const [animatedCount, setAnimatedCount] = useState<number>(0)
+  const [totalSaleCount, setTotalSaleCount] = useState(initial.catalogTotal)
+  const [resultCount, setResultCount] = useState<number | null>(initial.totalElements)
+  // 빠르게 조건을 바꾸면 이전 응답이 뒤늦게 도착할 수 있습니다.
+  const generation = useRef(0)
 
   /**
    * useRef — 렌더링 없이 값을 유지하는 "변경 가능한 상자"
@@ -324,68 +331,6 @@ export default function Home() {
     return () => clearInterval(timer)
   }, [])
 
-  // 총 할인 상품 개수 가져오기 (헤더에 표시되는 숫자용)
-  useEffect(() => {
-    const loadSaleCount = async () => {
-      const count = await fetchSaleProductCount()
-      setTotalSaleCount(count)
-    }
-    loadSaleCount()
-  }, [])
-
-  // 상단 "최대 할인율 TOP" 스트립용 데이터 — 진입 시 한 번만 로드합니다.
-  useEffect(() => {
-    const loadHighlights = async () => {
-      try {
-        const response = await fetchSaleProducts({
-          page: 0,
-          size: 10,
-          sortBy: 'discount',
-          sortDirection: 'desc',
-        })
-        const normalized = normalizeProducts(response.products ?? [])
-
-        // 백엔드에 같은 상품이 중복 문서로 존재하므로(id 중복 + 동일 상품 별도 문서),
-        // 스트립에서도 id·시그니처 기준으로 대표 1장만 남깁니다.
-        const seen = new Set<string>()
-        const unique = normalized.filter((product) => {
-          const keys = [product.id, `${product.brand}|${product.name}|${product.salePrice}`]
-          if (keys.some(key => seen.has(key))) return false
-          keys.forEach(key => seen.add(key))
-          return true
-        })
-
-        setHighlights(unique)
-      } catch {
-        // 스트립은 부가 기능이므로 실패해도 조용히 무시합니다(메인 그리드에 영향 없음).
-        setHighlights([])
-      }
-    }
-    loadHighlights()
-  }, [])
-
-  // 카운트 애니메이션: totalSaleCount가 바뀌면 숫자를 서서히 증가시킵니다.
-  useEffect(() => {
-    if (totalSaleCount === 0) return undefined
-
-    const duration = 2000 // 2초 동안 애니메이션
-    const steps = 60
-    const increment = totalSaleCount / steps
-    let currentStep = 0
-
-    const timer = setInterval(() => {
-      currentStep += 1
-      if (currentStep >= steps) {
-        setAnimatedCount(totalSaleCount)
-        clearInterval(timer)
-      } else {
-        setAnimatedCount(Math.floor(increment * currentStep))
-      }
-    }, duration / steps)
-
-    return () => clearInterval(timer)
-  }, [totalSaleCount])
-
   /**
    * mergeUniqueProducts - 상품 목록 병합 + 중복 제거
    *
@@ -428,7 +373,10 @@ export default function Home() {
    */
   // useCallback의 인자에 타입을 직접 지정해, 함수가 받는 값의 구조를 명확히 합니다.
   const loadProducts = useCallback(async ({ pageToLoad, replace }: { pageToLoad: number; replace: boolean }) => {
+    const current = replace ? ++generation.current : generation.current
     if (replace) {
+      setResultCount(null)
+      setIsFetchingMore(false)
       setIsInitialLoading(true)
       setError(null)
     } else {
@@ -454,6 +402,12 @@ export default function Home() {
         sortDirection: currentSort.sortDirection,
       })
 
+      if (current !== generation.current) return
+      if (replace) {
+        setResultCount(response.totalElements)
+        setTotalSaleCount(response.catalogTotal)
+        setHighlights(normalizeProducts(response.highlights ?? []))
+      }
       // response.products 배열을 정규화합니다
       const apiProducts = response.products ?? []
       const normalized = normalizeProducts(apiProducts)
@@ -465,6 +419,7 @@ export default function Home() {
       // 백엔드에서 제공하는 페이지네이션 정보(hasMore)를 사용합니다
       setHasMore(response.hasMore)
     } catch (err) {
+      if (current !== generation.current) return
       const message = (err as Error)?.message || ''
       const isNotFoundError =
         (err instanceof ApiRequestError && err.status === 404) ||
@@ -472,6 +427,7 @@ export default function Home() {
         /not\s+found/i.test(message)
 
       if (replace && isNotFoundError) {
+        setResultCount(0)
         setError('NO_RESULTS')
         setHasMore(false)
         setProducts([])
@@ -486,9 +442,9 @@ export default function Home() {
         }
       }
     } finally {
-      if (replace) {
+      if (current === generation.current && replace) {
         setIsInitialLoading(false)
-      } else {
+      } else if (current === generation.current) {
         setIsFetchingMore(false)
       }
     }
@@ -502,7 +458,10 @@ export default function Home() {
    * loadProducts는 useCallback으로 위 의존성(브랜드/성별/카테고리/할인율/가격/검색어/정렬)이
    * 바뀔 때마다 새로 생성되므로, 이 effect도 그때마다 재실행됩니다.
    */
+  const initialRequest = useRef(loadProducts)
   useEffect(() => {
+    // 빌드된 첫 페이지를 다시 비우지 않습니다. URL 필터는 별도 요청으로 반영됩니다.
+    if (initialRequest.current === loadProducts) return
     setProducts([])
     setPage(0)
     setHasMore(true)
@@ -972,7 +931,7 @@ export default function Home() {
               '@type': 'ItemList',
               name: '할인 중인 SPA 브랜드 상품',
               description: 'H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등의 세일 상품 모음',
-              numberOfItems: totalSaleCount || 0,
+              numberOfItems: resultCount ?? 0,
               itemListElement: filteredProducts.slice(0, 10).map((product, index) => ({
                 '@type': 'ListItem',
                 position: index + 1,
@@ -1114,7 +1073,7 @@ export default function Home() {
             <li className={styles.tile}>
               <span className={styles.tileLabel}>할인 중인 상품</span>
               <strong className={styles.tileValue}>
-                {(Number.isFinite(animatedCount) ? animatedCount : 0).toLocaleString()}개
+                {totalSaleCount.toLocaleString('ko-KR') + '개'}
               </strong>
               <span className={styles.tileNote}>{datelineDate ? `${datelineDate} 기준` : '오늘 기준'}</span>
             </li>
@@ -1204,12 +1163,12 @@ export default function Home() {
             />
           </div>
 
-          {/* 결과/정렬 툴바 — 좌: 현재 표시 개수, 우: 상세 필터 토글 + 품절 제외 + 정렬 */}
+          {/* 결과/정렬 툴바 — 좌: 조건별 전체 개수, 우: 상세 필터 토글 + 품절 제외 + 정렬 */}
           <div className={styles.resultsToolbar}>
             <p className={styles.resultsCount} aria-live="polite">
               {isInitialLoading
                 ? '불러오는 중…'
-                : <><strong>{filteredProducts.length.toLocaleString()}</strong>개 상품</>}
+                : resultCount === null ? '상품 수 확인 불가' : <>총 <strong>{resultCount.toLocaleString('ko-KR')}</strong>개 상품</>}
             </p>
 
             <div className={styles.toolbarActions}>
