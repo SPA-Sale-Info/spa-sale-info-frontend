@@ -534,7 +534,7 @@ export default function SearchByImagePage() {
                         />
                         {product.catalogImageUrl && <p className={styles.note}>원본 사진 일치 후보{price ? ' · 공식몰 가격 확인' : ''}</p>}
                         {!!product.details?.length && (
-                          <p className={styles.note}>사진과 상품명의 공통점 · {product.details.join(' · ')}</p>
+                          <p className={styles.note}>사진과 상품 정보의 공통점 · {product.details.join(' · ')}</p>
                         )}
                       </div>
                     );
