@@ -15,7 +15,7 @@ export default function Terms() {
       <SEO
         title="이용약관 - DUPE"
         description="DUPE의 이용약관이에요."
-        canonical="https://mion-spa-info.vercel.app/terms"
+        canonical="https://spa-sale-info.com/terms"
       />
 
       <div className={styles.content}>

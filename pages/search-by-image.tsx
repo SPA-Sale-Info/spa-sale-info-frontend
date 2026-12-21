@@ -341,6 +341,7 @@ export default function SearchByImagePage() {
   return (
     <>
       <Head>
+        <link rel="canonical" href="https://spa-sale-info.com/search-by-image" />
         <title>사진으로 비슷한 상품 찾기 | DUPE</title>
         <meta
           name="description"

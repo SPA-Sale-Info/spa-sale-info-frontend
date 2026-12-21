@@ -1049,3 +1049,14 @@
   from { opacity: 0; }
   to   { opacity: 1; }
 }
+
+/* 작은 화면에서는 한 줄로 넘겨 상품 목록의 시작 위치를 유지합니다. */
+.saleLinks {
+  display: flex;
+  gap: 1rem;
+  padding: .75rem 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: .875rem;
+}
+.saleLinks a:hover, .saleLinks a:focus-visible { text-decoration: underline; }

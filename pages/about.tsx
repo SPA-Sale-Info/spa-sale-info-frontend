@@ -16,7 +16,7 @@ export default function About() {
       <SEO
         title="DUPE 소개 - SPA 세일 큐레이션"
         description="DUPE의 서비스 목적, 운영 원칙, 데이터 수집·검증 방식, 광고 고지 및 연락처를 확인하세요."
-        canonical="https://mion-spa-info.vercel.app/about"
+        canonical="https://spa-sale-info.com/about"
       />
 
       <div className={styles.content}>

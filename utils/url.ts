@@ -131,7 +131,7 @@ export function getSafeExternalUrl(rawUrl: string | undefined | null): string | 
      * - 이 삼항 연산자로 환경에 따라 다른 값을 사용합니다.
      *
      * window.location.origin: 현재 페이지의 출처 (프로토콜 + 도메인 + 포트)
-     * 예: 'https://mion-spa-info.vercel.app'
+     * 예: 'https://spa-sale-info.com'
      *
      * 'https://example.com': 서버 환경에서 임시로 사용하는 기본값
      * → 서버에서 상대 경로를 파싱할 때 기준이 됩니다.

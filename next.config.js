@@ -211,6 +211,9 @@ const nextConfig = {
    */
   async headers() {
     return [
+      ...(process.env.VERCEL_ENV === 'preview' ? [{
+        source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      }] : []),
       {
         /**
          * source: 헤더를 적용할 URL 패턴
@@ -293,7 +296,13 @@ const nextConfig = {
    * }
    */
   async redirects() {
-    return []  // 현재는 리다이렉트 없음
+    // 이전 공개 주소만 이동하고 개별 프리뷰 호스트는 유지합니다.
+    return [{
+      source: '/:path*',
+      has: [{ type: 'host', value: 'mion-spa-info\\.vercel\\.app' }],
+      destination: 'https://spa-sale-info.com/:path*',
+      statusCode: 301,
+    }]
   },
 
   /**

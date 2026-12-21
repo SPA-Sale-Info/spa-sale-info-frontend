@@ -102,8 +102,8 @@ interface SEOProps {
 export default function SEO({
   title = 'DUPE - 사진으로 찾는 SPA 세일 상품',
   description = 'H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 SPA 브랜드의 할인 상품을 한눈에 비교하세요. 매일 업데이트되는 최신 세일 정보.',
-  canonical = 'https://mion-spa-info.vercel.app',
-  ogImage = 'https://mion-spa-info.vercel.app/og-image.png',
+  canonical = 'https://spa-sale-info.com',
+  ogImage = 'https://spa-sale-info.com/og-image.png',
   ogType = 'website',
   keywords = 'SPA 브랜드, 할인, 세일, H&M, ZARA, UNIQLO, MUJI, 찰스앤키스, 패션, 쇼핑, 가격비교',
   robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
@@ -128,12 +128,12 @@ export default function SEO({
     '@type': 'WebSite',
     name: 'DUPE',
     description: 'SPA 브랜드 세일 정보 모음',
-    url: 'https://mion-spa-info.vercel.app',
+    url: 'https://spa-sale-info.com',
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: 'https://mion-spa-info.vercel.app/?search={search_term_string}',
+        urlTemplate: 'https://spa-sale-info.com/?q={search_term_string}',
       },
       'query-input': 'required name=search_term_string',
     },
@@ -142,7 +142,7 @@ export default function SEO({
       name: 'DUPE',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://mion-spa-info.vercel.app/favicon.svg',
+        url: 'https://spa-sale-info.com/favicon.svg',
       },
     },
   };
@@ -347,7 +347,8 @@ export default function SEO({
           key={`structured-data-${index}`}
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(item),
+            // 상품명의 HTML이 JSON-LD 스크립트를 닫지 못하게 합니다.
+            __html: JSON.stringify(item).replace(/</g, '\\u003c'),
           }}
         />
       ))}

@@ -78,7 +78,7 @@ export default function Contact() {
       <SEO
         title="문의하기 - DUPE"
         description="DUPE에 대한 문의, 제안, 피드백을 보내주세요. 언제나 열려 있어요."
-        canonical="https://mion-spa-info.vercel.app/contact"
+        canonical="https://spa-sale-info.com/contact"
       />
 
       <div className={styles.content}>
