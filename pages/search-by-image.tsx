@@ -345,7 +345,7 @@ export default function SearchByImagePage() {
         <title>사진으로 비슷한 상품 찾기 | DUPE</title>
         <meta
           name="description"
-          content="옷이나 가방 사진을 올리면 H&M, ZARA, UNIQLO, MUJI 등 SPA 브랜드의 세일 상품 중 비슷하게 생긴 상품을 찾아 드려요."
+          content="옷이나 가방 사진을 올리면 H&M, ZARA, UNIQLO, MUJI 등 SPA 브랜드 상품 중 비슷하게 생긴 상품을 세일 상품까지 함께 찾아 드려요."
         />
       </Head>
 
@@ -358,7 +358,7 @@ export default function SearchByImagePage() {
           <div className={styles.pageHead}>
             <h2 className={styles.title}>어떤 옷을 찾고 있나요?</h2>
             <p className={styles.lead}>
-              사진에서 옷을 자동으로 분리해 SPA 세일 상품과 공식몰에서 살 수 있는 옷을 찾아요.
+              사진에서 옷을 자동으로 분리해 SPA 브랜드의 세일·정가 상품과 공식몰에서 살 수 있는 옷을 찾아요.
             </p>
           </div>
 
@@ -511,7 +511,7 @@ export default function SearchByImagePage() {
             {phase === 'done' && view?.kind === 'results' && (
               <>
                 <h2 className={styles.resultsTitle}>
-                  {selected && selected.name + ' · '}지금 구매 가능한 SPA 세일 상품 <span className={styles.resultsCount}>{products.length}</span>
+                  {selected && selected.name + ' · '}지금 구매 가능한 SPA 상품 <span className={styles.resultsCount}>{products.length}</span>
                 </h2>
                 {detection && <p className={styles.webNote}>{detection}</p>}
                 <div className={styles.grid}>

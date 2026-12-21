@@ -66,7 +66,7 @@ export function describeSearchOutcome(result: ImageSearchResult): SearchView {
       // NO_MATCH, 그리고 서버가 나중에 추가할 수 있는 모르는 값
       return {
         kind: 'empty',
-        message: '비슷한 세일 상품을 찾지 못했어요. 다른 사진이나 필터로 다시 찾아보세요.',
+        message: '비슷한 상품을 찾지 못했어요. 다른 사진이나 필터로 다시 찾아보세요.',
       };
   }
 }
