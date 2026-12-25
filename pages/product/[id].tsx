@@ -251,7 +251,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
                     {formatPriceValue(product.salePrice)}
                   </span>
                 </div>
-                {product.originalPrice && product.originalPrice > product.salePrice && (
+                {product.originalPrice > product.salePrice && (
                   <div className={styles.originalPrice}>
                     {formatPriceValue(product.originalPrice)}
                   </div>
@@ -296,7 +296,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             />
 
             {/* 가격 분석 카드 */}
-            {product.originalPrice && product.originalPrice > product.salePrice && (
+            {product.originalPrice > product.salePrice && (
               <PriceHistoryChart
                 originalPrice={product.originalPrice}
                 salePrice={product.salePrice}
