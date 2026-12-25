@@ -226,7 +226,7 @@ export default function RecentlyViewed({ products }: RecentlyViewedProps) {
                  * - React에서 조건부 렌더링에 자주 사용합니다.
                  * Java 비유: if (product.discountRate != null && product.discountRate > 0) { ... }
                  */}
-                {product.discountRate && product.discountRate > 0 && (
+                {(product.discountRate ?? 0) > 0 && (
                   <span className={styles.discountBadge}>{product.discountRate}%</span>
                 )}
               </div>
