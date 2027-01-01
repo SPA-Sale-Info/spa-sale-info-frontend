@@ -43,14 +43,7 @@ export default function BuySignal({ productId }: BuySignalProps) {
   }
   return (
     <p className={`${styles.signal} ${copy.tone === 'good' ? styles.good : ''}`}>
-      {/* 왼쪽 동그라미 아이콘: 가격표 모양 */}
-      <span className={styles.icon} aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
-          <circle cx="8" cy="8" r="1.5" />
-        </svg>
-      </span>
-      <span className={styles.text}>{copy.text}</span>
+      {copy.text}
     </p>
   );
 }

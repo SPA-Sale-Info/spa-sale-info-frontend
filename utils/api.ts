@@ -45,6 +45,7 @@ import type {
   ApiResponse,         // 백엔드 표준 응답 구조 { success, data, message }
   PagedResponse,       // 페이지네이션 응답 구조 (Spring Page<T>)
 } from '../types';
+import type { BrandSaleRow } from './brandSale';
 import { BRAND_METADATA } from '../types';
 import { normalizeProduct } from './productNormalization';
 
@@ -366,13 +367,11 @@ export async function getProductById(productId: number): Promise<Product | null>
 }
 
 /**
- * 등록 브랜드의 재고가 있는 할인 상품만 집계합니다. 기존 서버는 집계 필드가 없습니다.
+ * 브랜드 세일 현황. saleStatus는 서버가 "세일 종료"와 "확인하지 못함"을 구분해 줍니다.
+ * 아직 이 필드를 보내지 않는 서버와도 동작하도록 집계 필드는 모두 선택 사항입니다.
  */
-export interface BrandSale {
+export interface BrandSale extends BrandSaleRow {
   brandType: Brand;
-  saleCount?: number;
-  maxDiscount?: number | null;
-  latestProductUpdate?: string | null;
 }
 
 export function getBrandSales(): Promise<BrandSale[]> {
@@ -435,7 +434,6 @@ export interface SaleProductsResult {
   products: ApiProduct[]; // API 원본 상품 배열
   totalPages: number;     // 전체 페이지 수
   totalElements: number;  // 현재 조건의 전체 상품 수
-  highlights?: ApiProduct[];
   catalogTotal: number;   // 상단 요약용 전체 상품 수
   hasMore: boolean;       // 다음 페이지가 있는지 (Spring Page.isLast()의 반대)
   currentPage: number;    // 현재 페이지 번호 (0부터 시작)
@@ -712,8 +710,6 @@ export async function fetchSaleProducts(params: {
     totalPages,
     totalElements,
     catalogTotal: catalog.length,
-    // 첫 응답에만 필터와 독립적인 할인율 상위 목록을 포함합니다.
-    highlights: page === 0 ? [...catalog].sort(compareForSort('discount', 'desc')).slice(0, 10).map(e => e.raw) : undefined,
     hasMore: start + size < totalElements,
     currentPage: page,
   };
@@ -743,7 +739,7 @@ export async function fetchProductDetail(productId: string | number): Promise<Pr
      *
      * 이전에는 generateMockPriceHistory()로 "랜덤 가격 변동"을 만들어 넣었지만,
      * 이는 실제와 무관한 가짜 데이터라 신뢰를 해칩니다(포트폴리오 평가 시 특히 위험).
-     * 또한 상세 페이지의 가격 분석(PriceHistoryChart)은 실제 원가/할인가만으로
+     * 또한 상세 페이지의 가격 분석은 실제 원가/할인가만으로
      * "원가 대비 얼마 할인"을 보여주므로 가짜 시계열이 필요 없습니다.
      *
      * 실제 시계열 히스토리가 필요하면 백엔드 API

@@ -1,5 +1,5 @@
 /**
- * FavoriteButton.module.css — 찜 하트 버튼 (토스식)
+ * FavoriteButton.module.css — 찜 하트 버튼
  *
  * - small/medium: 상품 이미지 위에 얹는 둥근 버튼. 이미지 위에서도 보이도록 반투명 배경 면을 깝니다.
  * - large: 상품 상세의 상단 바(TopBar)에 들어가는 아이콘 버튼. 뒤로 가기 버튼과 같은 모양(배경 없음).
@@ -90,7 +90,7 @@
 .large {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;

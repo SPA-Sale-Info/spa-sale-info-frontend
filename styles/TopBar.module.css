@@ -5,13 +5,11 @@
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 2px;
   height: var(--topbar-height);
   padding: 0 var(--space-2);
   margin: 0 calc(var(--space-2) * -1);
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  background: var(--color-bg);
 }
 
 .back {
@@ -20,12 +18,21 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   color: var(--color-text);
   flex-shrink: 0;
 }
 
 .back:hover { background: var(--color-bg-secondary); color: var(--color-text); }
+
+.logo {
+  flex-shrink: 0;
+  margin-right: var(--space-2);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
 
 .title {
   flex: 1;

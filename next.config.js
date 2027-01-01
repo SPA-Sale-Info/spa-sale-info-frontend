@@ -215,6 +215,12 @@ const nextConfig = {
         source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       }] : []),
       {
+        // 상품·브랜드 조회는 백엔드가 공유 캐시(s-maxage)를 허용한 응답만 Vercel이 잠시 보관합니다.
+        // 찜·알림 같은 개인 데이터 경로에는 넣지 않습니다.
+        source: '/api/v1/:resource(products|brands)/:path*',
+        headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '1' }],
+      },
+      {
         /**
          * source: 헤더를 적용할 URL 패턴
          * - '/:path*': 모든 경로에 적용

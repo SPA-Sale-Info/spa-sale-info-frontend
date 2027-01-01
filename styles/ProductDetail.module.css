@@ -1,12 +1,9 @@
-/**
- * ProductDetail.module.css — 상품 상세 (토스식)
+/*
+ * ProductDetail.module.css - 상품 상세
  *
- * 규칙:
- * - 흰 바탕 위에 회색 면 카드(--color-bg-secondary, radius 20px)로 덩어리를 나눕니다. 테두리·괘선 없음.
- * - 가격이 주인공: 할인율(빨강 굵게) + 현재가(큰 숫자 800)를 한 줄에, 원가는 그 아래 회색 취소선.
- * - 빨강(--color-discount)은 할인율에만 씁니다.
- * - 구매 버튼: 데스크톱은 정보 영역 안의 큰 검정 버튼, 모바일은 하단 탭바 위에 고정된 버튼 바.
- * - 색은 모두 토큰이라 다크 모드에서도 자동으로 맞춰집니다.
+ * 왼쪽 사진, 오른쪽 정보. 정보는 상자에 담지 않고 가는 선과 간격으로만 나눕니다.
+ * 가격 숫자는 목록 카드와 같은 가격표 서체이고, 빨강은 할인율에만 씁니다.
+ * 모바일에서는 구매 버튼이 하단 탭바 위에 고정됩니다.
  */
 
 .container {
@@ -33,7 +30,7 @@
   height: fit-content;
 }
 
-/* 둥근 카드 이미지 (상품 카드와 같은 3:4) */
+/* 상품 카드와 같은 3:4 */
 .imageContainer {
   position: relative;
   width: 100%;
@@ -77,16 +74,10 @@
   color: var(--color-text-light);
 }
 
-/* 성별 — 회색 면 pill */
+/* 성별 */
 .genderBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-light);
-  border-radius: var(--radius-chip);
+  font-size: 14px;
+  color: var(--color-text-lighter);
 }
 
 /* 상품명 — 20–24px 굵게 */
@@ -99,80 +90,47 @@
   margin: 0;
 }
 
-/* Vibe(무드) 태그 — 회색 면 칩 */
-.vibeTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.vibeTag {
-  padding: 4px 10px;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-light);
-  font-weight: 500;
-  font-size: 13px;
-  border-radius: var(--radius-chip);
-}
-
 /* ── 가격 ── */
-.priceSection {
-  margin-top: var(--space-3);
+.priceSection { margin-top: var(--space-3); }
+
+.originalPrice {
+  font-size: 15px;
+  color: var(--color-text-lighter);
 }
 
-/* 할인율 + 현재가 한 줄 */
+.originalPrice b { font-size: 19px; font-weight: 600; }
+
 .priceRow {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
 }
 
-/* 할인율 — 빨강 굵게, 큰 글씨 */
+.priceRow b,
 .discountRate {
-  font-size: clamp(24px, 2.8vw, 28px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--color-discount);
+  font-size: clamp(34px, 3.4vw, 42px);
+  font-weight: 700;
 }
 
-/* 현재가 — 화면의 주인공 숫자 */
-.currentPrice {
-  font-size: clamp(28px, 3.2vw, 32px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-  color: var(--color-text);
-}
+.originalPrice b,
+.priceRow b,
+.discountRate { font-family: var(--font-number); }
 
-/* 원가 — 회색 취소선 */
-.originalPrice {
-  margin-top: var(--space-1);
-  font-size: 15px;
-  color: var(--color-text-lighter);
-  text-decoration: line-through;
-}
+.discountRate { color: var(--color-discount); }
 
-/* ── 가격 정보 카드 (BuySignal·PriceForecastSignal 한 줄 정보 행) ── */
+/* ── 가격 정보 (BuySignal, PriceForecastSignal) ── */
 .signals {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  background: var(--color-bg-secondary);
-  border-radius: var(--radius-card);
-  /* 회색 카드 안이라 아이콘 원은 흰 면으로 */
-  --signal-icon-bg: var(--color-bg);
+  gap: 6px;
 }
 
-.signals > p {
-  margin: 0;
-}
-
-/* 보여줄 정보가 하나도 없으면 빈 카드를 숨깁니다. */
-.signals:empty {
-  display: none;
-}
+/* 보여줄 정보가 하나도 없으면 간격도 남기지 않습니다. */
+.signals:empty { display: none; }
 
 /* ── 구매 버튼 ── */
 .actions {
@@ -192,8 +150,7 @@
   text-decoration: none;
   font-weight: 700;
   font-size: 17px;
-  border-radius: var(--radius-lg);
-  transition: opacity var(--duration-fast) var(--ease-smooth), transform var(--duration-fast) var(--ease-smooth);
+  border-radius: var(--radius-md);
 }
 
 .purchaseButton:hover {
@@ -201,15 +158,10 @@
   opacity: 0.9;
 }
 
-.purchaseButton:active {
-  transform: scale(0.98);
-}
-
-/* ── 회색 면 카드 (상품 정보·설명·구매 안내·통계) ── */
+/* ── 상품 정보·설명·구매 안내·통계: 가는 선으로 나눕니다 ── */
 .card {
-  background: var(--color-bg-secondary);
-  border-radius: var(--radius-card);
-  padding: var(--space-6) var(--space-5);
+  padding: var(--space-5) 0 var(--space-2);
+  border-top: 1px solid var(--color-border);
 }
 
 .cardTitle {
@@ -220,17 +172,16 @@
   margin: 0 0 var(--space-3) 0;
 }
 
-/* 라벨(좌)·값(우) 행 — 구분선 없이 간격으로 */
+/* 라벨과 값을 가까이 붙여 눈이 한 줄을 따라 멀리 움직이지 않게 합니다. */
 .specItem {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-2) 0;
+  padding: 6px 0;
 }
 
 .specLabel {
-  flex-shrink: 0;
+  flex: 0 0 64px;
   color: var(--color-text-light);
   font-size: 15px;
 }
@@ -240,8 +191,6 @@
   min-width: 0;
   color: var(--color-text);
   font-size: 15px;
-  font-weight: 600;
-  text-align: right;
   overflow-wrap: anywhere;
 }
 
@@ -340,7 +289,7 @@
   color: var(--color-on-primary);
   font-weight: 700;
   font-size: 16px;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
 }
 
 .backButton:hover {
@@ -386,8 +335,10 @@
     margin: 0 calc(var(--space-4) * -1);
   }
 
+  /* 첫 화면에서 가격이 구매 버튼 바에 가리지 않도록 사진 높이를 제한합니다. */
   .imageContainer {
     border-radius: 0;
+    max-height: 52svh;
   }
 
   /* 구매 버튼 → 하단 탭바 위에 고정된 버튼 바 */
@@ -401,19 +352,5 @@
     background: var(--color-bg);
   }
 
-  /* 버튼 바 위쪽을 본문과 자연스럽게 잇는 옅은 그라데이션 */
-  .actions::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 100%;
-    height: var(--space-6);
-    background: linear-gradient(to bottom, transparent, var(--color-bg));
-    pointer-events: none;
-  }
-
-  .card {
-    padding: var(--space-5) var(--space-4);
-  }
+  .actions { border-top: 1px solid var(--color-border); }
 }

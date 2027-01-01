@@ -188,7 +188,7 @@ export default function NotificationsPage() {
                         {item.previousPrice !== null && item.currentPrice !== null && (
                           <span className={styles.rowPrice}>
                             <s>{formatWon(item.previousPrice)}</s>
-                            {' → '}
+                            {' '}
                             <b>{formatWon(item.currentPrice)}</b>
                           </span>
                         )}

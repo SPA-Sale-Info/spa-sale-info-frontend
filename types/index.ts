@@ -49,11 +49,8 @@ export const ACTIVE_BRAND_CODES = [
   'MANGO',
 ] as const;
 
-export const NO_SALE_BRAND_CODES = [
-  'COS',
-] as const;
-
 export const PLANNED_BRAND_CODES = [
+  'COS',
   'EIGHTSECONDS',
   'MIXXO',
   'MUSINSASTANDARD',
@@ -64,7 +61,6 @@ export const PLANNED_BRAND_CODES = [
 
 export const BRAND_CODES = [
   ...ACTIVE_BRAND_CODES,
-  ...NO_SALE_BRAND_CODES,
   ...PLANNED_BRAND_CODES,
   'UNKNOWN',
 ] as const;
@@ -72,14 +68,13 @@ export const BRAND_CODES = [
 /**
  * Brand - UI와 API에서 인식하는 브랜드 코드
  *
- * 지원 중/세일 없음/준비 중 브랜드를 한 타입으로 관리합니다.
+ * 지원 중/준비 중 브랜드를 한 타입으로 관리합니다.
  * 실제 필터 UI에서는 상태값으로 구분하고, API 요청에는 활성 브랜드만 전달합니다.
  */
 export type ActiveBrand = typeof ACTIVE_BRAND_CODES[number];
-export type NoSaleBrand = typeof NO_SALE_BRAND_CODES[number];
 export type PlannedBrand = typeof PLANNED_BRAND_CODES[number];
 export type Brand = typeof BRAND_CODES[number];
-export type BrandStatus = 'active' | 'noSale' | 'planned' | 'unknown';
+export type BrandStatus = 'active' | 'planned' | 'unknown';
 
 export interface BrandMetadata {
   code: Brand;
@@ -95,7 +90,7 @@ export const BRAND_METADATA: Record<Brand, BrandMetadata> = {
   UNIQLO: { code: 'UNIQLO', name: 'UNIQLO', logo: '/logos/uniqlo.svg', status: 'active' },
   MUJI: { code: 'MUJI', name: 'MUJI', logo: '/logos/muji.svg', status: 'active' },
   CHARLESKEITH: { code: 'CHARLESKEITH', name: '찰스앤키스', logo: '/logos/charleskeith.svg', status: 'active' },
-  COS: { code: 'COS', name: 'COS', logo: '/logos/cos.svg', status: 'noSale' },
+  COS: { code: 'COS', name: 'COS', logo: '/logos/cos.svg', status: 'planned' },
   ARKET: { code: 'ARKET', name: 'ARKET', logo: '/logos/arket.svg', status: 'active' },
   MASSIMODUTTI: { code: 'MASSIMODUTTI', name: 'Massimo Dutti', logo: '/logos/massimodutti.svg', status: 'active' },
   MANGO: { code: 'MANGO', name: 'Mango', logo: '/logos/mango.svg', status: 'active' },

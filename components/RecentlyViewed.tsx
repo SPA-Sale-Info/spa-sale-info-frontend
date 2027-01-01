@@ -38,6 +38,7 @@ import Image from 'next/image';
 
 // 이 컴포넌트 전용 CSS 모듈
 import styles from '../styles/RecentlyViewed.module.css';
+import { BRAND_METADATA, type Brand } from '../types';
 
 /**
  * RecentlyViewedProduct - 최근 본 상품 카드 하나의 데이터 구조
@@ -212,31 +213,14 @@ export default function RecentlyViewed({ products }: RecentlyViewedProps) {
                   className={styles.image}
                   sizes="120px"
                 />
-
-                {/**
-                 * 할인율 배지 — 할인율이 0보다 클 때만 표시합니다.
-                 *
-                 * product.discountRate && product.discountRate > 0:
-                 * - product.discountRate: optional 필드라 undefined일 수 있습니다.
-                 *   undefined는 falsy이므로 &&의 왼쪽이 false가 되어 뒤가 실행되지 않습니다.
-                 * - product.discountRate > 0: 0%는 "할인 없음"이므로 배지를 표시하지 않습니다.
-                 *
-                 * 단축 회로 평가(Short-circuit Evaluation):
-                 * - A && B: A가 falsy이면 B를 실행하지 않습니다.
-                 * - React에서 조건부 렌더링에 자주 사용합니다.
-                 * Java 비유: if (product.discountRate != null && product.discountRate > 0) { ... }
-                 */}
-                {product.discountRate && product.discountRate > 0 && (
-                  <span className={styles.discountBadge}>{product.discountRate}%</span>
-                )}
               </div>
 
               {/**
                * 상품 정보 영역 — 브랜드, 상품명, 가격
                */}
               <div className={styles.info}>
-                {/* 브랜드 코드 표시 (예: 'HM', 'ZARA') */}
-                <div className={styles.brand}>{product.brand}</div>
+                {/* 화면용 브랜드 이름 (예: 'HM' 대신 'H&M') */}
+                <div className={styles.brand}>{BRAND_METADATA[product.brand as Brand]?.name ?? product.brand}</div>
 
                 {/* 상품명 — 긴 이름은 CSS로 truncate 처리 */}
                 <div className={styles.name}>{product.name}</div>
@@ -246,7 +230,10 @@ export default function RecentlyViewed({ products }: RecentlyViewedProps) {
                  * 예: 29900 → '29,900원'
                  * 숫자가 유효하지 않으면 '가격 정보 없음'이 표시됩니다.
                  */}
-                <div className={styles.price}>{formatPrice(product.salePrice)}</div>
+                <div className={styles.price}>
+                  {!!product.discountRate && <span className={styles.discount}>{product.discountRate}%</span>}
+                  {formatPrice(product.salePrice)}
+                </div>
               </div>
             </Link>
           ))}

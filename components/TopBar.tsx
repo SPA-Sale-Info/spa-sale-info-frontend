@@ -1,13 +1,14 @@
 /**
- * TopBar.tsx — 하위 화면 공통 상단 바 (토스식 앱바)
+ * TopBar.tsx - 하위 화면 공통 상단 바
  *
- * 왼쪽에 뒤로 가기(‹), 가운데에 화면 제목, 오른쪽에 동작 버튼을 둡니다.
+ * 왼쪽에 뒤로 가기와 로고, 그 옆에 화면 제목, 오른쪽에 동작 버튼을 둡니다.
+ * 검색이나 공유 링크로 바로 들어온 사람도 어느 사이트인지 알도록 로고를 항상 보여 줍니다.
  * 스크롤해도 화면 위에 붙어 있도록 position: sticky를 씁니다.
  *
  * 홈 화면은 자체 헤더(로고·검색)가 있어서 이 컴포넌트를 쓰지 않습니다.
  *
  * props
- * - title: 가운데 제목. 비우면 제목 없이 뒤로 가기와 동작만 보입니다.
+ * - title: 화면 제목. 비우면 로고만 보입니다.
  * - backHref: 뒤로 가기 링크 주소(기본 '/'). 브라우저 기록 대신 고정 주소를 써서
  *   외부 링크로 바로 들어온 사람도 항상 홈으로 돌아갈 수 있게 했습니다.
  * - children: 오른쪽 동작 영역(알림 종, 공유, 찜 버튼 등)
@@ -31,6 +32,7 @@ export default function TopBar({ title, backHref = '/', backLabel = '뒤로 가�
           <path d="M15 5l-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </Link>
+      <Link href="/" className={styles.logo} aria-label="DUPE 홈">DUPE</Link>
       {title && <h1 className={styles.title}>{title}</h1>}
       <div className={styles.actions}>{children}</div>
     </header>

@@ -1,42 +1,14 @@
-/*
- * 가격 정보 한 줄 (BuySignal, PriceForecastSignal 공용)
- *
- * 토스의 정보 행처럼 왼쪽에 동그라미 아이콘, 오른쪽에 문구를 둡니다.
- * 할인 표기가 아니므로 빨강은 쓰지 않고 검정/회색만 씁니다.
- * 아이콘 원의 배경은 --signal-icon-bg로 바꿀 수 있습니다(회색 카드 안에서는 흰 원).
- */
+/* 가격 정보 한 줄 (BuySignal, PriceForecastSignal 공용). 할인 표기가 아니므로 빨강은 쓰지 않습니다. */
 .signal {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-3) 0 0;
+  margin: 0;
   font-size: 15px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--color-text-light);
+  word-break: keep-all;
 }
 
-.icon {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--signal-icon-bg, var(--color-bg-secondary));
-  color: var(--color-text-light);
-}
-
-.text {
-  min-width: 0;
-}
-
-/* 최저가이거나 최저가에 가까울 때 — 본문색 굵게로만 강조합니다. */
+/* 최저가이거나 최저가에 가까울 때 */
 .good {
   color: var(--color-text);
-  font-weight: 600;
-}
-
-.good .icon {
-  color: var(--color-text);
+  font-weight: 700;
 }

@@ -111,14 +111,8 @@ export default function Footer() {
              */}
             <h3 className={styles.brand}>DUPE</h3>
             <p className={styles.description}>
-              합리적인 가격으로 즐기는
-              {/**
-               * <br />: 줄 바꿈 태그 (브라우저가 자동 줄 바꿈하지 않을 때 강제 줄 바꿈)
-               * JSX에서 self-closing 태그는 반드시 /로 닫아야 합니다 (<br />).
-               * HTML의 <br>과 동일하지만 JSX 규칙상 슬래시가 필요합니다.
-               */}
-              <br />
-              프리미엄 스타일 큐레이션
+              SPA 브랜드 공식몰의 할인 상품을
+              모아 보여 드려요.
             </p>
           </div>
 
@@ -151,6 +145,9 @@ export default function Footer() {
           <div className={styles.section}>
             <h4 className={styles.sectionTitle}>정보</h4>
             <nav className={styles.nav}>
+              <Link href="/about" className={styles.link}>
+                서비스 소개
+              </Link>
               <Link href="/contact" className={styles.link}>
                 문의하기
               </Link>

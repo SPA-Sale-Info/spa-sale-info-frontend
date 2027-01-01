@@ -1,5 +1,5 @@
 /**
- * Favorites.module.css — 찜한 상품 (토스식)
+ * Favorites.module.css — 찜한 상품
  *
  * - 상단은 공통 TopBar, 오른쪽에 알림 종과 회색 텍스트 버튼 "전체 삭제"
  * - 삭제 확인은 상단 바 안의 작은 pill 두 개(전체 삭제 / 취소)
@@ -19,7 +19,7 @@
 
 /* ── 상단 바 오른쪽 동작 ── */
 
-/* 전체 삭제 — 토스식 회색 텍스트 버튼 */
+/* 전체 삭제 — 회색 텍스트 버튼 */
 .clearButton {
   height: 36px;
   padding: 0 var(--space-3);
@@ -102,20 +102,6 @@
 }
 
 /* 회색 원 안의 하트 아이콘 */
-.emptyIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  margin-bottom: var(--space-5);
-  border-radius: 50%;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-lighter);
-  font-size: 32px;
-  line-height: 1;
-}
-
 .emptyTitle {
   margin: 0 0 var(--space-2);
   font-size: 20px;

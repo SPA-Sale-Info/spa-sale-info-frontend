@@ -37,7 +37,7 @@
 
 // React의 내장 훅들을 가져옵니다.
 // useState, useEffect 등은 react 패키지에 포함된 함수들입니다.
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { Fragment, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import BrandFilter from '../components/BrandFilter'
@@ -50,7 +50,7 @@ import ProductCard from '../components/ProductCard'
 import CompareTray from '../components/CompareTray'
 import SEO from '../components/SEO'
 import styles from '../styles/Home.module.css'
-import { ApiRequestError, fetchSaleCatalog, fetchSaleProducts, type SaleProductsResult } from '../utils/api'
+import { ApiRequestError, fetchSaleCatalog, fetchSaleProducts, getBrandSales, type BrandSale, type SaleProductsResult } from '../utils/api'
 import { visibleCollections } from '../utils/collections'
 import { normalizeProducts } from '../utils/productNormalization'
 import { parseSearchQuery, isActiveBrand } from '../utils/parseSearchQuery'
@@ -58,7 +58,7 @@ import useFavorites from '../hooks/useFavorites'
 import useCompare from '../hooks/useCompare'
 import { SORT_OPTIONS, DEFAULT_SORT_VALUE, BRAND_METADATA } from '../types'
 import type { Brand, Gender, Category, NormalizedProduct } from '../types'
-import { DAILY_INSIGHTS, DAILY_MOODS } from '../constants/dailyContent'
+import { checkedLabel, describeBrandSale, sortBrandSales } from '../utils/brandSale'
 import NotificationToast from '../components/NotificationToast'
 import NotificationBell from '../components/NotificationBell'
 
@@ -86,11 +86,13 @@ const PAGE_SIZE = 12
 // 첫 HTML부터 상품과 총수를 함께 표시하고, 재생성 실패 시 기존 페이지를 유지합니다.
 export async function getStaticProps() {
   const initial = await fetchSaleProducts({ page: 0, size: PAGE_SIZE })
+  // 현황을 못 받아도 상품 목록은 보여 줍니다.
+  const sales = (await getBrandSales().catch(() => [])).filter(row => Object.hasOwn(BRAND_METADATA, row.brandType))
   const links = visibleCollections(await fetchSaleCatalog()).map(({ path, label }) => ({ path, label }))
-  return { props: { initial, links }, revalidate: 300 }
+  return { props: { initial, links, sales }, revalidate: 300 }
 }
 
-export default function Home({ initial, links }: { initial: SaleProductsResult; links: { path: string; label: string }[] }) {
+export default function Home({ initial, links, sales }: { initial: SaleProductsResult; links: { path: string; label: string }[]; sales: BrandSale[] }) {
   /**
    * ═══════════════════════════════════════════════════════════════
    * 상태(State) 변수 선언 — useState
@@ -155,15 +157,6 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
   // UI 표시 상태들
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false)  // "맨 위로" 버튼 표시
   const [showFilters, setShowFilters] = useState<boolean>(false)      // 필터 패널 표시
-  const [logoStep, setLogoStep] = useState<number>(0)                 // 로고 애니메이션 단계 (0~3)
-
-  // navScrolled: 스크롤이 10px 이상이면 nav에 border-bottom을 표시합니다.
-  // 스크롤 이벤트에서 window.scrollY > 10이면 true로 설정합니다.
-  const [navScrolled, setNavScrolled] = useState<boolean>(false)
-
-  // highlights: 메인 상단 "최대 할인율 TOP" 가로 스트립에 보여줄 상품들
-  // 메인 그리드의 필터와 무관하게, 진입 시 한 번만 "할인율 높은순" 상위 상품을 가져옵니다.
-  const [highlights, setHighlights] = useState(() => normalizeProducts(initial.highlights ?? []))
 
   // 세일 상품 총 개수 (헤더의 "X개 할인 중" 표시용)
   const [totalSaleCount, setTotalSaleCount] = useState(initial.catalogTotal)
@@ -219,119 +212,16 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
     isComparing,
     isFull: isCompareFull,
   } = useCompare()
-  /**
-   * todayKey - "오늘 날짜"를 20260810 같은 숫자 하나로 압축한 값
-   *
-   * ⚠️ 여기가 React error #425(Text content does not match server-rendered HTML)의 원인이었습니다.
-   *
-   * [무엇이 잘못됐었나]
-   * 예전 코드는 useMemo 안에서 곧바로 new Date()를 호출해 오늘 날짜로 인덱스를 계산했습니다.
-   * useMemo의 콜백은 "렌더 중"에 실행되므로, 서버 렌더링에서도 그대로 실행됩니다.
-   * 그런데 이 홈 지면에는 getServerSideProps가 없어서 Next.js가 **빌드 시점에 HTML을 미리 만들어 둡니다(SSG)**.
-   *   - 서버가 만든 HTML  : 배포(빌드)한 날짜로 뽑힌 문구가 박제됨
-   *   - 브라우저의 첫 렌더 : 사용자가 접속한 "오늘" 날짜로 뽑힌 문구
-   * 두 문자열이 다르면 React는 hydration 도중 텍스트 불일치를 감지하고 #425를 던집니다.
-   * 배포 당일에는 두 날짜가 같아서 멀쩡해 보이고, **다음 날부터** 매번 터지기 때문에
-   * 로컬 개발(dev 서버는 매 요청마다 렌더)에서는 거의 드러나지 않는 종류의 버그였습니다.
-   *
-   * [어떻게 고쳤나 — "2단계 렌더(two-pass rendering)" 패턴]
-   * 1단계: 첫 렌더에서는 서버·클라이언트 모두 todayKey = null 로 시작합니다.
-   *        → 아래 useMemo가 항상 인덱스 0을 쓰므로 두 쪽 HTML이 **글자 단위로 동일**해집니다.
-   * 2단계: 마운트가 끝난 뒤 useEffect에서 진짜 오늘 날짜를 채웁니다.
-   *        → useEffect는 브라우저에서 hydration이 끝난 다음에만 실행되므로,
-   *          React가 서버 HTML과 클라이언트 트리를 비교하는 순간에는 값이 이미 일치합니다.
-   *          그 뒤의 변경은 그냥 평범한 리렌더라 경고가 나지 않습니다.
-   *
-   * Java/Spring 비유: 템플릿을 빌드 타임에 미리 찍어두고 나중에 요청 시각 기준 값으로
-   * 덮어쓰려다 캐시본과 어긋난 상황과 같습니다. 캐시본에는 시각에 의존하지 않는 값만 넣고,
-   * 시각에 의존하는 값은 렌더가 끝난 뒤에 채우는 것이 해법입니다.
-   *
-   * 아래 datelineDate(날짜줄)도 같은 이유로 이미 이 패턴을 쓰고 있었기 때문에,
-   * 날짜 계산이 세 군데로 흩어지지 않도록 하나의 useEffect로 합쳤습니다.
-   */
-  const [todayKey, setTodayKey] = useState<number | null>(null)
+  // 브랜드 세일 현황. 첫 화면 HTML에 이미 들어 있고, 정적 페이지가 5분마다 다시 만들어지며 갱신됩니다.
+  const brandSales = useMemo(() => sortBrandSales(sales), [sales])
+  const selectedSale = brandSales.find(row => row.brandType === selectedBrand)
+  const selectedSaleView = describeBrandSale(selectedSale)
 
-  /**
-   * datelineDate - 마스트헤드 아래 날짜줄에 찍는 "오늘" 날짜 (예: 2026.08.10)
-   *
-   * 신문의 dateline처럼 "이 지면이 언제 것인지"를 밝힙니다.
-   * todayKey와 똑같은 이유로 마운트 이후에 채웁니다(초기 렌더에서는 빈 문자열).
-   */
-  const [datelineDate, setDatelineDate] = useState<string>('')
-
-  useEffect(() => {
-    // 이 useEffect는 브라우저에서만, 그것도 hydration이 모두 끝난 뒤에 실행됩니다.
-    // 따라서 여기서 new Date()를 쓰는 것은 안전합니다.
-    const now = new Date()
-
-    // getMonth()는 0부터 시작하므로(0=1월) +1 해야 사람이 읽는 달이 됩니다.
-    // padStart(2, '0'): "8" → "08" 처럼 두 자리로 맞춰 자릿수를 통일합니다.
-    const yyyy = now.getFullYear()
-    const mm = String(now.getMonth() + 1).padStart(2, '0')
-    const dd = String(now.getDate()).padStart(2, '0')
-
-    setDatelineDate(`${yyyy}.${mm}.${dd}`)
-
-    // "20260810" 문자열을 숫자로 바꿔 인덱스 계산(나머지 연산)에 씁니다.
-    // 사용자의 로컬 시간대 기준 날짜라, 사용자가 체감하는 "오늘"과 일치합니다.
-    // (예전에는 toISOString()으로 UTC 날짜를 썼는데, 한국에서는 오전 9시 이전에
-    //  전날 문구가 나오는 문제가 있었습니다. 로컬 기준으로 바꿔 함께 해결했습니다.)
-    setTodayKey(Number(`${yyyy}${mm}${dd}`))
-  }, [])
-
-  /**
-   * dailyMood / dailyInsight - 매일 바뀌는 에디토리얼 한 줄
-   *
-   * todayKey가 아직 null인 첫 렌더(서버 HTML + hydration 시점)에는 `?? 0`이 동작해
-   * 항상 배열의 0번 항목을 씁니다. 서버와 클라이언트가 같은 값을 보게 만드는 것이 핵심입니다.
-   * 마운트 후 todayKey가 채워지면 의존성 배열 덕분에 useMemo가 다시 계산되어
-   * 오늘 날짜에 해당하는 항목으로 교체됩니다.
-   *
-   * % (나머지 연산자): 날짜 숫자가 아무리 커도 배열 길이 범위 안의 인덱스로 접어줍니다.
-   * → 날짜가 하루 넘어가면 인덱스도 바뀌므로 "매일 다른 문구"가 됩니다.
-   */
-  const dailyMood = useMemo(
-    () => DAILY_MOODS[(todayKey ?? 0) % DAILY_MOODS.length],
-    [todayKey],
-  )
-
-  const dailyInsight = useMemo(
-    () => DAILY_INSIGHTS[(todayKey ?? 0) % DAILY_INSIGHTS.length],
-    [todayKey],
-  )
-
-  /**
-   * activeBrandCount - "지금 세일 데이터를 수집 중인 브랜드 수"
-   *
-   * BRAND_METADATA에는 아직 수집 전인 브랜드(status: 'planned'/'noSale')도 함께 들어 있으므로,
-   * 실제로 데이터가 있는 'active' 브랜드만 세어야 히어로의 숫자가 거짓말을 하지 않습니다.
-   * 상수 기반이라 계산 비용은 0에 가깝지만, 렌더마다 배열을 새로 만들지 않도록 useMemo로 고정합니다.
-   */
-  const activeBrandCount = useMemo(
-    () => Object.values(BRAND_METADATA).filter(meta => meta.status === 'active').length,
-    [],
-  )
-
-  /**
-   * topDiscountRate - 현재 아카이브에서 가장 큰 할인율
-   *
-   * highlights는 "할인율 높은순" 상위 상품이므로 첫 번째 항목의 할인율이 곧 최고 할인율입니다.
-   * 별도 API 호출 없이 이미 받아온 데이터를 재사용합니다(네트워크 비용 0).
-   * 아직 로딩 전이면 0이고, 이때 히어로에서는 해당 지표를 렌더하지 않습니다.
-   */
-  const topDiscountRate = highlights[0]?.discountRate ?? 0
-
-  // (datelineDate 상태와 날짜 계산 useEffect는 위쪽 todayKey 블록으로 옮겼습니다.
-  //  같은 new Date() 호출을 세 번 반복하지 않고 한 번만 하기 위해서입니다.)
-
-  // 로고 애니메이션: 1200ms마다 logoStep 0→1→2→3 순환
-  // S(ales) / S·P(roduct) / S·P·A(rchive) 순서로 단어가 펼쳐집니다.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setLogoStep(prev => (prev + 1) % 4)
-    }, 1200)
-    return () => clearInterval(timer)
-  }, [])
+  // 제목에는 지금 실제로 세일 중인 브랜드만 적습니다. 세일이 끝난 브랜드 이름이 남지 않게 합니다.
+  const leadBrands = brandSales
+    .filter(row => describeBrandSale(row).state === 'sale')
+    .slice(0, 3)
+    .map(row => BRAND_METADATA[row.brandType].name)
 
   /**
    * mergeUniqueProducts - 상품 목록 병합 + 중복 제거
@@ -408,7 +298,6 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
       if (replace) {
         setResultCount(response.totalElements)
         setTotalSaleCount(response.catalogTotal)
-        setHighlights(normalizeProducts(response.highlights ?? []))
       }
       // response.products 배열을 정규화합니다
       const apiProducts = response.products ?? []
@@ -759,8 +648,6 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
     const onScroll = () => {
       const currentScrollY = window.scrollY
       setShowScrollTop(currentScrollY > 400)
-      // 10px 이상 스크롤 시 nav에 border-bottom 표시
-      setNavScrolled(currentScrollY > 10)
       lastScrollY.current = currentScrollY
     }
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -896,13 +783,19 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
    * 조건이 걸려 있으면 조건 탓이고, 아무 조건도 없는데 비었다면 데이터 자체가 없는 것이므로
    * 사용자에게 요구할 행동이 다릅니다.
    */
+  // 접힌 패널 안에 걸린 조건 수. 밖에 보이는 브랜드·성별·종류는 세지 않습니다.
+  const panelFilterCount = Number(selectedDiscount > 0) + Number(Number.isFinite(selectedPrice))
+  const hiddenFilters = activeFilters.filter(filter => !['brand', 'gender', 'category'].includes(filter.key))
   const hasAnyFilter = activeFilters.length > 0 || excludeSoldOut
-  const emptyTitle = hasAnyFilter
-    ? '조건에 맞는 상품이 없어요'
-    : '지금은 할인 중인 상품이 없어요'
-  const emptyDescription = hasAnyFilter
-    ? '조건을 하나씩 풀어보면 더 많은 상품을 볼 수 있어요.'
-    : '브랜드별로 수집 시점이 달라요. 잠시 후 다시 확인해 주세요.'
+  const brandHasNoSale = selectedBrand !== 'all' && selectedSaleView.message !== null
+  const emptyTitle = brandHasNoSale
+    ? `${BRAND_METADATA[selectedBrand].name}: ${selectedSaleView.message}`
+    : hasAnyFilter ? '조건에 맞는 상품이 없어요' : '지금은 할인 중인 상품이 없어요'
+  const emptyDescription = brandHasNoSale
+    ? `${checkedLabel(selectedSale?.saleCheckedAt) ?? '공식몰 확인 전'}. 할인이 시작되면 여기에 상품이 나타나요.`
+    : hasAnyFilter
+      ? '조건을 하나씩 풀어보면 더 많은 상품을 볼 수 있어요.'
+      : '브랜드별로 수집 시점이 달라요. 잠시 후 다시 확인해 주세요.'
 
   return (
     <div className={styles.container}>
@@ -967,58 +860,10 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
           ]}
         />
 
-        {/* ═══════════════════════════════════════════════════════════
-            상단 바 (토스식 앱바)
-            ═══════════════════════════════════════════════════════════
-            [토스식 개편]
-            예전 마스트헤드는 제호 + 검색창 + 날짜줄을 한 덩어리로 묶은 신문 제호였습니다.
-            지금은 하위 화면의 TopBar와 같은 56px 높이의 얇은 상단 바입니다.
-            - 왼쪽: 로고(D → DUPE 펼침 애니메이션은 그대로 유지)
-            - 오른쪽: 알림 종·테마 토글. 데스크톱에서는 사진 검색·찜 링크도 함께 둡니다.
-              (모바일에서는 하단 탭바가 같은 링크를 갖고 있어 CSS로 숨깁니다)
-            배경은 반투명 + 흐림(backdrop-filter)이라 스크롤하면 아래 내용이 살짝 비칩니다.
-            높이가 늘 56px로 고정이라 아래 sticky 조건 줄의 top 값도 계산이 단순해졌습니다. */}
-        <header className={`${styles.masthead} ${navScrolled ? styles.mastheadScrolled : ''}`}>
-          <Link href="/" className={styles.logo} aria-label="DUPE 홈">
-            <span className={styles.logoChar}>D</span>
-            <span className={`${styles.logoWord} ${logoStep >= 1 ? styles.logoWordVisible : ''}`}>
-              UPE
-            </span>
-          </Link>
-
-          <div className={styles.mastheadActions}>
-            {/* 데스크톱 전용 링크 — 모바일은 하단 탭바가 대신합니다. */}
-            <Link href="/search-by-image" className={`${styles.iconLink} ${styles.desktopOnly}`}>
-              사진 검색
-            </Link>
-            <Link href="/favorites" className={`${styles.iconLink} ${styles.desktopOnly}`} aria-label="찜 목록">
-              찜
-              {getFavoriteCount() > 0 && (
-                <span className={styles.iconLinkCount}>{getFavoriteCount()}</span>
-              )}
-            </Link>
-            {/* 읽지 않은 가격 알림 개수와 알림함 링크 */}
-            <NotificationBell />
-            <ThemeToggle />
-          </div>
-        </header>
-
-        {/* ═══════════════════════════════════════════════════════════
-            인사말 + 검색
-            ═══════════════════════════════════════════════════════════
-            검색창은 회색 면 위의 큰 둥근 입력(52px)입니다. 앱의 "첫 동작"이라
-            상단 바 바로 아래, 화면에서 가장 먼저 눈에 들어오는 자리에 둡니다.
-
-            [버그 수정 이력] 예전에는 480px 이하에서 검색 폼이 CSS로 숨겨져
-            작은 화면 사용자가 검색 자체를 못 했습니다. 지금은 모든 폭에서 보입니다.
-            아이콘은 이모지 대신 인라인 SVG라 currentColor(글자색)를 따라갑니다. */}
-        <section className={styles.hero}>
-          <h1 className={styles.heroTitle}>
-            오늘 가장 많이<br />내려간 옷을 모았어요
-          </h1>
-          <p className={styles.heroSub}>
-            H&amp;M · ZARA · UNIQLO · MUJI · 찰스앤키스 세일을 모아 보여드려요
-          </p>
+        {/* 머리글: 로고, 검색, 사진 검색, 찜, 알림.
+            모바일에서는 두 줄이고, 내리면 로고 줄만 올라가고 검색 줄이 위에 남습니다. */}
+        <header className={styles.masthead}>
+          <Link href="/" className={styles.logo}>DUPE</Link>
 
           <form className={styles.searchForm} onSubmit={handleSearchSubmit} role="search">
             <svg
@@ -1033,15 +878,15 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
               <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
             <input
-              type="text"
+              type="search"
               name="keyword"
               value={searchInput}
               onChange={handleSearchInputChange}
               className={styles.searchInput}
               placeholder="유니클로 니트 5만원 이하"
               aria-label="상품 검색"
+              enterKeyHint="search"
             />
-            {/* 검색어가 있을 때만 지우기 버튼 표시 */}
             {searchInput && (
               <button
                 type="button"
@@ -1049,123 +894,60 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
                 onClick={() => { setSearchInput(''); setSearchKeyword(''); setAppliedSearchLabels([]); }}
                 aria-label="검색어 지우기"
               >
-                ✕
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </button>
             )}
+            <Link href="/search-by-image" className={styles.photoSearch}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+              사진으로 찾기
+            </Link>
           </form>
 
-          {/* 사진으로 찾기 진입 배너 — 이 서비스의 대표 기능이라
-              상단 바의 작은 링크로만 두지 않고 카드 한 장으로 크게 보여줍니다. */}
-          <Link href="/search-by-image" className={styles.photoBanner}>
-            <span className={styles.photoBannerText}>
-              <strong className={styles.photoBannerTitle}>사진으로 비슷한 세일 상품 찾기</strong>
-              <span className={styles.photoBannerDesc}>마음에 드는 옷 사진을 올리면 비슷한 SPA 세일 상품을 찾아드려요</span>
-            </span>
-            <span className={styles.chevron} aria-hidden="true">›</span>
-          </Link>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════
-            오늘의 숫자 — 큰 숫자 타일 (가로 스크롤)
-            ═══════════════════════════════════════════════════════════
-            예전 날짜줄(발행·수록·브랜드·최대 인하)의 실제 데이터를
-            토스식 "큰 숫자 카드"로 옮겼습니다. 좁은 화면에서는 옆으로 밀어서 봅니다.
-            빨강은 할인율 타일 하나에만 씁니다(빨강 = 할인 전용 규칙). */}
-        <section className={styles.insights} aria-label="오늘의 세일 요약">
-          <ul className={styles.tileStrip}>
-            <li className={styles.tile}>
-              <span className={styles.tileLabel}>할인 중인 상품</span>
-              <strong className={styles.tileValue}>
-                {totalSaleCount.toLocaleString('ko-KR') + '개'}
-              </strong>
-              <span className={styles.tileNote}>{datelineDate ? `${datelineDate} 기준` : '오늘 기준'}</span>
-            </li>
-            <li className={styles.tile}>
-              <span className={styles.tileLabel}>모으는 브랜드</span>
-              <strong className={styles.tileValue}>{activeBrandCount}곳</strong>
-              <span className={styles.tileNote}>브랜드별로 갱신</span>
-            </li>
-            {topDiscountRate > 0 && (
-              <li className={styles.tile}>
-                <span className={styles.tileLabel}>오늘 최대 할인</span>
-                <strong className={`${styles.tileValue} ${styles.tileValueDiscount}`}>{topDiscountRate}%</strong>
-                <span className={styles.tileNote}>아래에서 바로 볼 수 있어요</span>
-              </li>
-            )}
-            {/* 오늘의 시선 — 매일 바뀌는 에디토리얼 한 줄 (dailyContent 상수) */}
-            <li className={`${styles.tile} ${styles.tileWide}`}>
-              <span className={styles.tileLabel}>오늘의 시선</span>
-              <strong className={styles.tileTheme}>{dailyInsight.theme}</strong>
-              <span className={styles.tileNote}>{dailyInsight.tip}</span>
-              <span className={styles.tileNote}>{dailyMood.palette} · {dailyMood.focus}</span>
-            </li>
-          </ul>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════
-            할인율 상위 — 가로 스크롤 상품 카드
-            ═══════════════════════════════════════════════════════════
-            메인 목록의 필터와 무관하게 항상 "오늘 가장 많이 내려간 순"입니다.
-            예전에는 1위를 따로 크게(리드) 싣고 2위부터 띠에 담았지만,
-            지금은 1위부터 한 줄에 이어 붙여 화면을 단순하게 만들었습니다. */}
-        {highlights.length > 0 && (
-          <section className={styles.band} aria-label="할인율 상위 상품">
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>지금 가장 많이 내려갔어요</h2>
-            </div>
-            <ul className={styles.bandStrip}>
-              {highlights.map((product) => (
-                <li key={product.id} className={styles.bandItem}>
-                  <ProductCard
-                    product={product}
-                    {...product}
-                    isFavorite={isFavorite(product.id)}
-                    onFavoriteToggle={toggleFavorite}
-                    isComparing={isComparing(product.id)}
-                    onCompareToggle={toggleCompare}
-                    compareDisabled={isCompareFull}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* ═══════════════════════════════════════════════════════════
-            전체 세일 상품 목록
-            ═══════════════════════════════════════════════════════════ */}
-        <main className={styles.index} id="products">
-          <div className={styles.sectionHeader} ref={sectionHeaderRef}>
-            <h2 className={styles.sectionTitle}>전체 세일 상품</h2>
-            <p className={styles.sectionSub}>
-              브랜드와 조건을 골라 원하는 상품만 볼 수 있어요
-            </p>
+          <div className={styles.mastheadActions}>
+            {/* 찜은 모바일에서 하단 탭바가 대신하므로 데스크톱에서만 보입니다. */}
+            <Link href="/favorites" className={`${styles.iconLink} ${styles.desktopOnly}`}>
+              찜
+              {getFavoriteCount() > 0 && (
+                <span className={styles.iconLinkCount}>{getFavoriteCount()}</span>
+              )}
+            </Link>
+            <NotificationBell />
+            <ThemeToggle />
           </div>
+        </header>
 
-          {/* ═══════════════════════════════════════════════════════════
-              탐색 바 (browseBar)
-              ═══════════════════════════════════════════════════════════
-              [개편 의도]
-              이전에는 브랜드·성별·카테고리·할인율·가격이 전부 하나의 큰 패널에
-              펼쳐진 채로 놓여 있어, 데스크톱에서만 371px을 차지했습니다.
-              그만큼 상품 그리드가 아래로 밀려났습니다.
+        {/* 무엇을 하는 곳인지 한 문장으로 알리고 바로 상품을 보여 줍니다. */}
+        <div className={styles.intro}>
+          <h1 className={styles.introTitle}>
+            {leadBrands.length === 0 && 'SPA 브랜드'}
+            {leadBrands.map((name, index) => (
+              <Fragment key={name}>{index > 0 && ', '}<span>{name}</span></Fragment>
+            ))} 세일을 한 번에 비교해요
+          </h1>
+          <p className={styles.introText}>공식몰 할인 상품을 모았어요. 구매도 공식몰에서 해요.</p>
+        </div>
 
-              이 서비스에서 가장 자주 쓰는 축은 "브랜드"이므로 브랜드 칩만 항상 노출하고,
-              나머지(성별/카테고리/할인율/가격)는 '상세 필터' 안으로 접었습니다.
-
-              [모바일 바텀시트 — 예전 방식과 무엇이 다른가]
-              아주 예전 구조는 position: fixed + bottom: -100%로 화면 밖에 "숨겨둔" 패널이라
-              닫힌 상태에서도 DOM에 남아 Tab 키 포커스가 그 안으로 들어갔습니다.
-              지금의 바텀시트는 열고 닫는 것을 여전히 hidden 속성이 맡고,
-              CSS는 "열렸을 때 어디에 그릴지"만 바꿉니다(모바일 = 화면 아래 시트, 데스크톱 = 인라인).
-              그래서 닫힌 시트는 탭 순서와 접근성 트리에서 완전히 빠집니다. */}
-          <div className={styles.browseBar}>
+        <div className={styles.shop} ref={sectionHeaderRef}>
+          {/* 왼쪽(모바일은 위쪽): 브랜드 세일 현황과 성별·종류. 가장 자주 바꾸는 조건이라 접지 않습니다. */}
+          <div className={styles.rail}>
             <BrandFilter
+              sales={brandSales}
+              total={totalSaleCount}
               selectedBrand={selectedBrand}
               onBrandChange={handleBrandChange}
             />
+            <div className={styles.facets}>
+              <GenderFilter selectedGender={selectedGender} onGenderChange={handleGenderChange} />
+              <CategoryFilter selectedCategory={selectedCategory} onCategoryChange={handleCategoryChange} />
+            </div>
           </div>
 
+        <main className={styles.index} id="products">
           {/* 결과/정렬 툴바 — 좌: 조건별 전체 개수, 우: 상세 필터 토글 + 품절 제외 + 정렬 */}
           <div className={styles.resultsToolbar}>
             <p className={styles.resultsCount} aria-live="polite">
@@ -1185,9 +967,9 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
                 aria-expanded={showFilters}
                 aria-controls="detail-filters"
               >
-                상세 필터
-                {activeFilters.length > 0 && (
-                  <span className={styles.toolbarCount}>{activeFilters.length}</span>
+                할인율과 가격
+                {panelFilterCount > 0 && (
+                  <span className={styles.toolbarCount}>{panelFilterCount}</span>
                 )}
               </button>
 
@@ -1221,7 +1003,7 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
             {/* 바텀시트 손잡이 + 제목 — 모바일에서만 보입니다(CSS). */}
             <div className={styles.sheetHeader}>
               <span className={styles.sheetHandle} aria-hidden="true" />
-              <strong className={styles.sheetTitle}>상세 필터</strong>
+              <strong className={styles.sheetTitle}>할인율과 가격</strong>
             </div>
             <DetailedFilters
               selectedDiscount={selectedDiscount}
@@ -1229,22 +1011,6 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
               selectedPrice={selectedPrice}
               onPriceChange={handlePriceChange}
             />
-            <div className={styles.filterRow}>
-              <div className={styles.filterGroup}>
-                <div className={styles.filterLabel}>성별</div>
-                <GenderFilter
-                  selectedGender={selectedGender}
-                  onGenderChange={handleGenderChange}
-                />
-              </div>
-              <div className={styles.filterGroup}>
-                <div className={styles.filterLabel}>카테고리</div>
-                <CategoryFilter
-                  selectedCategory={selectedCategory}
-                  onCategoryChange={handleCategoryChange}
-                />
-              </div>
-            </div>
             {/* 모바일 바텀시트를 닫는 버튼 — 데스크톱 인라인 패널에서는 CSS로 숨깁니다. */}
             <button
               type="button"
@@ -1265,13 +1031,13 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
             />
           )}
 
-          {/* 활성 필터 요약 — 접힌 상태에서도 걸린 조건이 보이도록 합니다.
-              각 칩을 눌러 개별 해제하고, 오른쪽 '전체 해제'로 한 번에 초기화합니다. */}
-          {activeFilters.length > 0 && (
+          {/* 밖에서 보이지 않는 조건(할인율·가격·검색어)만 요약합니다.
+              브랜드·성별·종류는 고른 상태가 이미 보이므로 반복하지 않습니다. */}
+          {hiddenFilters.length > 0 && (
             <div className={styles.activeFilters}>
               <span className={styles.activeFiltersLabel}>적용된 조건</span>
               <ul className={styles.activeFiltersList}>
-                {activeFilters.map(filter => (
+                {hiddenFilters.map(filter => (
                   <li key={filter.key}>
                     <button
                       type="button"
@@ -1366,19 +1132,19 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
                     <div className={styles.emptyState}>
                       <h3 className={styles.emptyTitle}>{emptyTitle}</h3>
                       <p className={styles.emptyDescription}>{emptyDescription}</p>
-                      {activeFilters.length > 0 && (
+                      {hasAnyFilter && (
                         <button
                           type="button"
                           className={styles.emptyActionButton}
                           onClick={handleResetFilters}
                         >
-                          필터 전체 해제
+                          {brandHasNoSale ? '할인 중인 브랜드 모두 보기' : '조건 모두 풀기'}
                         </button>
                       )}
                     </div>
                   )
                   : (
-                    filteredProducts.map((product, index) => (
+                    filteredProducts.map((product) => (
                       <ProductCard
                         key={product.id}
                         product={product}
@@ -1388,7 +1154,6 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
                         isComparing={isComparing(product.id)}
                         onCompareToggle={toggleCompare}
                         compareDisabled={isCompareFull}
-                        cardIndex={index}
                       />
                     ))
                   )}
@@ -1441,13 +1206,11 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
             </>
           )}
         </main>
+        </div>
         <nav aria-label="브랜드 및 카테고리별 세일" className={styles.saleLinks}>
           {links.map(link => <Link key={link.path} href={link.path} prefetch={false}>{link.label}</Link>)}
         </nav>
-
-
-
-      </div >
+      </div>
       <div className={styles.rightAd}>
         {/* 광고 영역 */}
       </div>
@@ -1460,7 +1223,9 @@ export default function Home({ initial, links }: { initial: SaleProductsResult; 
             onClick={scrollToTop}
             aria-label="맨 위로 이동"
           >
-            ↑
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
           </button>
         )
       }

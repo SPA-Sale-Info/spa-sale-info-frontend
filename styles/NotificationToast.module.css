@@ -1,7 +1,7 @@
 /*
- * NotificationToast.module.css — 토스식 토스트
+ * NotificationToast.module.css — 알림 토스트
  *
- * - 화면 아래 가운데에 뜨는 검정(잉크) 둥근 상자(radius 14px)입니다.
+ * - 화면 아래 가운데에 뜨는 검정(잉크) 상자입니다.
  * - 색은 --color-primary / --color-on-primary라 다크 모드에서는 흰 상자에 검정 글자로 뒤집힙니다.
  * - 모바일에서는 하단 탭바(--tabbar-height) 위로 올립니다.
  * - 화면 아래에 고정 버튼 바가 있는 페이지는 --toast-offset 변수로 그만큼 더 올릴 수 있습니다.
@@ -19,7 +19,7 @@
   max-width: calc(100vw - 32px);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   padding: 14px 16px 14px 20px;
   box-shadow: var(--shadow-toast);
   display: flex;

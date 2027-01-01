@@ -102,7 +102,7 @@ export default function CompareTray({ items, onRemove, onClear }: CompareTrayPro
               onClick={() => setIsOpen(true)}
               // 2개 미만이면 비교 의미가 약하지만, 1개도 볼 수 있게 허용합니다.
             >
-              전체 비교 →
+              비교하기
             </button>
           </div>
         </div>
@@ -167,7 +167,7 @@ export default function CompareTray({ items, onRemove, onClear }: CompareTrayPro
                             rel="noopener noreferrer nofollow"
                             className={styles.buyLink}
                           >
-                            {brandLabel(item.brand)}에서 보기 →
+                            {brandLabel(item.brand)}에서 보기
                           </a>
                         ) : (
                           '-'
