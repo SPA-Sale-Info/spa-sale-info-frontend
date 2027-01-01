@@ -1,7 +1,7 @@
 // 상품명으로 종류를 추정하는 규칙과 표기 통일을 확인합니다.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { categoryFromName, foldSpelling } from '../utils/productWords.ts'
+import { categoryFromName, foldSearch, foldSpelling } from '../utils/productWords.ts'
 
 test('이름 뒤쪽 단어로 종류를 정한다', () => {
   const cases = {
@@ -22,4 +22,12 @@ test('이름 뒤쪽 단어로 종류를 정한다', () => {
 test('몰마다 다른 표기를 같은 글자로 맞춘다', () => {
   assert.equal(foldSpelling('울 재킷'), foldSpelling('울 자켓'))
   assert.equal(foldSpelling('카디건'), foldSpelling('가디건'))
+})
+
+test('검색할 때는 색 이름도 같은 글자로 맞춘다', () => {
+  for (const word of ['검정', '검은색', '검정색', 'BLACK', '블랙']) assert.equal(foldSearch(word), '블랙', word)
+  assert.equal(foldSearch('흰색 니트'), foldSearch('WHITE 니트'))
+  assert.equal(foldSearch('베이지색'), '베이지')
+  // 영어 색 이름은 단어 전체가 같을 때만 바꿉니다.
+  assert.equal(foldSearch('tailored coat'), 'tailored coat')
 })

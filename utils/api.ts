@@ -46,7 +46,7 @@ import type {
   PagedResponse,       // 페이지네이션 응답 구조 (Spring Page<T>)
 } from '../types';
 import { mixBrands, type BrandSaleRow } from './brandSale';
-import { foldSpelling } from './productWords';
+import { foldSearch } from './productWords';
 import { BRAND_METADATA } from '../types';
 import { normalizeProduct } from './productNormalization';
 
@@ -457,6 +457,8 @@ const CATALOG_TTL_MS = 5 * 60 * 1000;
 interface CatalogEntry {
   raw: ApiProduct;
   norm: NormalizedProduct;
+  /** 검색 대상 글자. 처음 검색할 때 한 번만 만듭니다. */
+  text?: string;
 }
 
 // 모듈 스코프 캐시 — 페이지를 새로고침하기 전까지 유지됩니다.
@@ -617,20 +619,21 @@ function matchesFilters(
   }
 
   // 검색어: 공백으로 토큰을 나눠 "모든 토큰이 어딘가에 포함"되어야 매칭 (AND 검색)
-  // 검색 대상: 상품명 + 브랜드명 + 설명 + 태그 + 소분류
+  // 검색 대상: 상품명 + 브랜드명 + 색 + 설명 + 태그 + 소분류
   // 백엔드 검색 API(/product/search)가 항상 0건을 반환해 사용할 수 없으므로
   // 클라이언트에서 직접 검색합니다.
   if (filters.keyword) {
-    // 재킷/자켓, 카디건/가디건처럼 몰마다 다른 표기를 같은 글자로 맞춘 뒤 비교합니다.
-    const haystack = foldSpelling([
+    // 재킷/자켓, 검정/블랙처럼 몰마다 다른 표기를 같은 글자로 맞춘 뒤 비교합니다.
+    const haystack = entry.text ??= foldSearch([
       p.name,
       p.brandName,
+      p.colors.join(' '),
       p.description ?? '',
       (p.tags ?? []).join(' '),
       p.subCategory ?? '',
     ].join(' '));
 
-    const tokens = foldSpelling(filters.keyword).split(/\s+/).filter(Boolean);
+    const tokens = foldSearch(filters.keyword).split(/\s+/).filter(Boolean);
     const allMatch = tokens.every((token) => haystack.includes(token));
     if (!allMatch) return false;
   }

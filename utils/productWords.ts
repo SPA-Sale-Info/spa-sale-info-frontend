@@ -20,10 +20,37 @@ const SPELLING: [RegExp, string][] = [
   [/치마/g, '스커트'],
   [/운동화/g, '스니커즈'],
   [/가방/g, '백'],
+  [/반바지|숏츠/g, '쇼츠'],
+  [/린넨/g, '리넨'],
+  [/목도리/g, '머플러'],
+];
+
+/** 색 이름. 몰마다 '블랙', 'BLACK', '검정'처럼 다르게 적어서 한 가지로 맞춥니다. */
+const COLORS: [RegExp, string][] = [
+  [/검정|검은|까만|\bblack\b/g, '블랙'],
+  [/흰|하얀|\bwhite\b/g, '화이트'],
+  [/회색|\bgr[ae]y\b/g, '그레이'],
+  [/남색|곤색|\bnavy\b/g, '네이비'],
+  [/갈색|\bbrown\b/g, '브라운'],
+  [/빨간|빨강|\bred\b/g, '레드'],
+  [/파란|파랑|\bblue\b/g, '블루'],
+  [/초록|녹색|\bgreen\b/g, '그린'],
+  [/노란|노랑|옐로우|\byellow\b/g, '옐로'],
+  [/분홍|\bpink\b/g, '핑크'],
+  [/보라|\bpurple\b/g, '퍼플'],
+  [/주황|\borange\b/g, '오렌지'],
+  [/\bbeige\b/g, '베이지'],
+  // "흰색", "베이지색"의 '색'은 상품 정보에 없는 글자라 뗍니다.
+  [/(블랙|화이트|네이비|레드|블루|그린|옐로|핑크|퍼플|오렌지|베이지|아이보리|크림|카키)색/g, '$1'],
 ];
 
 export function foldSpelling(text: string): string {
   return SPELLING.reduce((result, [from, to]) => result.replace(from, to), text.toLowerCase());
+}
+
+/** 검색할 때 씁니다. 옷 이름에 더해 색 이름까지 맞춥니다. */
+export function foldSearch(text: string): string {
+  return COLORS.reduce((result, [from, to]) => result.replace(from, to), foldSpelling(text));
 }
 
 const WORDS: Record<WordCategory, string> = {
