@@ -480,7 +480,7 @@ export default function SearchByImagePage() {
               </div>
             </aside>
           )}
-          {showGoogle && (
+          {webView?.kind === 'results' && webItems.length > 0 && (
             <a className={styles.googleLink} href="#google-results">Google 이미지 결과 보기 ↓</a>
           )}
           <section className={styles.results} aria-live="polite" aria-busy={busy}>
