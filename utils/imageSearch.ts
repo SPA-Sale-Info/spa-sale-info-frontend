@@ -269,12 +269,12 @@ export function matchingPart<T extends { id: number }>(parts: T[], filter: Categ
 
 /** Next 이미지 프록시에는 공개 상품 CDN의 고정된 상품 사진 경로만 전달합니다. */
 export function catalogPhotoPath(url?: string | null): string | undefined {
-  if (!url) return;
+  if (!url || url.length > 1500) return;
   // 공개 의류 CDN의 상품 경로만 허용합니다. 임의의 쿼리나 호스트는 전달하지 않습니다.
   const other = /^https:\/\/(?:image\.hm\.com\/assets\/hm|(?:static\.zara\.net|static\.massimodutti\.net)\/assets\/public|product\.mujikorea\.co\.kr\/images\/products|image\.thehyundai\.com)\/[\w/-]+\.jpe?g(?:\?(?:ts=\d+(?:&w=\d+)?|RS=\d+x\d+&AR=0&SF=webp))?$/;
   const sub = /^https:\/\/image\.uniqlo\.com\/UQ\/ST3\/kr\/imagesgoods\/(\d{6})\/sub\/krgoods_\1_sub\d+_3x4\.jpg$/;
   if (!sub.test(url) && !other.test(url) && !/^https:\/\/image\.uniqlo\.com\/UQ\/ST3\/kr\/imagesgoods\/(\d{6})\/item\/krgoods_\d{2}_\1_3x4\.jpg$/.test(url)) return;
-  return `/_next/image?url=${encodeURIComponent(url)}&w=1080&q=75`;
+  return `/api/catalog-photo?url=${encodeURIComponent(url)}`;
 }
 
 /** 상품명에 명시된 옷 종류를 우선합니다. 감지 면적이나 배열 순서로 구매 대상을 추측하지 않습니다. */
