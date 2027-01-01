@@ -295,14 +295,9 @@ const nextConfig = {
    *   ]
    * }
    */
+  // 등록기관의 도메인 보류가 해제될 때까지 Vercel 기본 주소를 유지합니다.
   async redirects() {
-    // 이전 공개 주소만 이동하고 개별 프리뷰 호스트는 유지합니다.
-    return [{
-      source: '/:path*',
-      has: [{ type: 'host', value: 'mion-spa-info\\.vercel\\.app' }],
-      destination: 'https://spa-sale-info.com/:path*',
-      statusCode: 301,
-    }]
+    return []
   },
 
   /**

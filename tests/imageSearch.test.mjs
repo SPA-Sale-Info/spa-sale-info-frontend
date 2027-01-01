@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  catalogPhotoPath, validateImageFile, fitWithin, describeDetection, describeSearchOutcome, describeSearchFailure, CATEGORY_FILTERS, MAX_UPLOAD_BYTES,
+  shoppingQuery, shoppingLinks, catalogPhotoPath, validateImageFile, fitWithin, describeDetection, describeSearchOutcome, describeSearchFailure, CATEGORY_FILTERS, MAX_UPLOAD_BYTES,
 } from '../utils/imageSearch.ts';
 
 test('이미지 파일만, 15MB 이하만 받는다', () => {
@@ -79,7 +79,7 @@ test('웹 결과가 있으면 목록, 기능이 꺼져 있으면 영역을 숨�
 
 test('웹 결과가 없을 때의 사유별 안내', () => {
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'NO_MATCH' }),
-    { kind: 'note', message: 'Google 검색 결과에서 판매가와 재고를 확인한 의류 상품이 없어요.' });
+    { kind: 'note', message: 'Google 이미지 결과에서 국내 판매가와 재고를 확인한 상품이 없어요.' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'QUOTA_EXCEEDED' }),
     { kind: 'note', message: '이번 달 웹 검색 한도를 모두 썼어요.' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'SEARCH_ERROR' }),
@@ -183,4 +183,14 @@ test('다른 옵션이 남아 있어도 품절·미확인 색상의 구매 카�
   }
   assert.equal(purchasableColor({ ...item, product: { productCode: 'UNIQLO-E111111-000' } }), false);
   assert.ok(catalogPhotoPath('https://image.uniqlo.com/UQ/ST3/kr/imagesgoods/123456/sub/krgoods_123456_sub3_3x4.jpg'));
+});
+
+test('직접 쇼핑 검색에는 확인된 특징과 선택한 분류만 전달한다', () => {
+  const result = { detectedCategory: 'KNIT', detectedDetails: ['가디건', '단추', '케이블', '그레이'] };
+  const query = shoppingQuery(result, 0, '상의');
+  assert.equal(query, '케이블 그레이 가디건');
+  assert.equal(shoppingQuery(result, 5, '하의').endsWith('하의'), true);
+  const links = shoppingLinks(query);
+  assert.equal(new URL(links[0][1]).searchParams.get('keyword'), query);
+  assert.equal(links.length, 4);
 });
