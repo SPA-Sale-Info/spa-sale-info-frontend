@@ -29,7 +29,8 @@ export const collectionProps: GetServerSideProps = async ({ resolvedUrl, query, 
     ? emptyBrandCopy(group.label, sale) ?? { title: '현재 표시할 할인 상품이 없어요', detail: '할인이 시작되면 여기에 상품이 나타나요.' } : null
   const delayed = !isEmpty && describeBrandSale(sale).state === 'unknown'
     ? `최근 할인 정보를 확인하지 못했습니다. ${checkedLabel(sale) ?? '확인 기록이 없어요'}` : null
-  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=300')
+  // 5분이 지나면 저장해 둔 화면을 먼저 보여 주고 뒤에서 새로 만듭니다(홈의 revalidate와 같은 방식).
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400')
   return { props: { path, label: group.label, page, products: data.products, total: data.totalElements, more: data.hasMore, empty, delayed } }
 }
 

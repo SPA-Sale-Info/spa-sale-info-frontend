@@ -46,11 +46,11 @@ export const ACTIVE_BRAND_CODES = [
   'CHARLESKEITH',
   'ARKET',
   'MASSIMODUTTI',
-  'MANGO',
 ] as const;
 
 export const PLANNED_BRAND_CODES = [
   'COS',
+  'MANGO',
   'EIGHTSECONDS',
   'MIXXO',
   'MUSINSASTANDARD',
@@ -93,7 +93,7 @@ export const BRAND_METADATA: Record<Brand, BrandMetadata> = {
   COS: { code: 'COS', name: 'COS', logo: '/logos/cos.svg', status: 'planned' },
   ARKET: { code: 'ARKET', name: 'ARKET', logo: '/logos/arket.svg', status: 'active' },
   MASSIMODUTTI: { code: 'MASSIMODUTTI', name: 'Massimo Dutti', logo: '/logos/massimodutti.svg', status: 'active' },
-  MANGO: { code: 'MANGO', name: 'Mango', logo: '/logos/mango.svg', status: 'active' },
+  MANGO: { code: 'MANGO', name: 'Mango', logo: '/logos/mango.svg', status: 'planned' },
   EIGHTSECONDS: { code: 'EIGHTSECONDS', name: '에잇세컨즈', logo: '/logos/eightseconds.svg', status: 'planned' },
   MIXXO: { code: 'MIXXO', name: '미쏘', logo: '/logos/mixxo.svg', status: 'planned' },
   MUSINSASTANDARD: { code: 'MUSINSASTANDARD', name: '무신사 스탠다드', logo: '/logos/musinsastandard.svg', status: 'planned' },
