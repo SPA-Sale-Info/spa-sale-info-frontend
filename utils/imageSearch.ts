@@ -71,11 +71,6 @@ export function describeSearchOutcome(result: ImageSearchResult): SearchView {
   }
 }
 
-const DETECTED_LABELS: Record<string, string> = {
-  SHIRT: '셔츠', T_SHIRT: '티셔츠', KNIT: '니트', SWEATSHIRT: '맨투맨/후드', PANTS: '팬츠', JEANS: '청바지',
-  SHORTS: '반바지', JACKET: '재킷', COAT: '코트', PADDING: '패딩', DRESS: '원피스', SKIRT: '스커트',
-  SHOES: '신발', BAG: '가방', ACCESSORIES: '액세서리',
-};
 /** 요청이 실패했을 때(HTTP 오류, 네트워크 오류): 상태 코드에 맞는 안내를 고릅니다. */
 export function describeSearchFailure(status: number | undefined, serverMessage?: string): SearchView {
   if (status === 429) {
@@ -136,27 +131,6 @@ export type WebView =
   | { kind: 'hidden' }
   | { kind: 'note'; message: string };
 
-/** 사진이나 원본 상품명은 외부 검색 주소에 넣지 않습니다. */
-export function shoppingQuery(result: ImageSearchResult, category: number, part: string): string {
-  const details = result.detectedDetails ?? [];
-  const kind = category > 0 ? CATEGORY_FILTERS[category]?.label
-    : details.includes('가디건') ? '가디건' : details.includes('트렌치') ? '트렌치코트'
-    : details.includes('패딩') ? '패딩' : DETECTED_LABELS[result.detectedCategory ?? ''];
-  const traits = details.filter(word => /^(그레이|블랙|화이트|베이지|브라운|네이비|블루|그린|레드|핑크|퍼플|오렌지|옐로우|케이블|체크|스트라이프|플로럴|롱|크롭)$/.test(word));
-  return [...traits, kind || part].join(' ');
-}
-
-/** 판매 검증 카드와 구분하여 사용자가 직접 실행하는 검색만 제공합니다. */
-export function shoppingLinks(query: string) {
-  const keyword = encodeURIComponent(query);
-  return [
-    ['무신사', 'https://www.musinsa.com/search/goods?keyword=' + keyword],
-    ['29CM', 'https://www.29cm.co.kr/search?keyword=' + keyword],
-    ['네이버 쇼핑', 'https://search.shopping.naver.com/search/all?query=' + keyword],
-    ['Google 쇼핑', 'https://www.google.com/search?tbm=shop&gl=kr&hl=ko&q=' + keyword],
-  ];
-}
-
 const WEB_FAILURE = '웹 검색을 하지 못했어요.';
 
 /** 서버가 정상 응답했을 때의 웹 결과 상태. 기능이 꺼진 서버에서는 영역을 숨깁니다. */
@@ -172,7 +146,7 @@ export function describeWebOutcome(result: WebImageSearchResult): WebView {
     case 'SEARCH_ERROR':
       return { kind: 'note', message: WEB_FAILURE };
     default:
-      return { kind: 'note', message: 'Google 이미지 결과에서 국내 판매가와 재고를 확인한 상품이 없어요.' };
+      return { kind: 'note', message: '이 사진은 Google 이미지에서 판매 중인 상품이 나오지 않았어요.' };
   }
 }
 
