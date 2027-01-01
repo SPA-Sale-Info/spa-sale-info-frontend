@@ -221,6 +221,7 @@ export interface Product {
   originalPrice: number;    // 원가 (할인 전 가격)
   salePrice: number;        // 할인가 (현재 판매가)
   discountRate: number;     // 할인율 (0~100 사이의 정수, 단위: %)
+  onSale?: boolean;         // 지금 할인 중인지 (옛 찜 기록에는 없을 수 있습니다)
   saleEnded?: boolean;      // 세일이 끝나 마지막 할인 가격만 남은 상품 (utils/brandSale.ts)
   imageUrl: string;         // 대표 이미지 URL
   productUrl: string;       // 브랜드 공식 사이트 상품 상세 링크

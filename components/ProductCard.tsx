@@ -320,7 +320,7 @@ function ProductCard({
         )}
         {/* 정가 자리를 비워 두면 할인 상품이 맞는지 알 수 없어, 정가를 모르거나 세일이 끝났다는 것을 적습니다. */}
         {isSaleEnded ? <span className={styles.priceNote}>할인 종료, 마지막 할인가</span>
-          : !originalPrice && <span className={styles.priceNote}>정가 정보 없음</span>}
+          : !originalPrice && <span className={styles.priceNote}>{product.onSale ? '공식몰 할인가' : '정가 정보 없음'}</span>}
         <div className={styles.priceContainer}>
           {calculatedDiscountRate > 0 && !isSaleEnded && (
             <span className={styles.discountRate}>{calculatedDiscountRate}%</span>

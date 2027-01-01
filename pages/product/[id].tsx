@@ -241,7 +241,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
                     <strong>할인이 끝났어요.</strong> 아래는 마지막으로 확인한 할인 가격이에요. 지금 가격은 공식몰에서 확인해 주세요.
                   </p>
                 )}
-                {!product.originalPrice && <span className={styles.originalPrice}>정가 정보 없음</span>}
+                {!product.originalPrice && <span className={styles.originalPrice}>{product.onSale ? '공식몰 할인가 (할인 전 가격은 확인하지 못했어요)' : '정가 정보 없음'}</span>}
                 {product.originalPrice > product.salePrice && (
                   <s className={styles.originalPrice}><Price value={product.originalPrice} /></s>
                 )}
@@ -256,6 +256,10 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
                   </span>
                 </div>
                 {checkedAgo && <p className={styles.checkedAt}>공식몰 가격 {checkedAgo}</p>}
+                {/* UNIQLO 몰은 할인 전 가격을 주지 않아, 수집기가 공식몰에서 본 가장 높은 가격을 정가로 저장합니다. */}
+                {product.brand === 'UNIQLO' && product.originalPrice > product.salePrice && (
+                  <p className={styles.checkedAt}>할인 전 가격은 공식몰에서 확인한 가장 높은 가격이에요</p>
+                )}
               </div>
             </div>
 
