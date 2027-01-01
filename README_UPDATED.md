@@ -46,7 +46,6 @@ spa-sale-info-frontend/
 │
 ├── hooks/                   # 커스텀 훅 (useFavorites, useRecentlyViewed, useCompare 등)
 ├── types/index.ts           # 공통 타입
-├── constants/               # 화면용 상수 (오늘의 시선 문구 등)
 ├── tests/                   # 순수 함수 테스트 (*.test.mjs)
 │
 ├── styles/                  # CSS Modules (*.module.css), 전역 스타일은 globals.css

@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import { Price } from '../components/ProductCard';
 import TopBar from '../components/TopBar';
 import styles from '../styles/Notifications.module.css';
 import type { NotificationItem, NotificationType } from '../types';
@@ -25,20 +26,7 @@ const TYPE_LABELS: Record<NotificationType, string> = {
   BACK_IN_STOCK: '재입고',
 };
 
-/**
- * 행 왼쪽 둥근 사각 안에 넣을 기호.
- * 알림 데이터에 상품 이미지가 없어서, 이미지 대신 알림 종류를 기호로 보여줍니다.
- */
-const TYPE_GLYPHS: Record<NotificationType, string> = {
-  PRICE_DROP: '↓',
-  TARGET_PRICE_REACHED: '₩',
-  TARGET_DISCOUNT_REACHED: '%',
-  BACK_IN_STOCK: '↺',
-};
-
 type Status = 'loading' | 'ready' | 'error' | 'unavailable';
-
-const formatWon = (price: number): string => `${price.toLocaleString('ko-KR')}원`;
 
 /** 발생 시각을 "12분 전", "어제", "11월 6일"처럼 짧게 표시합니다. */
 function formatWhen(isoString: string, now: Date = new Date()): string {
@@ -156,12 +144,6 @@ export default function NotificationsPage() {
 
           {status === 'ready' && items.length === 0 && (
             <div className={styles.empty}>
-              <span className={styles.emptyIcon} aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Z" strokeLinejoin="round" />
-                  <path d="M10 20a2 2 0 0 0 4 0" strokeLinecap="round" />
-                </svg>
-              </span>
               <strong>아직 알림이 없어요</strong>
               <p>상품 상세에서 &ldquo;가격 알림 받기&rdquo;를 눌러 목표 가격을 설정해 보세요.</p>
             </div>
@@ -177,7 +159,6 @@ export default function NotificationsPage() {
                       className={`${styles.row} ${item.read ? '' : styles.unread}`}
                       onClick={() => handleOpen(item)}
                     >
-                      <span className={styles.thumb} aria-hidden="true">{TYPE_GLYPHS[item.type] ?? '•'}</span>
                       <span className={styles.body}>
                         <span className={styles.tag}>{TYPE_LABELS[item.type] ?? '알림'}</span>
                         <span className={styles.rowTitle}>
@@ -187,9 +168,9 @@ export default function NotificationsPage() {
                         <span className={styles.rowMessage}>{item.message}</span>
                         {item.previousPrice !== null && item.currentPrice !== null && (
                           <span className={styles.rowPrice}>
-                            <s>{formatWon(item.previousPrice)}</s>
+                            <s><Price value={item.previousPrice} /></s>
                             {' '}
-                            <b>{formatWon(item.currentPrice)}</b>
+                            <strong><Price value={item.currentPrice} /></strong>
                           </span>
                         )}
                       </span>

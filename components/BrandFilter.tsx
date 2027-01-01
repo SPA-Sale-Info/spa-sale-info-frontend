@@ -9,7 +9,7 @@
  *
  * 상태는 부모(index.tsx)가 관리하고 props로 받습니다.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from '../styles/BrandFilter.module.css';
 import { ACTIVE_BRAND_CODES, BRAND_METADATA, PLANNED_BRAND_CODES, type Brand } from '../types';
 import type { BrandSale } from '../utils/api';
@@ -39,6 +39,18 @@ export default function BrandFilter({ sales, total, selectedBrand, onBrandChange
     if (list && item) list.scrollTo({ left: item.offsetLeft - list.clientWidth / 2 + item.offsetWidth / 2 });
   }, [selectedBrand]);
 
+  /**
+   * 세일이 끝났거나 확인하지 못한 브랜드의 안내 상자
+   *
+   * 마우스를 올리거나 키보드로 옮겨 가면 이름 오른쪽에 뜹니다. 아래에 띄우면 다음 브랜드를 가립니다.
+   * 목록이 세로 스크롤 영역 안에 있어 밖으로 나가면 잘리므로, 화면 기준 좌표(position: fixed)로 그립니다.
+   */
+  const [note, setNote] = useState<{ brand: Brand; top: number; left: number } | null>(null);
+  const openNote = (brand: Brand, item: HTMLElement) => {
+    const { top, right } = item.getBoundingClientRect();
+    setNote({ brand, top, left: right });
+  };
+
   return (
     <section className={styles.board} aria-labelledby="brand-board">
       <h2 id="brand-board" className={styles.title}>브랜드</h2>
@@ -57,9 +69,17 @@ export default function BrandFilter({ sales, total, selectedBrand, onBrandChange
         {rows.map((row) => {
           const view = describeBrandSale(row);
           const noteId = `brand-note-${row.brandType}`;
-          const checked = checkedLabel(row.saleCheckedAt);
+          const checked = checkedLabel(row);
           return (
-            <li key={row.brandType} className={styles.item}>
+            <li
+              key={row.brandType}
+              className={styles.item}
+              onMouseEnter={view.message ? event => openNote(row.brandType, event.currentTarget) : undefined}
+              onMouseLeave={() => setNote(null)}
+              onFocus={view.message ? event => openNote(row.brandType, event.currentTarget) : undefined}
+              onBlur={() => setNote(null)}
+              onKeyDown={event => { if (event.key === 'Escape') setNote(null); }}
+            >
               <button
                 type="button"
                 className={`${styles.button} ${view.state === 'sale' ? '' : styles.inactive}`}
@@ -70,14 +90,19 @@ export default function BrandFilter({ sales, total, selectedBrand, onBrandChange
                 <span className={styles.name}>{BRAND_METADATA[row.brandType].name}</span>
                 {view.label && <span className={styles.label}>{view.label}</span>}
                 {view.state === 'sale' && !!row.maxDiscount && (
-                  <span className={styles.discount}>~{row.maxDiscount}%</span>
+                  <span className={styles.discount}>최대 <b>{row.maxDiscount}%</b></span>
                 )}
                 {view.state === 'sale' && row.saleCount != null && (
                   <span className={styles.count}>{row.saleCount.toLocaleString('ko-KR')}</span>
                 )}
               </button>
               {view.message && (
-                <span id={noteId} role="tooltip" className={styles.note}>
+                <span
+                  id={noteId}
+                  role="tooltip"
+                  className={styles.note}
+                  style={note?.brand === row.brandType ? { top: note.top, left: note.left, visibility: 'visible' } : undefined}
+                >
                   {view.message}
                   {checked && <small>{checked}</small>}
                 </span>

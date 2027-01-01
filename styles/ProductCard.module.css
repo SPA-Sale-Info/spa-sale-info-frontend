@@ -50,7 +50,8 @@
   mix-blend-mode: multiply;
 }
 
-:global([data-theme='dark']) .image { mix-blend-mode: normal; }
+/* 어두운 화면에서는 흰 배경 사진이 눈부시지 않게 살짝 낮춥니다. */
+:global([data-theme='dark']) .image { mix-blend-mode: normal; filter: brightness(0.9); }
 
 .card:hover .productNameLink {
   text-decoration: underline;
@@ -85,16 +86,12 @@
 /* 찜 버튼 — 이미지 우상단. z-index로 스트레치 링크 레이어(1)보다 위에 둡니다. */
 .favoriteButtonWrapper {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 2px;
+  right: 2px;
   z-index: 3;
 }
 
-/*
- * 비교 담기 버튼 — 이미지 좌하단의 작은 pill.
- * 마우스 기기에서는 hover/포커스 때만 나타나 이미지를 가리지 않고,
- * 터치 기기에서는 항상 보입니다(아래 미디어 쿼리).
- */
+/* 비교 담기 버튼 — 사진 왼쪽 아래. 마우스를 올려야 나타나면 있는 줄 모르므로 항상 보입니다. */
 .compareButton {
   position: absolute;
   bottom: 8px;
@@ -103,49 +100,27 @@
   height: 28px;
   padding: 0 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-family: var(--font-body);
   color: var(--color-text);
-  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
-  border: none;
+  background: var(--color-bg);
+  border: 1px solid transparent;
   border-radius: var(--radius-chip);
-  box-shadow: var(--shadow-sm);
   cursor: pointer;
-  opacity: 0;
-  transition:
-    opacity var(--duration-fast) var(--ease-smooth),
-    background var(--duration-fast) var(--ease-smooth),
-    color var(--duration-fast) var(--ease-smooth);
 }
 
-.card:hover .compareButton,
-.card:focus-within .compareButton,
-.compareButton:focus-visible {
-  opacity: 1;
-}
+.compareButton:hover { border-color: var(--color-text); }
 
-/* 담긴 상태는 항상 보여야 합니다 — 지금 비교함에 있다는 사실이 정보입니다. */
-.compareButtonActive {
-  opacity: 1;
+/* 비교함에 담긴 상품 */
+.compareButton[aria-pressed='true'] {
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
+/* 비교함이 가득 차면 더 담을 수 없습니다. */
 .compareButton:disabled {
-  opacity: 0;
+  opacity: 0.45;
   cursor: not-allowed;
-}
-
-.card:hover .compareButton:disabled {
-  opacity: 0.4;
-}
-
-/* 마우스가 없는 기기(터치)에서는 hover가 없으므로 항상 노출합니다. */
-@media (hover: none) {
-  .compareButton,
-  .card:hover .compareButton:disabled {
-    opacity: 1;
-  }
 }
 
 /* ── 정보 영역 ── */
@@ -257,12 +232,11 @@
 /* ── 하단 행: 갱신 시각(좌) + 외부 몰 링크(우) ── */
 .cardFooter {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 2px 8px;
-  margin-top: 4px;
-  min-height: 16px;
+  gap: 0 8px;
+  min-height: 24px;
 }
 
 .updatedAt {
@@ -285,6 +259,9 @@
   text-decoration: none;
   white-space: nowrap;
   margin-left: auto;
+  /* 손가락으로 누르기 쉬운 최소 높이 */
+  min-height: 24px;
+  line-height: 24px;
 }
 
 .externalCta:hover {

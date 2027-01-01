@@ -14,8 +14,10 @@
  * - children: 오른쪽 동작 영역(알림 종, 공유, 찜 버튼 등)
  */
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import type { ReactNode } from 'react';
 import styles from '../styles/TopBar.module.css';
+import { navigation } from '../utils/navigation';
 
 interface TopBarProps {
   title?: string;
@@ -24,10 +26,20 @@ interface TopBarProps {
   children?: ReactNode;
 }
 
-export default function TopBar({ title, backHref = '/', backLabel = '뒤로 가기', children }: TopBarProps) {
+export default function TopBar({ title, backHref, backLabel = '뒤로 가기', children }: TopBarProps) {
+  const router = useRouter();
+
+  // 갈 곳을 정해 두지 않은 화면은 바로 전 화면으로 돌아갑니다(보던 목록 위치가 유지됩니다).
+  // 검색 결과나 공유 링크로 바로 들어왔다면 이전 화면이 다른 사이트이므로 링크 주소인 홈으로 갑니다.
+  const handleBack = (event: React.MouseEvent) => {
+    if (backHref || navigation.depth === 0 || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    router.back();
+  };
+
   return (
     <header className={styles.bar}>
-      <Link href={backHref} className={styles.back} aria-label={backLabel}>
+      <Link href={backHref ?? '/'} onClick={handleBack} className={styles.back} aria-label={backLabel}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

@@ -39,7 +39,7 @@
 // useState, useEffect 등은 react 패키지에 포함된 함수들입니다.
 import { Fragment, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/router'
+import Router, { useRouter } from 'next/router'
 import BrandFilter from '../components/BrandFilter'
 import GenderFilter from '../components/GenderFilter'
 import CategoryFilter from '../components/CategoryFilter'
@@ -53,12 +53,15 @@ import styles from '../styles/Home.module.css'
 import { ApiRequestError, fetchSaleCatalog, fetchSaleProducts, getBrandSales, type BrandSale, type SaleProductsResult } from '../utils/api'
 import { visibleCollections } from '../utils/collections'
 import { normalizeProducts } from '../utils/productNormalization'
-import { parseSearchQuery, isActiveBrand } from '../utils/parseSearchQuery'
+import { parseSearchQuery } from '../utils/parseSearchQuery'
+import { NO_FILTERS, activeConditions, readFilters, toQuery, type ListFilters } from '../utils/listFilters'
+import { navigation } from '../utils/navigation'
 import useFavorites from '../hooks/useFavorites'
 import useCompare from '../hooks/useCompare'
-import { SORT_OPTIONS, DEFAULT_SORT_VALUE, BRAND_METADATA } from '../types'
-import type { Brand, Gender, Category, NormalizedProduct } from '../types'
-import { checkedLabel, describeBrandSale, sortBrandSales } from '../utils/brandSale'
+import useIsomorphicLayoutEffect from '../hooks/useIsomorphicLayoutEffect'
+import { SORT_OPTIONS, BRAND_METADATA } from '../types'
+import type { NormalizedProduct } from '../types'
+import { checkedLabel, countByBrand, describeBrandSale, emptyBrandCopy, sortBrandSales } from '../utils/brandSale'
 import NotificationToast from '../components/NotificationToast'
 import NotificationBell from '../components/NotificationBell'
 
@@ -67,138 +70,133 @@ import NotificationBell from '../components/NotificationBell'
  *
  * 값이 너무 작으면(예: 4) 스크롤을 조금만 내려도 계속 API를 호출합니다.
  * 값이 너무 크면(예: 100) 첫 로딩이 느립니다.
- * 12는 3열 그리드 4행 = 한 화면에 적당한 수입니다.
  *
  * Java 비유: private static final int PAGE_SIZE = 12;
  */
 const PAGE_SIZE = 12
 
+/**
+ * AUTO_PAGES - 스크롤만으로 이어 붙이는 페이지 수(4페이지 = 48개)
+ *
+ * 끝없이 이어 붙이면 맨 아래의 이용약관·개인정보처리방침·문의 링크에 영영 닿을 수 없습니다.
+ * 그래서 48개마다 멈추고 "상품 더 보기" 버튼을 보여 줍니다.
+ */
+const AUTO_PAGES = 4
 
+/** 조건이 하나도 없을 때의 비교용 문자열. 첫 HTML에 담긴 목록이 이 조건의 결과입니다. */
+const NO_FILTERS_KEY = JSON.stringify(NO_FILTERS)
+
+/**
+ * 상품을 눌러 화면을 떠날 때 목록을 잠시 맡겨 두는 상자
+ *
+ * 컴포넌트는 화면을 떠나면 사라지므로, 60번째 상품을 보고 뒤로 가면 첫 12개부터 다시 시작했습니다.
+ * 모듈 변수는 새로고침 전까지 남아 있어 그대로 되살릴 수 있습니다.
+ */
+interface SavedList {
+  key: string
+  products: NormalizedProduct[]
+  page: number
+  hasMore: boolean
+  resultCount: number | null
+  autoUntil: number
+  searchInput: string
+  scrollY: number
+}
+let savedList: SavedList | null = null
+
+// 첫 HTML부터 상품과 총수를 함께 표시하고, 재생성 실패 시 기존 페이지를 유지합니다.
+// (여기서 예외가 나면 Next.js가 마지막으로 성공한 페이지를 계속 보여 줍니다)
+export async function getStaticProps() {
+  const catalog = await fetchSaleCatalog()
+  const initial = await fetchSaleProducts({ page: 0, size: PAGE_SIZE, sortBy: 'mixed' })
+  // 세일 여부와 확인 시각은 서버가, 개수와 최대 할인율은 화면에 나오는 목록이 기준입니다.
+  const counts = countByBrand(catalog)
+  const sales: BrandSale[] = (await getBrandSales())
+    .filter(row => Object.hasOwn(BRAND_METADATA, row.brandType))
+    .map(({ brandType, saleStatus = null, saleCheckedAt = null }) => ({
+      brandType, saleCheckedAt, ...(saleStatus && { saleStatus }), ...(counts[brandType] ?? { saleCount: 0, maxDiscount: null }),
+    }))
+  const links = visibleCollections(catalog).map(({ path, label }) => ({ path, label }))
+  return { props: { initial, links, sales }, revalidate: 300 }
+}
 
 /**
  * Home - 메인 페이지 컴포넌트
  *
  * `export default function Home()`:
  * - export default: Next.js가 이 파일을 페이지로 사용하려면 반드시 기본 내보내기가 있어야 합니다.
- * - function Home(): 함수형 컴포넌트 선언 (클래스 컴포넌트보다 간결하고 현대적인 방식)
  * - 이 함수가 반환하는 JSX가 화면에 그려집니다.
  */
-// 첫 HTML부터 상품과 총수를 함께 표시하고, 재생성 실패 시 기존 페이지를 유지합니다.
-export async function getStaticProps() {
-  const initial = await fetchSaleProducts({ page: 0, size: PAGE_SIZE })
-  // 현황을 못 받아도 상품 목록은 보여 줍니다.
-  const sales = (await getBrandSales().catch(() => [])).filter(row => Object.hasOwn(BRAND_METADATA, row.brandType))
-  const links = visibleCollections(await fetchSaleCatalog()).map(({ path, label }) => ({ path, label }))
-  return { props: { initial, links, sales }, revalidate: 300 }
-}
-
 export default function Home({ initial, links, sales }: { initial: SaleProductsResult; links: { path: string; label: string }[]; sales: BrandSale[] }) {
+  const router = useRouter()
+
+  /**
+   * filters - 지금 걸린 조건
+   *
+   * 주소(router.query)에서 계산한 값이며 따로 저장하지 않습니다. 조건을 바꾸는 방법은 주소를 바꾸는 것 하나입니다.
+   * 로고나 홈 탭을 누르면 주소가 "/"가 되므로 조건도 함께 풀립니다.
+   */
+  const filters = useMemo(() => readFilters(router.query), [router.query])
+  const filterKey = JSON.stringify(filters)
+
+  // 뒤로 가기로 돌아왔고 조건이 떠날 때와 같으면 맡겨 둔 목록을 꺼냅니다.
+  const [restored] = useState(() => (navigation.isPop && savedList?.key === filterKey ? savedList : null))
+
   /**
    * ═══════════════════════════════════════════════════════════════
    * 상태(State) 변수 선언 — useState
    * ═══════════════════════════════════════════════════════════════
    * const [현재값, 변경함수] = useState<타입>(초기값)
+   * 변경함수를 호출하면 값이 바뀌고 컴포넌트가 다시 렌더됩니다.
    *
-   * - 현재값: 지금의 상태 값
-   * - 변경함수(set...): 호출하면 상태가 바뀌고 컴포넌트가 다시 렌더됩니다.
-   * - <타입>: TypeScript 제네릭으로 이 상태가 어떤 타입인지 명시합니다.
-   *   → 잘못된 타입의 값을 전달하면 컴파일 에러가 발생합니다.
-   * - 초기값: 컴포넌트가 처음 생성될 때의 기본 값
-   *
-   * Java 비유:
-   * private NormalizedProduct[] products = new NormalizedProduct[0]; // useState([] )와 같음
-   * public void setProducts(NormalizedProduct[] p) { this.products = p; rerender(); }
+   * Java 비유: private 필드 + setter. 단, setter를 부르면 화면도 다시 그려집니다.
    */
+  const [products, setProducts] = useState(() => restored?.products ?? normalizeProducts(initial.products))
 
-  // 화면에 표시할 상품 목록 (NormalizedProduct 배열)
-  // 빈 배열([])로 시작하여 API 응답이 오면 채워집니다.
-  const [products, setProducts] = useState(() => normalizeProducts(initial.products))
-
-  // 필터 상태들
-  // Brand | 'all': 특정 브랜드 또는 '전체'(all) 중 하나
-  // 초기값 'all': 처음에는 모든 브랜드 표시
-  const [selectedBrand, setSelectedBrand] = useState<Brand | 'all'>('all')
-  const [selectedGender, setSelectedGender] = useState<Gender | 'all'>('all')
-  const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>('all')
-  const [selectedDiscount, setSelectedDiscount] = useState<number>(0)       // 최소 할인율 (0 = 전체)
-  const [selectedPrice, setSelectedPrice] = useState<number>(Infinity)      // 최대 가격 (Infinity = 전체)
-
-  // sortValue: 정렬 옵션의 value (예: 'discount_desc'). 기본값은 할인율 높은순.
-  // SORT_OPTIONS(types/index.ts)에서 정의한 value 중 하나를 가집니다.
-  const [sortValue, setSortValue] = useState<string>(DEFAULT_SORT_VALUE)
-
-  // excludeSoldOut: true이면 품절 상품(inStock === false)을 목록에서 제외합니다.
-  const [excludeSoldOut, setExcludeSoldOut] = useState<boolean>(false)
-
-  // 로딩 상태들
-  // isInitialLoading: 첫 데이터 로딩 중 (전체 화면 스켈레톤 표시)
-  // isFetchingMore: 무한 스크롤로 추가 데이터 로딩 중 (하단 작은 스켈레톤 표시)
-  // 두 상태를 분리하는 이유: 각각 다른 UI를 보여주기 위해
+  // isInitialLoading: 조건이 바뀌어 목록 전체를 새로 받는 중 / isFetchingMore: 아래에 이어 붙이는 중
   const [isInitialLoading, setIsInitialLoading] = useState(false)
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false)
-
   // error: null이면 에러 없음, 문자열이면 에러 메시지
-  // string | null: TypeScript에서 "문자열 또는 null" 중 하나를 허용하는 유니온 타입
   const [error, setError] = useState<string | null>(null)
 
-  // 페이지네이션 상태
-  // hasMore: 더 불러올 데이터가 있는지 (false이면 스크롤해도 더 로드 안 함)
-  // page: 현재 페이지 번호 (0부터 시작, Spring Pageable과 동일)
-  const [hasMore, setHasMore] = useState(initial.hasMore)
-  const [page, setPage] = useState<number>(0)
+  // 페이지네이션: page는 0부터 시작합니다(Spring Pageable과 동일).
+  const [hasMore, setHasMore] = useState(restored?.hasMore ?? initial.hasMore)
+  const [page, setPage] = useState<number>(restored?.page ?? 0)
+  // 이 페이지 수까지는 스크롤만으로 불러오고, 그다음은 버튼을 눌러야 이어집니다.
+  const [autoUntil, setAutoUntil] = useState(restored?.autoUntil ?? AUTO_PAGES)
 
-  // 검색 상태
-  // searchInput: 입력창에 타이핑 중인 값 (실시간 반영)
-  // searchKeyword: 실제 검색에 사용되는 값 (폼 제출 시에만 업데이트)
-  // 두 상태를 분리하는 이유: 타이핑할 때마다 API를 호출하지 않기 위해
-  const [searchInput, setSearchInput] = useState<string>('')
-  const [searchKeyword, setSearchKeyword] = useState<string>('')
+  // searchInput: 입력창에 적는 중인 글자. 실제 검색 조건은 제출할 때 주소에 반영됩니다.
+  const [searchInput, setSearchInput] = useState<string>(restored?.searchInput ?? '')
+  // 검색한 브랜드를 아직 수집하지 않을 때의 안내
+  const [searchNotice, setSearchNotice] = useState<string | null>(null)
 
-  // UI 표시 상태들
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false)  // "맨 위로" 버튼 표시
-  const [showFilters, setShowFilters] = useState<boolean>(false)      // 필터 패널 표시
+  const [showFilters, setShowFilters] = useState<boolean>(false)      // 할인율·가격 조건 창 표시
 
-  // 세일 상품 총 개수 (헤더의 "X개 할인 중" 표시용)
   const [totalSaleCount, setTotalSaleCount] = useState(initial.catalogTotal)
-  const [resultCount, setResultCount] = useState<number | null>(initial.totalElements)
-  // 빠르게 조건을 바꾸면 이전 응답이 뒤늦게 도착할 수 있습니다.
-  const generation = useRef(0)
+  const [resultCount, setResultCount] = useState<number | null>(restored ? restored.resultCount : initial.totalElements)
 
   /**
    * useRef — 렌더링 없이 값을 유지하는 "변경 가능한 상자"
    * ─────────────────────────────────────────────────────────
-   * useState와 달리, useRef의 값이 바뀌어도 컴포넌트가 다시 렌더되지 않습니다.
-   * 두 가지 용도:
+   * useState와 달리 값이 바뀌어도 화면을 다시 그리지 않습니다.
    * 1. DOM 요소 참조: ref.current로 실제 HTML 요소에 접근
-   * 2. 렌더와 무관한 값 저장: 이전 스크롤 위치 등
-   *
-   * useRef<HTMLDivElement | null>(null):
-   * - <HTMLDivElement | null>: ref가 가리킬 요소 타입 (div 또는 null)
-   * - null: 초기값 (아직 DOM에 연결 전)
-   * - JSX에서 ref={loadMoreRef}로 연결하면 loadMoreRef.current에 실제 요소가 담깁니다.
-   *
-   * Java 비유: private volatile Element loadMoreElement; (스레드 안전한 참조)
+   * 2. 렌더와 무관한 값 저장: 요청 번호, 마지막 검색 조건 등
    */
-
-  // loadMoreRef: 무한 스크롤 감지용 sentinel 요소 (화면 하단에 숨겨진 div)
-  // IntersectionObserver가 이 요소가 화면에 보이면 다음 페이지를 로드합니다.
-  const loadMoreRef = useRef<HTMLDivElement | null>(null)
-
-  // filterPanelRef: 필터 패널 DOM 요소 참조 (스크롤 행동 제어용)
-  const filterPanelRef = useRef<HTMLDivElement | null>(null)
-
-  // sectionHeaderRef: "맨 위로 이동" 버튼 클릭 시 스크롤 목표 위치
-  const sectionHeaderRef = useRef<HTMLDivElement | null>(null)
-
-  // lastScrollY: 이전 스크롤 Y 위치 저장 (방향 감지용, 렌더 없이 저장)
-  const lastScrollY = useRef<number>(0)
-
-  // Next.js 라우터 — 필터 상태를 URL 쿼리스트링과 동기화하는 데 사용합니다.
-  const router = useRouter()
-
-  // didHydrateFromUrl: URL → 상태 초기화를 "한 번만" 수행하기 위한 플래그입니다.
-  // (router.isReady 시점에 쿼리를 읽어 상태에 반영하고, 이후에는 상태 → URL 방향만 동기화)
-  const didHydrateFromUrl = useRef<boolean>(false)
+  // 빠르게 조건을 바꾸면 이전 응답이 뒤늦게 도착할 수 있어 요청마다 번호를 매깁니다.
+  const generation = useRef(0)
+  // 지금 화면의 목록이 어떤 조건의 결과인지
+  const loadedKey = useRef(restored ? filterKey : NO_FILTERS_KEY)
+  // 마지막 검색이 바꾼 조건. 다음 검색 때 먼저 풀어야 이전 검색의 브랜드·가격이 남지 않습니다.
+  const searched = useRef<Partial<ListFilters>>({})
+  // "상품 더 보기"를 눌렀을 때, 새로 붙은 첫 상품으로 포커스를 옮기기 위한 순번
+  const focusAt = useRef<number | null>(null)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)   // 화면 아래에 닿았는지 감지하는 요소
+  const filterDialogRef = useRef<HTMLDialogElement | null>(null)
+  const shopRef = useRef<HTMLDivElement | null>(null)       // 브랜드 현황 + 상품 목록 영역
+  const gridRef = useRef<HTMLDivElement | null>(null)
+  const resultsRef = useRef<HTMLParagraphElement | null>(null)
+  const searchRef = useRef<HTMLInputElement | null>(null)
 
   // 찜 기능 훅
   const { toggleFavorite, isFavorite, getFavoriteCount, lastError: favoriteNotice, clearError: clearFavoriteNotice } = useFavorites()
@@ -212,16 +210,17 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
     isComparing,
     isFull: isCompareFull,
   } = useCompare()
+
   // 브랜드 세일 현황. 첫 화면 HTML에 이미 들어 있고, 정적 페이지가 5분마다 다시 만들어지며 갱신됩니다.
   const brandSales = useMemo(() => sortBrandSales(sales), [sales])
-  const selectedSale = brandSales.find(row => row.brandType === selectedBrand)
-  const selectedSaleView = describeBrandSale(selectedSale)
+  const selectedSale = brandSales.find(row => row.brandType === filters.brand)
 
-  // 제목에는 지금 실제로 세일 중인 브랜드만 적습니다. 세일이 끝난 브랜드 이름이 남지 않게 합니다.
+  // 제목에는 지금 실제로 할인 상품이 있는 브랜드만 적습니다. 세일이 끝난 브랜드 이름이 남지 않게 합니다.
   const leadBrands = brandSales
-    .filter(row => describeBrandSale(row).state === 'sale')
+    .filter(row => describeBrandSale(row).state === 'sale' && !!row.saleCount)
     .slice(0, 3)
     .map(row => BRAND_METADATA[row.brandType].name)
+  const leadText = leadBrands.join(', ') || 'SPA 브랜드'
 
   /**
    * mergeUniqueProducts - 상품 목록 병합 + 중복 제거
@@ -260,13 +259,16 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
 
   /**
    * 실질적으로 데이터를 가져오는 함수입니다.
-   * - replace가 true면 기존 목록을 갈아끼우고(브랜드 변경 등),
-   * - false면 무한 스크롤처럼 목록 뒤에 이어 붙입니다.
+   * - replace가 true면 기존 목록을 갈아끼우고(조건 변경),
+   * - false면 목록 뒤에 이어 붙입니다.
    */
-  // useCallback의 인자에 타입을 직접 지정해, 함수가 받는 값의 구조를 명확히 합니다.
   const loadProducts = useCallback(async ({ pageToLoad, replace }: { pageToLoad: number; replace: boolean }) => {
     const current = replace ? ++generation.current : generation.current
     if (replace) {
+      setProducts([])
+      setPage(0)
+      setHasMore(true)
+      setAutoUntil(AUTO_PAGES)
       setResultCount(null)
       setIsFetchingMore(false)
       setIsInitialLoading(true)
@@ -276,38 +278,30 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
     }
 
     try {
-      // 현재 정렬 옵션을 찾습니다. value가 유효하지 않으면 첫 번째(기본) 옵션을 사용합니다.
-      const currentSort = SORT_OPTIONS.find(option => option.value === sortValue) ?? SORT_OPTIONS[0]
-
-      // fetchSaleProducts는 이제 { products, totalPages, hasMore, ... } 형식을 반환합니다
+      const currentSort = SORT_OPTIONS.find(option => option.value === filters.sort) ?? SORT_OPTIONS[0]
       const response = await fetchSaleProducts({
         page: pageToLoad,
         size: PAGE_SIZE,
-        brands: selectedBrand !== 'all' ? [selectedBrand] : undefined,
-        genders: selectedGender !== 'all' ? [selectedGender] : undefined,
-        categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
-        keyword: searchKeyword || undefined,
-        maxPrice: Number.isFinite(selectedPrice) ? selectedPrice : undefined,
-        minDiscountRate: selectedDiscount > 0 ? selectedDiscount : undefined,
+        brands: filters.brand !== 'all' ? [filters.brand] : undefined,
+        genders: filters.gender !== 'all' ? [filters.gender] : undefined,
+        categories: filters.category !== 'all' ? [filters.category] : undefined,
+        keyword: filters.keyword || undefined,
+        maxPrice: Number.isFinite(filters.price) ? filters.price : undefined,
+        minDiscountRate: filters.discount > 0 ? filters.discount : undefined,
         // 정렬 기준/방향을 서버에 전달합니다 (전체 데이터 기준 정렬).
         sortBy: currentSort.sortBy,
         sortDirection: currentSort.sortDirection,
       })
 
+      // 응답을 기다리는 사이 조건이 또 바뀌었으면 이 응답은 버립니다.
       if (current !== generation.current) return
       if (replace) {
         setResultCount(response.totalElements)
         setTotalSaleCount(response.catalogTotal)
       }
-      // response.products 배열을 정규화합니다
-      const apiProducts = response.products ?? []
-      const normalized = normalizeProducts(apiProducts)
-
-      // 기존 상품 목록에 병합하거나 교체합니다
+      const normalized = normalizeProducts(response.products ?? [])
       setProducts(prev => mergeUniqueProducts(prev, normalized, replace))
       setPage(pageToLoad)
-
-      // 백엔드에서 제공하는 페이지네이션 정보(hasMore)를 사용합니다
       setHasMore(response.hasMore)
     } catch (err) {
       if (current !== generation.current) return
@@ -320,106 +314,71 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
       if (replace && isNotFoundError) {
         setResultCount(0)
         setError('NO_RESULTS')
-        setHasMore(false)
-        setProducts([])
       } else {
         setError(replace
           ? '상품 정보를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.'
           : '상품을 더 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
         )
-        setHasMore(false)
-        if (replace) {
-          setProducts([])
-        }
       }
+      setHasMore(false)
     } finally {
-      if (current === generation.current && replace) {
-        setIsInitialLoading(false)
-      } else if (current === generation.current) {
-        setIsFetchingMore(false)
+      if (current === generation.current) {
+        if (replace) setIsInitialLoading(false)
+        else setIsFetchingMore(false)
       }
     }
-  }, [mergeUniqueProducts, searchKeyword, selectedBrand, selectedCategory, selectedGender, selectedDiscount, selectedPrice, sortValue])
+  }, [filters, mergeUniqueProducts])
 
-  /**
-   * 필터/정렬/검색이 바뀌면
-   * 1) 목록을 비우고
-   * 2) 첫 페이지(0페이지)를 다시 불러옵니다.
-   *
-   * loadProducts는 useCallback으로 위 의존성(브랜드/성별/카테고리/할인율/가격/검색어/정렬)이
-   * 바뀔 때마다 새로 생성되므로, 이 effect도 그때마다 재실행됩니다.
-   */
-  const initialRequest = useRef(loadProducts)
+  // 조건이 바뀌면 첫 페이지부터 다시 불러옵니다. 첫 HTML이나 맡겨 둔 목록과 같은 조건이면 다시 받지 않습니다.
   useEffect(() => {
-    // 빌드된 첫 페이지를 다시 비우지 않습니다. URL 필터는 별도 요청으로 반영됩니다.
-    if (initialRequest.current === loadProducts) return
-    setProducts([])
-    setPage(0)
-    setHasMore(true)
-    loadProducts({ pageToLoad: 0, replace: true })
-  }, [loadProducts])
+    if (loadedKey.current === filterKey) return
+    loadedKey.current = filterKey
+    // 공유받은 주소로 들어왔을 때 검색창에도 검색어를 보여 줍니다.
+    if (filters.keyword) setSearchInput(previous => previous || filters.keyword)
+    // 목록 아래쪽에서 조건을 바꿨다면 새 결과의 첫 상품이 보이도록 올려 줍니다.
+    if ((shopRef.current?.getBoundingClientRect().top ?? 0) < 0) shopRef.current?.scrollIntoView({ block: 'start' })
+    void loadProducts({ pageToLoad: 0, replace: true })
+  }, [filterKey, filters.keyword, loadProducts])
 
-  /**
-   * 클라이언트 사이드 "표시 필터링" 로직
-   *
-   * ⚠️ 변경 이력(중요):
-   * 이전에는 브랜드/성별/카테고리/할인율/가격/검색어를 클라이언트에서 한 번 더 걸렀습니다.
-   * 그러나 이 조건들은 이미 서버(fetchSaleProducts 파라미터)가 필터링해서 내려줍니다.
-   * 클라이언트가 다시 거르면 두 가지 문제가 생겼습니다.
-   *   1) 중복 로직(서버/클라 동시 관리) → 유지보수 어려움
-   *   2) 서버가 내려준 12개를 클라가 0개로 걸러 무한 스크롤이 멈추는 버그
-   * 그래서 서버가 책임지는 필터는 클라이언트에서 제거하고,
-   * 여기서는 "순수하게 화면 표시에만 필요한 최소 필터"만 남깁니다.
-   *   - hasValidImage: 깨진 이미지 URL을 가진 상품은 카드 품질을 위해 숨김
-   *   - excludeSoldOut: 사용자가 "품절 제외" 토글을 켰을 때만 품절 상품 숨김
-   */
-  // useMemo: products / excludeSoldOut가 바뀔 때만 재계산
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      // 깨진 이미지 URL 방어 (undefined/null 문자열이 섞인 경우 제외)
-      const hasValidImage = Boolean(product.imageUrl)
-        && !product.imageUrl.includes('undefined')
-        && !product.imageUrl.includes('null')
-
-      // "품절 제외" 토글이 켜져 있으면, 재고가 명시적으로 false인 상품을 숨깁니다.
-      // (inStock이 undefined = 재고 정보 없음 → 숨기지 않음)
-      const passesSoldOut = !excludeSoldOut || product.inStock !== false
-
-      return hasValidImage && passesSoldOut
-    })
-  }, [products, excludeSoldOut])
-
-  const filteredCountRef = useRef(0)
+  // 화면을 떠날 때 목록을 맡겨 둡니다. shallow는 같은 화면에서 조건만 바뀐 경우입니다.
   useEffect(() => {
-    filteredCountRef.current = filteredProducts.length
-  }, [filteredProducts.length])
+    const onLeave = (url: string, { shallow }: { shallow: boolean }) => {
+      if (shallow) return
+      savedList = { key: filterKey, products, page, hasMore, resultCount, autoUntil, searchInput, scrollY: window.scrollY }
+      // 로고나 홈 탭은 처음 화면으로 돌아가는 버튼이라 검색창도 비웁니다.
+      if (url === '/') {
+        setSearchInput('')
+        setSearchNotice(null)
+        searched.current = {}
+      }
+    }
+    Router.events.on('routeChangeStart', onLeave)
+    return () => Router.events.off('routeChangeStart', onLeave)
+  }, [filterKey, products, page, hasMore, resultCount, autoUntil, searchInput])
+
+  // 되살린 목록의 스크롤 위치. Next.js가 이동을 마치며 맨 위로 올리므로, 끝난 직후 한 번 더 맞춥니다.
+  useIsomorphicLayoutEffect(() => {
+    if (!restored) return undefined
+    const restore = () => {
+      window.scrollTo(0, restored.scrollY)
+      Router.events.off('routeChangeComplete', restore)
+    }
+    window.scrollTo(0, restored.scrollY)
+    Router.events.on('routeChangeComplete', restore)
+    return () => Router.events.off('routeChangeComplete', restore)
+  }, [restored])
 
   /**
-   * loadNextPage - 다음 페이지 로드 조건을 체크하고 loadProducts를 호출하는 함수
-   *
-   * 무한 스크롤에서 IntersectionObserver가 이 함수를 호출합니다.
-   *
-   * 로드하지 않는 조건:
-   * - isInitialLoading: 첫 로딩 중이면 스킵
-   * - isFetchingMore: 이미 추가 로딩 중이면 스킵 (중복 요청 방지)
-   * - !hasMore: 더 불러올 데이터가 없으면 스킵
-   * - filteredCountRef.current === 0: 화면에 상품이 없으면 스킵
-   *
-   * page + 1: 다음 페이지 번호 (0-indexed)
-   * replace: false: 기존 목록에 추가 (교체하지 않음)
+   * loadNextPage - 다음 페이지를 이어 붙입니다.
+   * 이미 불러오는 중이거나, 더 없거나, 목록이 비어 있으면 아무것도 하지 않습니다.
    */
   const loadNextPage = useCallback(() => {
-    if (
-      isInitialLoading ||
-      isFetchingMore ||
-      !hasMore ||
-      filteredCountRef.current === 0
-    ) {
-      return
-    }
+    if (isInitialLoading || isFetchingMore || !hasMore || products.length === 0) return
+    void loadProducts({ pageToLoad: page + 1, replace: false })
+  }, [hasMore, isFetchingMore, isInitialLoading, loadProducts, page, products.length])
 
-    loadProducts({ pageToLoad: page + 1, replace: false })
-  }, [hasMore, isFetchingMore, isInitialLoading, loadProducts, page])
+  // 스크롤만으로 이어 붙일 차례인지. 아니면 "상품 더 보기" 버튼을 보여 줍니다.
+  const isAutoLoading = page + 1 < autoUntil
 
   /**
    * IntersectionObserver 설정 — 무한 스크롤 구현
@@ -456,346 +415,152 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
    * - 0이면 1px만 보여도, 1이면 100% 다 보여야 실행됩니다.
    */
   useEffect(() => {
-    // loadMoreRef.current가 null이면 (DOM 요소가 없으면) 아무것도 하지 않음
-    if (!loadMoreRef.current) {
-      return undefined
-    }
-
-    // IntersectionObserver 생성
-    // entries: 관찰 중인 요소들의 교차 상태 배열 (여기서는 요소 1개)
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries // 배열 구조분해 할당으로 첫 번째 항목만 꺼냄
-        if (entry.isIntersecting) {
-          // 요소가 뷰포트에 들어왔을 때 다음 페이지 로드
-          loadNextPage()
-        }
-      },
-      {
-        rootMargin: '400px 0px', // 상하 400px 여유 (미리 로드)
-        threshold: 0.1,          // 10% 이상 보이면 트리거
-      },
-    )
-
     const target = loadMoreRef.current
-    observer.observe(target) // 요소 감시 시작
+    if (!target || !isAutoLoading) return undefined
 
-    // cleanup 함수: 이 Effect가 다시 실행되거나 컴포넌트가 unmount될 때 실행
-    // observer.unobserve(target): 해당 요소 감시 중단
-    return () => observer.unobserve(target)
-  }, [loadNextPage])
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) loadNextPage() },
+      { rootMargin: '400px 0px', threshold: 0.1 },
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [isAutoLoading, loadNextPage])
+
+  // 버튼을 누르면 버튼이 사라지므로, 키보드·스크린리더 사용자가 이어서 볼 수 있게 새 상품으로 포커스를 옮깁니다.
+  const handleLoadMore = () => {
+    focusAt.current = products.length
+    setAutoUntil(page + 1 + AUTO_PAGES)
+    loadNextPage()
+  }
+  useEffect(() => {
+    if (focusAt.current === null || products.length <= focusAt.current) return
+    gridRef.current?.children[focusAt.current]?.querySelector('a')?.focus({ preventScroll: true })
+    focusAt.current = null
+  }, [products.length])
 
   /**
-   * [제거됨] 화면 채우기 강제 로드 effect
+   * changeFilters - 조건 일부를 바꿔 주소에 반영합니다.
    *
-   * 이전에는 "products.length < PAGE_SIZE * 2"인 동안 다음 페이지를 강제로 더 불러왔습니다.
-   * 이는 클라이언트 과잉 필터링으로 화면이 비던 시절의 땜빵이었습니다.
-   * 이제 서버 필터링이 정확하므로, 콘텐츠가 짧으면 하단 sentinel(loadMoreRef)이
-   * 처음부터 뷰포트에 들어와 IntersectionObserver가 자연스럽게 다음 페이지를 로드합니다.
-   * → 중복 호출 위험을 줄이기 위해 이 effect를 제거했습니다.
+   * Router.query(가장 최근 주소)에서 읽어야, 연달아 누른 두 조건이 서로를 지우지 않습니다.
+   * shallow: true → 서버에 페이지를 다시 요청하지 않고 주소만 바꿉니다.
    */
-
-  // 브랜드, 성별, 검색어 변경 핸들러
-  const handleBrandChange = (brand: Brand | 'all') => {
-    setSelectedBrand(brand)
+  const changeFilters = (change: Partial<ListFilters>) => {
+    setSearchNotice(null)
+    void router.replace({ pathname: '/', query: toQuery({ ...readFilters(Router.query), ...change }) }, undefined, { shallow: true })
   }
 
-  const handleGenderChange = (gender: Gender | 'all') => {
-    setSelectedGender(gender)
+  /** 누른 버튼이 사라지는 동작 뒤에 포커스를 결과 수로 옮깁니다. 그러지 않으면 포커스가 페이지 맨 앞으로 돌아갑니다. */
+  const focusResults = () => resultsRef.current?.focus({ preventScroll: true })
+
+  /** 마지막 검색이 걸어 둔 조건 중 아직 그대로인 것만 풀기 위한 변경값. 그 뒤에 직접 바꾼 조건은 건드리지 않습니다. */
+  const undoSearch = (): Partial<ListFilters> => {
+    const current = readFilters(Router.query)
+    const keys = (Object.keys(searched.current) as (keyof ListFilters)[]).filter(key => current[key] === searched.current[key])
+    searched.current = {}
+    return { ...Object.fromEntries(keys.map(key => [key, NO_FILTERS[key]])), keyword: '' }
   }
-
-  const handleCategoryChange = (category: Category | 'all') => {
-    setSelectedCategory(category)
-  }
-
-  const handleDiscountChange = (discount: number) => {
-    setSelectedDiscount(discount)
-  }
-
-  const handlePriceChange = (price: number) => {
-    setSelectedPrice(price)
-  }
-
-  // 정렬 변경 핸들러: 정렬 값이 바뀌면 loadProducts가 재생성되어 자동으로 0페이지부터 다시 로드됩니다.
-  const handleSortChange = (value: string) => {
-    setSortValue(value)
-  }
-
-  // "품절 제외" 토글 핸들러 (클라이언트 표시 필터, 서버 재요청 없음)
-  const handleToggleSoldOut = () => {
-    setExcludeSoldOut(prev => !prev)
-  }
-
-  /**
-   * ═══════════════════════════════════════════════════════════════
-   * 필터 상태 ↔ URL 쿼리스트링 동기화 (#3)
-   * ═══════════════════════════════════════════════════════════════
-   * 왜 필요한가요?
-   * - 필터를 걸어둔 화면을 그대로 "공유/북마크"할 수 있습니다.
-   *   예: /?brand=ZARA&sort=price_asc&minDiscount=30
-   * - 새로고침/뒤로가기 시에도 필터가 유지됩니다.
-   *
-   * 동기화 방향은 두 가지입니다.
-   * 1) URL → 상태 (최초 1회): 진입 시 URL의 쿼리를 읽어 상태를 초기화
-   * 2) 상태 → URL (이후 계속): 사용자가 필터를 바꾸면 URL을 갱신
-   */
-
-  // (1) URL → 상태: router가 준비되면 쿼리를 읽어 상태에 한 번만 반영합니다.
-  useEffect(() => {
-    // router.isReady: 쿼리 파싱이 끝났는지 여부 (false일 때 query는 비어 있음)
-    if (!router.isReady || didHydrateFromUrl.current) {
-      return
-    }
-
-    // 쿼리 값은 string | string[] | undefined → 첫 값을 문자열로 정규화하는 헬퍼
-    const q = router.query
-    const getStr = (v: string | string[] | undefined): string => Array.isArray(v) ? v[0] : (v ?? '')
-
-    const brand = getStr(q.brand)
-    const gender = getStr(q.gender)
-    const category = getStr(q.category)
-    const sort = getStr(q.sort)
-    const minDiscount = Number(getStr(q.minDiscount))
-    const maxPrice = Number(getStr(q.maxPrice))
-    const keyword = getStr(q.q)
-    const soldout = getStr(q.soldout)
-
-    if (brand) setSelectedBrand(brand as Brand | 'all')
-    if (gender) setSelectedGender(gender as Gender | 'all')
-    if (category) setSelectedCategory(category as Category | 'all')
-    // 유효한 정렬 값일 때만 반영(잘못된 값으로 인한 오작동 방지)
-    if (sort && SORT_OPTIONS.some(o => o.value === sort)) setSortValue(sort)
-    if (Number.isFinite(minDiscount) && minDiscount > 0) setSelectedDiscount(minDiscount)
-    if (Number.isFinite(maxPrice) && maxPrice > 0) setSelectedPrice(maxPrice)
-    if (keyword) { setSearchKeyword(keyword); setSearchInput(keyword) }
-    if (soldout === 'exclude') setExcludeSoldOut(true)
-
-    // 초기화 완료 표시 → 이후에는 (2) 상태 → URL 방향만 동작합니다.
-    didHydrateFromUrl.current = true
-  }, [router.isReady, router.query])
-
-  // (2) 상태 → URL: 필터 상태가 바뀔 때마다 URL 쿼리를 갱신합니다.
-  useEffect(() => {
-    // 아직 URL → 상태 초기화가 끝나지 않았으면, 덮어쓰지 않습니다(초기값으로 URL 날아가는 것 방지).
-    if (!didHydrateFromUrl.current) {
-      return
-    }
-
-    // 기본값과 다른 항목만 쿼리에 담아 URL을 깔끔하게 유지합니다.
-    const query: Record<string, string> = {}
-    if (selectedBrand !== 'all') query.brand = selectedBrand
-    if (selectedGender !== 'all') query.gender = selectedGender
-    if (selectedCategory !== 'all') query.category = selectedCategory
-    if (sortValue !== DEFAULT_SORT_VALUE) query.sort = sortValue
-    if (selectedDiscount > 0) query.minDiscount = String(selectedDiscount)
-    if (Number.isFinite(selectedPrice)) query.maxPrice = String(selectedPrice)
-    if (searchKeyword) query.q = searchKeyword
-    if (excludeSoldOut) query.soldout = 'exclude'
-
-    // shallow: true → 데이터 재요청 없이 URL만 바꿉니다(스크롤/상태 유지).
-    // 기존 URL과 동일하면 굳이 replace하지 않아 불필요한 history 변경을 막습니다.
-    router.replace({ pathname: router.pathname, query }, undefined, { shallow: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedBrand, selectedGender, selectedCategory, sortValue, selectedDiscount, selectedPrice, searchKeyword, excludeSoldOut])
-
-  // appliedSearchLabels: 자연어 검색에서 해석된 조건 칩들("유니클로", "5만원 이하" 등)
-  // 사용자에게 "이렇게 이해했어요"를 시각적으로 피드백하기 위한 상태입니다.
-  const [appliedSearchLabels, setAppliedSearchLabels] = useState<string[]>([])
 
   /**
    * 검색 폼 제출 — 자연어 검색 파싱 적용
    *
-   * 입력 문장을 parseSearchQuery로 분석해
-   * 브랜드/성별/카테고리/최대가격/최소할인율 필터를 자동으로 채우고,
-   * 나머지 텍스트만 일반 검색어로 사용합니다.
-   * 예) "5만원 이하 30% 유니클로 니트"
-   *   → maxPrice=50000, minDiscount=30, brand=UNIQLO, category=TOP, keyword="니트"
+   * 입력 문장을 parseSearchQuery로 분석해 브랜드/성별/종류/최대가격/최소할인율 조건으로 바꾸고,
+   * 나머지 글자만 상품명 검색어로 씁니다.
+   * 예) "5만원 이하 30% 유니클로 니트" → 5만원 이하, 30% 이상, UNIQLO, 상의, 검색어 "니트"
    */
   const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const trimmed = searchInput.trim()
-
-    if (!trimmed) {
-      // 빈 검색: 키워드만 비웁니다(다른 필터는 유지).
-      setSearchKeyword('')
-      setAppliedSearchLabels([])
-      return
+    const { keyword, brand, gender, category, maxPrice, minDiscount } = parseSearchQuery(searchInput.trim())
+    const isCollected = brandSales.some(row => row.brandType === brand)
+    const found: Partial<ListFilters> = {
+      keyword,
+      ...(brand && isCollected && { brand }),
+      ...(gender && { gender }),
+      ...(category && { category }),
+      ...(maxPrice && { price: maxPrice }),
+      ...(minDiscount && { discount: minDiscount }),
     }
-
-    const parsed = parseSearchQuery(trimmed)
-
-    // 해석된 필터들을 상태에 반영합니다(없으면 기존 값 유지).
-    // 활성 브랜드(세일 데이터 제공)일 때만 브랜드 필터를 적용해 빈 결과를 방지합니다.
-    if (parsed.brand && parsed.brand !== 'all' && isActiveBrand(parsed.brand)) {
-      setSelectedBrand(parsed.brand)
+    changeFilters({ ...undoSearch(), ...found })
+    searched.current = found
+    if (brand && brand !== 'all' && !isCollected) {
+      setSearchNotice(`${BRAND_METADATA[brand].name} 상품은 아직 모으지 않아요. 수집을 준비하고 있어요.`)
     }
-    if (parsed.gender) setSelectedGender(parsed.gender)
-    if (parsed.category) setSelectedCategory(parsed.category)
-    if (typeof parsed.maxPrice === 'number') setSelectedPrice(parsed.maxPrice)
-    if (typeof parsed.minDiscount === 'number') setSelectedDiscount(parsed.minDiscount)
-
-    // 남은 텍스트를 검색어로 사용하고, 입력창도 정리된 값으로 갱신합니다.
-    setSearchKeyword(parsed.keyword)
-    setSearchInput(trimmed)
-    setAppliedSearchLabels(parsed.appliedLabels)
+    // 모바일에서는 입력창에서 포커스가 빠져야 키보드가 내려가고 결과가 보입니다.
+    focusResults()
   }
 
-  const handleSearchInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchInput(event.target.value)
+  const handleClearSearch = () => {
+    setSearchInput('')
+    changeFilters(undoSearch())
+    searchRef.current?.focus()
+  }
+
+  /** 모든 조건을 풉니다. 정렬은 "조건"이 아니라 "보는 순서"라서 그대로 둡니다. */
+  const handleResetFilters = () => {
+    searched.current = {}
+    setSearchInput('')
+    changeFilters({ ...NO_FILTERS, sort: filters.sort })
+    focusResults()
   }
 
   useEffect(() => {
-    const onScroll = () => {
-      const currentScrollY = window.scrollY
-      setShowScrollTop(currentScrollY > 400)
-      lastScrollY.current = currentScrollY
-    }
+    const onScroll = () => setShowScrollTop(window.scrollY > 800)
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   const scrollToTop = () => {
-    // 섹션 헤더 위치로 스크롤
-    if (sectionHeaderRef.current) {
-      sectionHeaderRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }
-
-  const toggleFilters = () => {
-    setShowFilters(prev => !prev)
+    // 움직임을 줄이도록 설정한 사용자에게는 미끄러지는 효과 없이 바로 올립니다.
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+    focusResults()
   }
 
   /**
-   * ═══════════════════════════════════════════════════════════════
-   * 활성 필터 요약 (#개편)
-   * ═══════════════════════════════════════════════════════════════
-   * 왜 필요한가요?
-   * 상세 필터를 접어두는 구조로 바꾸면서 "지금 뭐가 걸려 있는지"가 보이지 않게 됐습니다.
-   * 접힌 상태에서도 걸린 조건을 칩으로 보여주고, 한 번에 해제할 수 있어야
-   * 사용자가 "결과가 왜 이것뿐이지?"라고 헤매지 않습니다.
+   * 할인율·가격 조건 창 (<dialog>)
    *
-   * 각 항목은 { key, label, clear } 형태입니다.
-   * - key   : React key 및 중복 방지용 식별자
-   * - label : 칩에 표시할 한글 라벨
-   * - clear : 그 조건만 개별 해제하는 함수
+   * 브라우저가 제공하는 <dialog>를 쓰면 열고 닫을 때의 포커스 이동을 직접 만들 필요가 없습니다.
+   * - 데스크톱: show() → 목록 위에 펼쳐지고 나머지 화면도 계속 쓸 수 있습니다.
+   * - 모바일: showModal() → 바텀시트로 뜨고, Tab 키가 창 안에서만 돌며, 뒤 화면은 눌리지 않습니다.
    */
-  const activeFilters = useMemo(() => {
-    const list: { key: string; label: string; clear: () => void }[] = []
-
-    if (selectedBrand !== 'all') {
-      list.push({
-        key: 'brand',
-        label: BRAND_METADATA[selectedBrand]?.name ?? selectedBrand,
-        clear: () => setSelectedBrand('all'),
-      })
-    }
-    if (selectedGender !== 'all') {
-      const genderLabel = selectedGender === 'MAN' ? '남성' : selectedGender === 'WOMAN' ? '여성' : '공용'
-      list.push({ key: 'gender', label: genderLabel, clear: () => setSelectedGender('all') })
-    }
-    if (selectedCategory !== 'all') {
-      const categoryLabel: Record<string, string> = {
-        TOP: '상의', BOTTOM: '하의', OUTER: '아우터', SHOES: '신발', ETC: '기타',
-      }
-      list.push({
-        key: 'category',
-        label: categoryLabel[selectedCategory] ?? selectedCategory,
-        clear: () => setSelectedCategory('all'),
-      })
-    }
-    if (selectedDiscount > 0) {
-      list.push({
-        key: 'discount',
-        label: `${selectedDiscount}% 이상`,
-        clear: () => setSelectedDiscount(0),
-      })
-    }
-    if (Number.isFinite(selectedPrice)) {
-      list.push({
-        key: 'price',
-        // 30000 → "3만원 이하"처럼 사람이 읽는 단위로 변환합니다.
-        label: `${(selectedPrice / 10000).toLocaleString()}만원 이하`,
-        clear: () => setSelectedPrice(Infinity),
-      })
-    }
-    if (searchKeyword) {
-      list.push({
-        key: 'keyword',
-        label: `"${searchKeyword}"`,
-        clear: () => { setSearchKeyword(''); setSearchInput(''); setAppliedSearchLabels([]) },
-      })
-    }
-
-    return list
-  }, [selectedBrand, selectedGender, selectedCategory, selectedDiscount, selectedPrice, searchKeyword])
-
-  /**
-   * handleResetFilters - 모든 필터를 한 번에 초기 상태로 되돌립니다.
-   * 정렬(sortValue)은 "필터"가 아니라 "보기 방식"이므로 일부러 건드리지 않습니다.
-   */
-  const handleResetFilters = () => {
-    setSelectedBrand('all')
-    setSelectedGender('all')
-    setSelectedCategory('all')
-    setSelectedDiscount(0)
-    setSelectedPrice(Infinity)
-    setSearchKeyword('')
-    setSearchInput('')
-    setAppliedSearchLabels([])
-    setExcludeSoldOut(false)
+  const toggleFilters = () => {
+    const dialog = filterDialogRef.current
+    if (!dialog) return
+    if (dialog.open) return dialog.close()
+    if (window.matchMedia('(max-width: 768px)').matches) dialog.showModal()
+    else dialog.show()
+    setShowFilters(true)
   }
-
-  /**
-   * 상세 필터 패널을 Escape 키로 닫습니다.
-   * 펼쳐진 영역을 키보드만으로 빠져나갈 수 있어야 접근성 기준을 만족합니다.
-   */
-  useEffect(() => {
-    if (!showFilters) {
-      return undefined
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setShowFilters(false)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [showFilters])
-
-  // 통계 계산
-  const isNoResultsError = error === 'NO_RESULTS'
-  const hasBlockingError = Boolean(error && !isNoResultsError)
 
   /**
    * 실패를 두 갈래로 구분합니다.
    * - initialLoadFailed : 목록이 비어 있는 상태에서의 실패 → 화면 전체를 에러로 대체
    * - loadMoreFailed    : 이미 목록이 있는 상태에서의 실패 → 목록은 유지하고 배너만 추가
-   *
-   * 이 구분이 없으면 무한 스크롤 실패 한 번에 화면 전체가 비어버립니다(위 그리드 주석 참고).
    */
+  const hasBlockingError = Boolean(error && error !== 'NO_RESULTS')
   const initialLoadFailed = hasBlockingError && products.length === 0
   const loadMoreFailed = hasBlockingError && products.length > 0
+  const isEmpty = !isInitialLoading && products.length === 0 && !hasBlockingError
 
-  const shouldShowEmptyState = !isInitialLoading && filteredProducts.length === 0 && !hasBlockingError
+  // 걸린 조건 칩. 할인율·가격은 접힌 창 안에 있어 버튼에 개수도 함께 보여 줍니다.
+  const conditions = activeConditions(filters)
+  const panelFilterCount = conditions.filter(item => item.key === 'discount' || item.key === 'price').length
 
   /**
-   * 빈 상태 문구 — "왜 비었는지"에 따라 다르게 안내합니다.
-   * 조건이 걸려 있으면 조건 탓이고, 아무 조건도 없는데 비었다면 데이터 자체가 없는 것이므로
-   * 사용자에게 요구할 행동이 다릅니다.
+   * 빈 목록 문구 — "왜 비었는지"에 따라 다르게 안내합니다.
+   * - 세일이 끝난 브랜드: 다른 조건이 있어도 브랜드가 이유입니다.
+   * - 확인하지 못한 브랜드: 다른 조건이 없을 때만 브랜드가 이유입니다.
+   * - 그 밖: 걸린 조건이 이유입니다.
    */
-  // 접힌 패널 안에 걸린 조건 수. 밖에 보이는 브랜드·성별·종류는 세지 않습니다.
-  const panelFilterCount = Number(selectedDiscount > 0) + Number(Number.isFinite(selectedPrice))
-  const hiddenFilters = activeFilters.filter(filter => !['brand', 'gender', 'category'].includes(filter.key))
-  const hasAnyFilter = activeFilters.length > 0 || excludeSoldOut
-  const brandHasNoSale = selectedBrand !== 'all' && selectedSaleView.message !== null
-  const emptyTitle = brandHasNoSale
-    ? `${BRAND_METADATA[selectedBrand].name}: ${selectedSaleView.message}`
-    : hasAnyFilter ? '조건에 맞는 상품이 없어요' : '지금은 할인 중인 상품이 없어요'
-  const emptyDescription = brandHasNoSale
-    ? `${checkedLabel(selectedSale?.saleCheckedAt) ?? '공식몰 확인 전'}. 할인이 시작되면 여기에 상품이 나타나요.`
-    : hasAnyFilter
-      ? '조건을 하나씩 풀어보면 더 많은 상품을 볼 수 있어요.'
-      : '브랜드별로 수집 시점이 달라요. 잠시 후 다시 확인해 주세요.'
+  const brandState = describeBrandSale(selectedSale).state
+  const brandCopy = selectedSale && (brandState === 'ended' || conditions.length === 1)
+    ? emptyBrandCopy(BRAND_METADATA[selectedSale.brandType].name, selectedSale) : null
+  const emptyCopy = brandCopy ?? (conditions.length > 0
+    ? { title: '조건에 맞는 상품이 없어요', detail: '조건을 하나씩 풀면 더 많은 상품을 볼 수 있어요.' }
+    : { title: '지금은 할인 중인 상품이 없어요', detail: '브랜드마다 확인하는 시각이 달라요. 잠시 후 다시 봐 주세요.' })
+
+  // 목록 위 한 줄 안내: 수집 전인 브랜드를 검색했거나, 고른 브랜드의 확인이 밀렸을 때
+  const listNotice = searchNotice ?? (brandState === 'unknown' && !isEmpty
+    ? `최근 할인 정보를 확인하지 못했습니다. ${checkedLabel(selectedSale) ?? '확인 기록이 없어요'}` : null)
 
   return (
     <div className={styles.container}>
@@ -804,9 +569,9 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
       </div>
       <div className={styles.mainContent}>
         <SEO
-          title="DUPE - 사진으로 찾는 SPA 세일 상품 | H&M, ZARA, UNIQLO, MUJI"
-          description="H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 인기 SPA 브랜드의 할인 상품을 한눈에 비교해 보세요. 브랜드별 세일 정보로 합리적으로 쇼핑할 수 있어요."
-          robots={hasAnyFilter || sortValue !== DEFAULT_SORT_VALUE ? 'noindex, follow' : undefined}
+          title={`${leadText} 세일 비교 | DUPE`}
+          description={`${leadText} 공식몰의 할인 상품 ${totalSaleCount.toLocaleString('ko-KR')}개를 할인율과 가격으로 비교하세요. 구매는 각 공식몰에서 해요.`}
+          robots={filterKey !== NO_FILTERS_KEY ? 'noindex, follow' : undefined}
           canonical="https://spa-sale-info.com/"
           googleSiteVerification="Jq8ncQ8slNfWXuqPL_ZZv8f10qrXEApKFkjkwDsy56k"
           structuredData={[
@@ -826,9 +591,9 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
               '@context': 'https://schema.org',
               '@type': 'ItemList',
               name: '할인 중인 SPA 브랜드 상품',
-              description: 'H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등의 세일 상품 모음',
+              description: `${leadText} 세일 상품 모음`,
               numberOfItems: resultCount ?? 0,
-              itemListElement: filteredProducts.slice(0, 10).map((product, index) => ({
+              itemListElement: products.slice(0, 10).map((product, index) => ({
                 '@type': 'ListItem',
                 position: index + 1,
                 item: {
@@ -853,7 +618,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
               '@type': 'Organization',
               name: 'DUPE',
               url: 'https://spa-sale-info.com',
-              logo: 'https://spa-sale-info.com/favicon.ico',
+              logo: 'https://spa-sale-info.com/icons/icon-512x512.png',
               description: 'DUPE - SPA 브랜드 할인 상품 정보를 제공하는 큐레이션 서비스',
               sameAs: [],
             },
@@ -863,6 +628,17 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
         {/* 머리글: 로고, 검색, 사진 검색, 찜, 알림.
             모바일에서는 두 줄이고, 내리면 로고 줄만 올라가고 검색 줄이 위에 남습니다. */}
         <header className={styles.masthead}>
+          {/* 키보드로 들어온 사람이 메뉴를 건너뛰고 상품으로 갈 수 있는 링크. Tab을 누르면 나타납니다. */}
+          <a
+            href="#products"
+            className={styles.skipLink}
+            onClick={(event) => {
+              event.preventDefault()
+              document.getElementById('products')?.focus()
+            }}
+          >
+            상품 목록으로 건너뛰기
+          </a>
           <Link href="/" className={styles.logo}>DUPE</Link>
 
           <form className={styles.searchForm} onSubmit={handleSearchSubmit} role="search">
@@ -878,12 +654,13 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
               <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
             <input
+              ref={searchRef}
               type="search"
               name="keyword"
               value={searchInput}
-              onChange={handleSearchInputChange}
+              onChange={event => setSearchInput(event.target.value)}
               className={styles.searchInput}
-              placeholder="유니클로 니트 5만원 이하"
+              placeholder="니트 5만원 이하"
               aria-label="상품 검색"
               enterKeyHint="search"
             />
@@ -891,7 +668,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
               <button
                 type="button"
                 className={styles.searchClear}
-                onClick={() => { setSearchInput(''); setSearchKeyword(''); setAppliedSearchLabels([]); }}
+                onClick={handleClearSearch}
                 aria-label="검색어 지우기"
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -932,28 +709,30 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
           <p className={styles.introText}>공식몰 할인 상품을 모았어요. 구매도 공식몰에서 해요.</p>
         </div>
 
-        <div className={styles.shop} ref={sectionHeaderRef}>
+        <div className={styles.shop} ref={shopRef}>
           {/* 왼쪽(모바일은 위쪽): 브랜드 세일 현황과 성별·종류. 가장 자주 바꾸는 조건이라 접지 않습니다. */}
           <div className={styles.rail}>
             <BrandFilter
               sales={brandSales}
               total={totalSaleCount}
-              selectedBrand={selectedBrand}
-              onBrandChange={handleBrandChange}
+              selectedBrand={filters.brand}
+              onBrandChange={brand => changeFilters({ brand })}
             />
             <div className={styles.facets}>
-              <GenderFilter selectedGender={selectedGender} onGenderChange={handleGenderChange} />
-              <CategoryFilter selectedCategory={selectedCategory} onCategoryChange={handleCategoryChange} />
+              <GenderFilter selectedGender={filters.gender} onGenderChange={gender => changeFilters({ gender })} />
+              <CategoryFilter selectedCategory={filters.category} onCategoryChange={category => changeFilters({ category })} />
             </div>
           </div>
 
-        <main className={styles.index} id="products">
-          {/* 결과/정렬 툴바 — 좌: 조건별 전체 개수, 우: 상세 필터 토글 + 품절 제외 + 정렬 */}
+        <main className={styles.index} id="products" tabIndex={-1}>
+          {/* 결과/정렬 툴바 — 좌: 조건별 전체 개수, 우: 할인율·가격 + 정렬 */}
           <div className={styles.resultsToolbar}>
-            <p className={styles.resultsCount} aria-live="polite">
+            <p className={styles.resultsCount} aria-live="polite" tabIndex={-1} ref={resultsRef}>
               {isInitialLoading
                 ? '불러오는 중…'
                 : resultCount === null ? '상품 수 확인 불가' : <>총 <strong>{resultCount.toLocaleString('ko-KR')}</strong>개 상품</>}
+              {/* 빈 목록의 이유도 함께 읽어 줍니다. 화면에는 아래쪽에 크게 보입니다. */}
+              {isEmpty && <span className={styles.srOnly}>. {emptyCopy.title}</span>}
             </p>
 
             <div className={styles.toolbarActions}>
@@ -973,104 +752,68 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
                 )}
               </button>
 
-              {/* 품절 제외 토글 — 켜지면 inStock === false 상품을 숨깁니다.
-                  ☑/☐ 문자 대신 CSS로 그린 체크박스를 써서 폰트에 따라
-                  글리프가 깨지거나 크기가 들쭉날쭉해지는 문제를 없앴습니다. */}
-              <button
-                type="button"
-                className={`${styles.toolbarButton} ${excludeSoldOut ? styles.toolbarButtonActive : ''}`}
-                onClick={handleToggleSoldOut}
-                aria-pressed={excludeSoldOut}
-              >
-                <span className={styles.toolbarCheck} aria-hidden="true" />
-                품절 제외
-              </button>
-
               {/* 정렬 드롭다운 */}
-              <SortDropdown value={sortValue} onChange={handleSortChange} />
+              <SortDropdown value={filters.sort} onChange={sort => changeFilters({ sort })} />
             </div>
           </div>
 
-          {/* 상세 필터 — 접이식 영역
-              hidden 속성을 쓰면 닫혔을 때 DOM에서 접근성 트리와 탭 순서에서 완전히 빠집니다.
-              (CSS로 화면 밖에 밀어내던 이전 방식과 결정적으로 다른 부분입니다) */}
-          <div
+          {/* 할인율·가격 조건. 여닫는 방식은 위 toggleFilters 설명을 참고하세요.
+              바깥 <dialog>에는 여백이 없어서, 안쪽이 아닌 곳을 누르면 곧 배경을 누른 것입니다. */}
+          <dialog
             id="detail-filters"
             className={styles.detailFilters}
-            ref={filterPanelRef}
-            hidden={!showFilters}
+            ref={filterDialogRef}
+            aria-label="할인율과 가격"
+            onClose={() => setShowFilters(false)}
+            onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close() }}
+            onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.close() }}
           >
-            {/* 바텀시트 손잡이 + 제목 — 모바일에서만 보입니다(CSS). */}
-            <div className={styles.sheetHeader}>
-              <span className={styles.sheetHandle} aria-hidden="true" />
+            <div className={styles.sheet}>
               <strong className={styles.sheetTitle}>할인율과 가격</strong>
+              <DetailedFilters
+                selectedDiscount={filters.discount}
+                onDiscountChange={discount => changeFilters({ discount })}
+                selectedPrice={filters.price}
+                onPriceChange={price => changeFilters({ price })}
+              />
+              {/* 모바일 바텀시트를 닫는 버튼 — 데스크톱에서는 CSS로 숨깁니다. */}
+              <button type="button" className={styles.sheetDone} onClick={() => filterDialogRef.current?.close()}>
+                {resultCount === null ? '결과 보기' : `${resultCount.toLocaleString('ko-KR')}개 상품 보기`}
+              </button>
             </div>
-            <DetailedFilters
-              selectedDiscount={selectedDiscount}
-              onDiscountChange={handleDiscountChange}
-              selectedPrice={selectedPrice}
-              onPriceChange={handlePriceChange}
-            />
-            {/* 모바일 바텀시트를 닫는 버튼 — 데스크톱 인라인 패널에서는 CSS로 숨깁니다. */}
-            <button
-              type="button"
-              className={styles.sheetDone}
-              onClick={() => setShowFilters(false)}
-            >
-              결과 보기
-            </button>
-          </div>
+          </dialog>
 
-          {/* 바텀시트 뒤 반투명 배경 — 모바일에서만 보이고, 누르면 시트를 닫습니다.
-              키보드 사용자는 Escape 키나 "결과 보기" 버튼으로 닫을 수 있어 aria-hidden 처리합니다. */}
-          {showFilters && (
-            <div
-              className={styles.sheetBackdrop}
-              onClick={() => setShowFilters(false)}
-              aria-hidden="true"
-            />
-          )}
-
-          {/* 밖에서 보이지 않는 조건(할인율·가격·검색어)만 요약합니다.
-              브랜드·성별·종류는 고른 상태가 이미 보이므로 반복하지 않습니다. */}
-          {hiddenFilters.length > 0 && (
+          {/* 걸려 있는 조건을 모두 한 줄로. 칩을 누르면 그 조건만 풀립니다. */}
+          {conditions.length > 0 && (
             <div className={styles.activeFilters}>
-              <span className={styles.activeFiltersLabel}>적용된 조건</span>
-              <ul className={styles.activeFiltersList}>
-                {hiddenFilters.map(filter => (
-                  <li key={filter.key}>
+              <ul className={styles.activeFiltersList} aria-label="걸린 조건">
+                {conditions.map(condition => (
+                  <li key={condition.key}>
                     <button
                       type="button"
                       className={styles.activeFilterChip}
-                      onClick={filter.clear}
-                      aria-label={`${filter.label} 조건 해제`}
+                      onClick={() => {
+                        if (condition.key === 'keyword') setSearchInput('')
+                        changeFilters(condition.reset)
+                        focusResults()
+                      }}
+                      aria-label={`${condition.label} 조건 풀기`}
                     >
-                      {filter.label}
-                      <span className={styles.activeFilterChipRemove} aria-hidden="true">×</span>
+                      {condition.label}
+                      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      </svg>
                     </button>
                   </li>
                 ))}
               </ul>
-              <button
-                type="button"
-                className={styles.resetButton}
-                onClick={handleResetFilters}
-              >
-                전체 해제
+              <button type="button" className={styles.resetButton} onClick={handleResetFilters}>
+                조건 모두 풀기
               </button>
             </div>
           )}
 
-          {/* 자연어 검색 해석 결과 칩 — "이렇게 이해했어요"를 사용자에게 피드백
-              예: "유니클로", "5만원 이하", "30% 이상" */}
-          {appliedSearchLabels.length > 0 && (
-            <p className={styles.parsedChips}>
-              <span className={styles.parsedChipsLabel}>이렇게 찾았어요</span>
-              {appliedSearchLabels.map(label => (
-                <span key={label} className={styles.parsedChip}>{label}</span>
-              ))}
-            </p>
-          )}
+          {listNotice && <p className={styles.listNotice} role="status">{listNotice}</p>}
 
           {/* 초기 로딩 — shimmer 스켈레톤 카드 8개
               스피너 대신 shimmer 애니메이션으로 콘텐츠 영역을 미리 채웁니다.
@@ -1097,7 +840,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
               (role="status"는 "여유 있을 때" 읽으므로 실패 알림에는 alert가 맞습니다) */}
           {!isInitialLoading && initialLoadFailed && (
             <div className={styles.errorState} role="alert">
-              <h3 className={styles.errorTitle}>상품을 불러오지 못했어요</h3>
+              <h2 className={styles.errorTitle}>상품을 불러오지 못했어요</h2>
               <p className={styles.errorDescription}>{error}</p>
               <button
                 type="button"
@@ -1109,46 +852,34 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
             </div>
           )}
 
-          {/* ═══════════════════════════════════════════════════════════
-              상품 그리드
-              ═══════════════════════════════════════════════════════════
-              [버그 수정] 이전 조건은 `!isInitialLoading && !hasBlockingError` 였습니다.
-              무한 스크롤로 다음 페이지를 불러오다 실패하면 error가 채워지면서
-              hasBlockingError가 true가 되고, 그 순간 이 블록 전체가 사라져
-              "이미 보고 있던 상품 수십 개가 통째로 화면에서 증발"했습니다.
-              게다가 그때 표시되어야 할 에러 문구는 이 블록 *안에* 있어서
-              함께 사라졌기 때문에, 사용자에게는 아무 설명 없이 빈 화면만 남았습니다.
-
-              이제 실패를 두 종류로 나눠 처리합니다.
-                - initialLoadFailed : 보여줄 게 없음 → 위쪽 에러 화면
-                - loadMoreFailed    : 이미 본 목록은 그대로 두고 아래에 재시도 배너만 추가 */}
+          {/* 상품 그리드. 이어 붙이기가 실패해도(loadMoreFailed) 이미 보던 목록은 그대로 둡니다. */}
           {!isInitialLoading && !initialLoadFailed && (
             <>
-              <div className={styles.productsGrid}>
-                {shouldShowEmptyState
+              <div className={styles.productsGrid} ref={gridRef}>
+                {isEmpty
                   ? (
-                    /* 빈 상태 — 이모지(😔/🔍)를 걷어내고 "다음에 뭘 해야 하는지"를
-                       버튼으로 제시합니다. 조건이 걸려 있을 때만 해제 버튼을 띄웁니다. */
+                    /* 빈 목록 — 이유와 다음에 할 일을 함께 보여 줍니다. */
                     <div className={styles.emptyState}>
-                      <h3 className={styles.emptyTitle}>{emptyTitle}</h3>
-                      <p className={styles.emptyDescription}>{emptyDescription}</p>
-                      {hasAnyFilter && (
+                      <h2 className={styles.emptyTitle}>{emptyCopy.title}</h2>
+                      <p className={styles.emptyDescription}>{emptyCopy.detail}</p>
+                      {conditions.length > 0 && (
                         <button
                           type="button"
                           className={styles.emptyActionButton}
                           onClick={handleResetFilters}
                         >
-                          {brandHasNoSale ? '할인 중인 브랜드 모두 보기' : '조건 모두 풀기'}
+                          {brandCopy ? '할인 중인 브랜드 보기' : '조건 모두 풀기'}
                         </button>
                       )}
                     </div>
                   )
                   : (
-                    filteredProducts.map((product) => (
+                    products.map((product, index) => (
                       <ProductCard
                         key={product.id}
                         product={product}
                         {...product}
+                        eager={index < 4}
                         isFavorite={isFavorite(product.id)}
                         onFavoriteToggle={toggleFavorite}
                         isComparing={isComparing(product.id)}
@@ -1193,16 +924,20 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
               )}
 
               {/* 마지막 페이지까지 다 본 경우 — 무한 스크롤이 왜 멈췄는지 알려줍니다. */}
-              {!hasMore && !loadMoreFailed && filteredProducts.length > 0 && (
+              {!hasMore && !loadMoreFailed && products.length > 0 && (
                 <p className={styles.listEnd}>마지막 상품까지 다 봤어요</p>
               )}
 
               {/* 이 div는 화면에 보이지 않지만, 관찰 대상이 되어 다음 페이지를 로드합니다. */}
-              <div
-                ref={loadMoreRef}
-                className={styles.loadMoreSentinel}
-                aria-hidden="true"
-              />
+              {hasMore && isAutoLoading && <div ref={loadMoreRef} className={styles.loadMoreSentinel} aria-hidden="true" />}
+
+              {/* 48개마다 멈춰 맨 아래 약관·문의 링크에 닿을 수 있게 합니다. */}
+              {hasMore && !isAutoLoading && !isFetchingMore && !loadMoreFailed && products.length > 0 && (
+                <div className={styles.loadMore}>
+                  <p>{resultCount?.toLocaleString('ko-KR')}개 중 {products.length.toLocaleString('ko-KR')}개를 봤어요</p>
+                  <button type="button" className={styles.loadMoreButton} onClick={handleLoadMore}>상품 더 보기</button>
+                </div>
+              )}
             </>
           )}
         </main>

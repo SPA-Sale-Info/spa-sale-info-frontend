@@ -2,6 +2,7 @@ import {
   BRAND_METADATA,
   isBrand,
 } from '../types';
+import { categoryFromName } from './productWords';
 import type {
   ApiProduct,
   Brand,
@@ -13,10 +14,7 @@ import type {
 /**
  * FALLBACK_IMAGE - 상품 이미지 URL이 없거나 깨졌을 때 카드에 대신 표시할 이미지
  *
- * 이전 값(placeholder-product.svg)은 구 디자인 시스템에서 남은 청보라 그라데이션 +
- * 영문 "No Image" 텍스트라, 현재의 모노크롬 웜그레이 팔레트와 충돌했습니다.
- * DUPE 팔레트(#F1F1EE 배경 / #DCDCD6 실루엣)에 맞춘 옷걸이 일러스트로 교체해
- * 이미지가 깨진 카드도 그리드 안에서 튀지 않고 자연스럽게 섞이도록 했습니다.
+ * 밝은 회색 바탕에 '사진 없음'만 적혀 있습니다. 옷 그림을 넣으면 실제 상품 사진으로 오해할 수 있습니다.
  */
 const FALLBACK_IMAGE = '/placeholder-product.jpg';
 
@@ -140,10 +138,12 @@ export const normalizeCategory = (product: ApiProduct): {
   const rawMainCategory = normalizeCode(product.mainCategory);
   const rawSubCategory = normalizeCode(product.category ?? product.subCategory);
   const categoryKey = rawMainCategory || rawSubCategory || 'UNCATEGORIZED';
+  // 이름으로 알 수 있으면 이름을 따르고, 모를 때만 백엔드 분류를 씁니다(이유는 productWords.ts 참고).
+  const named = categoryFromName(product.name ?? '');
 
   if ((CATEGORY_CODES as readonly string[]).includes(categoryKey)) {
     return {
-      category: categoryKey as Category,
+      category: named ?? categoryKey as Category,
       subCategory: rawSubCategory || undefined,
     };
   }
@@ -151,7 +151,7 @@ export const normalizeCategory = (product: ApiProduct): {
   const match = Object.entries(CATEGORY_GROUPS).find(([, items]) => items.includes(categoryKey));
 
   return {
-    category: match ? match[0] as Category : 'ETC',
+    category: named ?? (match ? match[0] as Category : 'ETC'),
     subCategory: rawSubCategory || categoryKey,
   };
 };
@@ -174,8 +174,6 @@ export const normalizeProduct = (product: ApiProduct = {}): NormalizedProduct =>
   const rawId = product.id ?? product.productCode ?? `${brand}-${product.name ?? 'unknown'}`;
   const id = String(rawId);
   const tags = normalizeStringArray(product.tags);
-  const explicitVibeTags = normalizeStringArray(product.vibeTags);
-  const vibeTags = explicitVibeTags.length > 0 ? explicitVibeTags : tags;
   const colors = normalizeStringArray(product.colors);
   const sizes = normalizeStringArray(product.sizes);
 
@@ -183,7 +181,8 @@ export const normalizeProduct = (product: ApiProduct = {}): NormalizedProduct =>
     id,
     brand,
     brandCode: brand,
-    brandName: product.brandName || BRAND_METADATA[brand].name,
+    // 브랜드 메뉴와 같은 이름을 씁니다. 서버는 'CHARLES & KEITH', 메뉴는 '찰스앤키스'라 섞어 쓰면 다른 브랜드처럼 보입니다.
+    brandName: BRAND_METADATA[brand].name,
     productCode: String(product.productCode ?? id),
     name: product.name || '이름 미정',
     description: product.description || undefined,
@@ -206,8 +205,6 @@ export const normalizeProduct = (product: ApiProduct = {}): NormalizedProduct =>
     inStock: typeof product.inStock === 'boolean' ? product.inStock : undefined,
     material: product.material || undefined,
     tags,
-    vibeTags,
-    vibe: vibeTags[0] ?? null,
     saleStartDate: product.saleStartDate || undefined,
     saleEndDate: product.saleEndDate || undefined,
     viewCount: coerceNumber(product.viewCount),

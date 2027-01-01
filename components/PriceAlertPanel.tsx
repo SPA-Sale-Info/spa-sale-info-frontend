@@ -34,7 +34,7 @@ interface PriceAlertPanelProps {
 
 type Notice = { kind: 'info' | 'saved' | 'error'; text: string };
 
-const RECHECK_NOTE = '가격은 약 15분마다 다시 확인돼요.';
+const RECHECK_NOTE = '브랜드별로 가격을 새로 확인한 뒤 알려 드려요.';
 
 const formatInput = (price: number | null): string => (price ? price.toLocaleString('ko-KR') : '');
 
@@ -146,7 +146,7 @@ export default function PriceAlertPanel({ product, watchlistItem, subscribed, on
           {!watchlistItem ? (
             <div className={styles.pending} role="status">
               {/* 등록 요청이 실패하면 찜 상태가 되돌아오므로(subscribed=false) 그 사실을 알리고 다시 시도하게 합니다. */}
-              <p>{subscribed ? '관심상품에 등록하고 있어요…' : '관심상품에 등록하지 못했어요.'}</p>
+              <p>{subscribed ? '찜하고 있어요…' : '찜하지 못했어요.'}</p>
               <button type="button" className={styles.retryButton} onClick={onSubscribe}>다시 시도</button>
             </div>
           ) : (

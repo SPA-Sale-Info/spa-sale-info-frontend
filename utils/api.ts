@@ -45,7 +45,8 @@ import type {
   ApiResponse,         // 백엔드 표준 응답 구조 { success, data, message }
   PagedResponse,       // 페이지네이션 응답 구조 (Spring Page<T>)
 } from '../types';
-import type { BrandSaleRow } from './brandSale';
+import { mixBrands, type BrandSaleRow } from './brandSale';
+import { foldSpelling } from './productWords';
 import { BRAND_METADATA } from '../types';
 import { normalizeProduct } from './productNormalization';
 
@@ -620,17 +621,16 @@ function matchesFilters(
   // 백엔드 검색 API(/product/search)가 항상 0건을 반환해 사용할 수 없으므로
   // 클라이언트에서 직접 검색합니다.
   if (filters.keyword) {
-    const haystack = [
+    // 재킷/자켓, 카디건/가디건처럼 몰마다 다른 표기를 같은 글자로 맞춘 뒤 비교합니다.
+    const haystack = foldSpelling([
       p.name,
       p.brandName,
       p.description ?? '',
       (p.tags ?? []).join(' '),
       p.subCategory ?? '',
-    ]
-      .join(' ')
-      .toLowerCase();
+    ].join(' '));
 
-    const tokens = filters.keyword.toLowerCase().split(/\s+/).filter(Boolean);
+    const tokens = foldSpelling(filters.keyword).split(/\s+/).filter(Boolean);
     const allMatch = tokens.every((token) => haystack.includes(token));
     if (!allMatch) return false;
   }
@@ -665,7 +665,7 @@ export async function fetchSaleProducts(params: {
   minDiscountRate?: number;
   page?: number;
   size?: number;
-  // 정렬 기준: 논리 정렬 키 (discount | price | createdAt)
+  // 정렬 기준: 논리 정렬 키 (mixed | discount | price | createdAt)
   sortBy?: SortBy;
   // 정렬 방향: 오름차순(asc) | 내림차순(desc)
   sortDirection?: SortDirection;
@@ -694,7 +694,7 @@ export async function fetchSaleProducts(params: {
 
   // 2) 정렬 — 전체 필터 결과 기준 (동점은 id로 안정 정렬)
   //    스프레드([...])로 복사 후 정렬해 캐시 원본 순서를 보존합니다.
-  const sorted = [...filtered].sort(compareForSort(sortBy, sortDirection));
+  const sorted = sortBy === 'mixed' ? mixBrands(filtered) : [...filtered].sort(compareForSort(sortBy, sortDirection));
 
   // 3) 페이지네이션 — "필터링·정렬이 끝난 결과"를 잘라내므로
   //    서버 페이지를 클라에서 거르던 시절의 빈 화면 버그가 발생하지 않습니다.

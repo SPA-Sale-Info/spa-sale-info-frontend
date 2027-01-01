@@ -22,7 +22,6 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
-  width: 100%;
   min-height: 38px;
   padding: 7px 10px;
   margin-left: -10px;
@@ -37,9 +36,12 @@
   background: var(--color-bg-secondary);
 }
 
+/* 고른 브랜드: 검정 면으로 채우면 사진보다 먼저 눈에 들어와서, 옅은 면과 굵은 글자로만 표시합니다. */
+/* 목록이 스크롤 상자 안에 있어 바깥에 그리면 잘립니다. */
+.button:focus-visible { outline-offset: -2px; }
+
 .button[aria-pressed='true'] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-bg-tertiary);
   font-weight: 700;
 }
 
@@ -52,7 +54,7 @@
 }
 
 .count,
-.discount {
+.discount b {
   font-family: var(--font-number);
   font-weight: 600;
   font-size: 17px;
@@ -65,13 +67,12 @@
 }
 
 .discount {
-  font-size: 15px;
+  font-size: 12px;
+  white-space: nowrap;
   color: var(--color-discount);
 }
 
-.button[aria-pressed='true'] .discount {
-  color: inherit;
-}
+.discount b { font-size: 15px; }
 
 /* 세일이 끝났거나 확인하지 못한 브랜드: 흐리게, 상태는 글자로도 표시 */
 .inactive .name,
@@ -85,23 +86,21 @@
 
 .button[aria-pressed='true'].inactive .name,
 .button[aria-pressed='true'] .label {
-  color: inherit;
+  color: var(--color-text);
 }
 
+/* 안내 상자. 평소에는 숨겨 두고 BrandFilter가 좌표와 함께 보이게 합니다(스크린리더는 숨겨져 있어도 읽습니다). */
 .note {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: -10px;
-  right: 0;
-  z-index: 5;
-  padding: 10px 12px;
+  position: fixed;
+  z-index: 60;
+  max-width: 260px;
+  padding: 10px 14px;
   border-radius: var(--radius-sm);
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-size: 14px;
   line-height: 1.45;
   word-break: keep-all;
-  pointer-events: none;
   visibility: hidden;
 }
 
@@ -109,11 +108,6 @@
   display: block;
   font-size: 13px;
   opacity: 0.75;
-}
-
-.item:hover .note,
-.button:focus-visible + .note {
-  visibility: visible;
 }
 
 .planned {
@@ -140,6 +134,8 @@
     margin: 0 calc(var(--page-gutter) * -1);
     padding: 0 var(--page-gutter);
     scrollbar-width: none;
+    /* 오른쪽 끝을 흐리게 해서 옆으로 더 있다는 것을 알립니다. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
   }
 
   .list::-webkit-scrollbar { display: none; }
@@ -156,15 +152,16 @@
     padding: 8px 12px;
   }
 
+  /* 가로로 미는 영역은 밖으로 나간 테두리를 자르므로 안쪽에 그립니다. */
+
   .name { overflow: visible; }
 
   .count { min-width: 0; text-align: left; }
 
   .discount { display: none; }
 
-  /* 가로 목록에서는 안내 상자가 잘리므로, 누르면 상품 자리에 같은 문장을 보여 줍니다. */
-  .note,
-  .item:hover .note { visibility: hidden; }
+  /* 터치 화면에는 마우스 올리기가 없으므로, 누르면 상품 자리에 같은 문장을 보여 줍니다. */
+  .note { display: none; }
 
   .planned { display: none; }
 }

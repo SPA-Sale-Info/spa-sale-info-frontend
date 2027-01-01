@@ -53,7 +53,7 @@
   --font-serif: 'Pretendard Variable', Pretendard, Georgia, serif;
   --font-mono: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* 모서리 — 카드 20px, 칩 완전 둥글게 */
+  /* 모서리 — 거의 각지게 */
   --radius-card: 8px;
   --radius-chip: 6px;
 
@@ -179,7 +179,15 @@ html {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   letter-spacing: -0.01em;
+  /* Tab으로 옮겨 다닐 때 포커스된 상품이 고정 머리글이나 하단 탭바 밑에 가려지지 않게 합니다. */
+  scroll-padding-top: 120px;
+  scroll-padding-bottom: calc(var(--tabbar-height) + 8px);
+  /* 창을 띄우며 스크롤을 막아도 화면 폭이 그대로라 내용이 옆으로 밀리지 않습니다. */
+  scrollbar-gutter: stable;
 }
+
+/* 창(비교 표, 모바일 필터)이 떠 있는 동안 뒤 화면이 같이 스크롤되지 않게 합니다. */
+html:has(dialog:modal) { overflow: hidden; }
 
 body {
   font-family: var(--font-body);
@@ -296,6 +304,15 @@ a[role='button']:active { opacity: 0.7; }
   body { padding-bottom: var(--tabbar-height); }
 }
 
+/*
+ * 윈도우 고대비 모드에서는 배경색이 모두 지워집니다.
+ * 배경색으로만 표시하던 "선택됨"을 테두리로 대신 알려 줍니다.
+ */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  [aria-current='page'] { outline: 2px solid Highlight; }
+}
+
 /* ── 유틸리티 ── */
 .container {
   width: 100%;
@@ -315,73 +332,6 @@ a[role='button']:active { opacity: 0.7; }
 /* ── 가로 스크롤 숨김 유틸리티 ── */
 .scroll-hide { scrollbar-width: none; }
 .scroll-hide::-webkit-scrollbar { display: none; }
-
-/* ── 키프레임 애니메이션 ── */
-
-/* 페이지/카드 진입 */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* 슬라이드 인 (레거시 호환) */
-@keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-24px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(24px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to   { opacity: 1; transform: scale(1); }
-}
-
-/* Shimmer — 스켈레톤 로딩 */
-@keyframes shimmer {
-  from { background-position: 200% 0; }
-  to   { background-position: -200% 0; }
-}
-
-/* Pop — 찜 버튼 클릭 */
-@keyframes pop {
-  0%, 100% { transform: scale(1); }
-  35%      { transform: scale(1.30); }
-  70%      { transform: scale(0.94); }
-}
-
-/* Heart burst — 찜 활성화 후광 */
-@keyframes heartBurst {
-  0%   { opacity: 0.8; transform: scale(0.4); }
-  100% { opacity: 0;   transform: scale(2.2); }
-}
-
-/* Toast 진입 */
-@keyframes toastIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(100%); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-/* Toast 퇴장 */
-@keyframes toastOut {
-  from { opacity: 1; transform: translateX(-50%) translateY(0); }
-  to   { opacity: 0; transform: translateX(-50%) translateY(8px); }
-}
-
-/* 로고 텍스트 페이드인 */
-@keyframes logoFade {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* 카드 Stagger 진입 */
-@keyframes cardFadeUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
 
 /* ── 접근성: 애니메이션 축소 설정 ── */
 @media (prefers-reduced-motion: reduce) {

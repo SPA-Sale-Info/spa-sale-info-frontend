@@ -50,4 +50,5 @@
   }
 
   .button { min-height: 44px; }
+  .button:focus-visible { outline-offset: -2px; }
 }

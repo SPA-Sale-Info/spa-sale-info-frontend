@@ -62,6 +62,7 @@ interface ProductCardProps {
   isComparing?: boolean;         // 비교함에 담겨 있는지 (선택)
   onCompareToggle?: (product: Product) => void;  // 비교 담기/빼기 콜백 (선택)
   compareDisabled?: boolean;     // 비교함이 가득 차서 더 담을 수 없을 때 true
+  eager?: boolean;               // 첫 화면에 보이는 사진이면 true (나머지는 스크롤할 때 받음)
 }
 
 /** 숫자만 가격표 서체(<b>)로, "원"은 본문 서체로 씁니다. */
@@ -132,6 +133,14 @@ function formatRelativeTime(iso?: string): string | null {
 }
 
 /**
+ * useCheckedAgo - "3시간 전 확인" 문구. 상품 카드와 상세 화면이 함께 씁니다.
+ * 캐시된 HTML의 생성 시각과 방문 시각이 달라 상대 시간은 hydration 후에만 표시합니다.
+ */
+export function useCheckedAgo(updatedAt?: string): string | null {
+  return useSyncExternalStore(subscribeClock, () => formatRelativeTime(updatedAt), () => null);
+}
+
+/**
  * ProductCard 컴포넌트 - 상품 카드 UI
  */
 function ProductCard({
@@ -152,6 +161,7 @@ function ProductCard({
   isComparing = false,
   onCompareToggle,
   compareDisabled = false,
+  eager = false,
 }: ProductCardProps) {
   /**
    * 원가 표시 여부 결정
@@ -177,21 +187,13 @@ function ProductCard({
   // 표시용 브랜드명: 정규화된 brandName 우선, 없으면 코드 변환
   const displayBrand = brandName || getBrandDisplayName(brand);
 
-  // 캐시된 HTML의 생성 시각과 방문 시각이 달라 상대 시간은 hydration 후에만 표시합니다.
-  const updatedLabel = useSyncExternalStore(subscribeClock, () => formatRelativeTime(updatedAt), () => null);
+  const updatedLabel = useCheckedAgo(updatedAt);
 
   // 외부 사이트로 이동 가능한지(유효한 productUrl인지)
   const hasExternalLink = Boolean(productUrl) && productUrl !== '#';
 
   // 상세 페이지 경로 (Link href와 카드 클릭 모두에서 사용)
   const detailHref = product?.id ? `/product/${product.id}` : '';
-
-  /**
-   * 카드 진입 애니메이션 딜레이(인덱스 순서대로 등장)
-   *
-   * 무한 스크롤로 뒤늦게 붙는 카드까지 인덱스가 커지면 지연이 몇 초씩 쌓이므로,
-   * 한 화면 분량(12개) 주기로 순환시켜 최대 지연을 660ms로 제한합니다.
-   */
 
   return (
     /*
@@ -224,6 +226,8 @@ function ProductCard({
         <Image
           // 상품 CDN이 제공하는 이미지는 최적화 서비스의 한도와 무관하게 표시합니다.
           unoptimized={imageUrl.startsWith('https://')}
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : 'auto'}
           src={imageUrl}
           referrerPolicy="no-referrer"
           onError={({ currentTarget }) => {
@@ -263,15 +267,15 @@ function ProductCard({
         {onCompareToggle && (
           <button
             type="button"
-            className={`${styles.compareButton} ${isComparing ? styles.compareButtonActive : ''}`}
+            className={styles.compareButton}
             // 비교함이 가득 찼고(disabled) 아직 담기지 않은 상품이면 클릭을 막습니다.
             disabled={compareDisabled && !isComparing}
             onClick={() => onCompareToggle(product)}
             aria-pressed={isComparing}
-            aria-label={`${name} ${isComparing ? '비교함에서 빼기' : '비교함에 담기'}`}
+            aria-label={`비교, ${name}`}
             title={compareDisabled && !isComparing ? '비교함이 가득 찼어요 (최대 4개)' : '비교'}
           >
-            {isComparing ? '비교중' : '비교'}
+            비교
           </button>
         )}
 
@@ -327,7 +331,7 @@ function ProductCard({
               target="_blank"
               rel="noopener noreferrer nofollow"
               className={styles.externalCta}
-              aria-label={`${displayBrand} 공식 사이트에서 ${name} 보기 (새 창)`}
+              aria-label={`공식몰 보기, ${name} (새 창)`}
             >
               공식몰 보기
             </a>

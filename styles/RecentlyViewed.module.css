@@ -110,6 +110,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+.price b,
+.discount {
+    font-family: var(--font-number);
+    font-size: 18px;
+}
+
 .discount {
     margin-right: 5px;
     color: var(--color-discount);

@@ -38,6 +38,7 @@ import Image from 'next/image';
 
 // 이 컴포넌트 전용 CSS 모듈
 import styles from '../styles/RecentlyViewed.module.css';
+import { Price } from './ProductCard';
 import { BRAND_METADATA, type Brand } from '../types';
 
 /**
@@ -101,39 +102,6 @@ export default function RecentlyViewed({ products }: RecentlyViewedProps) {
   if (!products || products.length === 0) return null;
 
   /**
-   * formatPrice - 가격을 화면에 표시할 문자열로 변환하는 함수
-   *
-   * price: number | null | undefined
-   * - number: 정상적인 숫자 가격 (예: 29900)
-   * - null: 명시적으로 없는 값 (예: API에서 null을 반환한 경우)
-   * - undefined: 값이 전달되지 않은 경우 (optional 필드)
-   *
-   * typeof price !== 'number':
-   * - typeof 연산자: 값의 타입을 문자열로 반환합니다.
-   *   예: typeof 123 → 'number', typeof 'hello' → 'string', typeof null → 'object'
-   * - null도 typeof null === 'object'이므로 이 검사에서 걸러집니다.
-   * Java 비유: !(price instanceof Number)
-   *
-   * Number.isNaN(price):
-   * - NaN(Not a Number): JavaScript에서 숫자가 아닌 값(0/0, parseInt('abc') 등)
-   * - Number.isNaN()은 엄격하게 NaN만 검사합니다 (전역 isNaN()은 타입 변환 포함)
-   * Java 비유: Double.isNaN(price)
-   *
-   * price.toLocaleString('ko-KR'):
-   * - 숫자를 한국 형식(쉼표 구분)의 문자열로 변환합니다.
-   * - 예: 29900 → '29,900'
-   * - 'ko-KR': 한국어(대한민국) 로케일 설정
-   * Java 비유: String.format("%,d", price) 또는 NumberFormat.getInstance(Locale.KOREA).format(price)
-   */
-  const formatPrice = (price: number | null | undefined) => {
-    if (typeof price !== 'number' || Number.isNaN(price)) {
-      return '가격 정보 없음';
-    }
-    // 메인 카드·상세 페이지의 가격 표기(₩19,900)와 통일
-    return `${price.toLocaleString('ko-KR')}원`;
-  };
-
-  /**
    * JSX 반환 — 최근 본 상품 섹션 UI
    *
    * <section>: HTML5 시맨틱 요소 — 관련 콘텐츠 섹션을 그룹화합니다.
@@ -144,14 +112,14 @@ export default function RecentlyViewed({ products }: RecentlyViewedProps) {
    *   styles.container → 실제 CSS: 'RecentlyViewed_container__xxxx'로 변환됩니다.
    */
   return (
-    <section className={styles.container}>
+    <section className={styles.container} aria-label="최근 본 상품">
       {/**
        * <h3>: 섹션 제목 — "최근 본 상품"
        * h1 > h2 > h3의 계층 구조를 따릅니다.
        * 페이지의 제목(h1), 주요 섹션(h2), 하위 섹션(h3) 순으로 씁니다.
        * SEO와 접근성 모두에 중요한 요소입니다.
        */}
-      <h3 className={styles.title}>최근 본 상품</h3>
+      <h2 className={styles.title}>최근 본 상품</h2>
 
       {/**
        * 가로 스크롤 영역 — 상품 카드들을 가로로 스크롤할 수 있는 컨테이너
@@ -232,7 +200,7 @@ export default function RecentlyViewed({ products }: RecentlyViewedProps) {
                  */}
                 <div className={styles.price}>
                   {!!product.discountRate && <span className={styles.discount}>{product.discountRate}%</span>}
-                  {formatPrice(product.salePrice)}
+                  <Price value={product.salePrice} />
                 </div>
               </div>
             </Link>

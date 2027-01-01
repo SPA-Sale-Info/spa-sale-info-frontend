@@ -9,7 +9,7 @@
  *
  * 표시 내용:
  * - 브랜드 섹션 (서비스명, 소개)
- * - 서비스 링크 (세일 상품, 즐겨찾기)
+ * - 서비스 링크 (세일 상품, 찜, 스타일 가이드)
  * - 정보 링크 (문의하기)
  * - 약관 링크 (개인정보처리방침, 이용약관)
  * - 소셜 미디어 안내
@@ -109,7 +109,7 @@ export default function Footer() {
              * 페이지 구조: h1(페이지 제목) > h2(주요 섹션) > h3(하위 섹션)
              * 검색 엔진은 h태그 계층 구조를 분석합니다.
              */}
-            <h3 className={styles.brand}>DUPE</h3>
+            <h2 className={styles.brand}>DUPE</h2>
             <p className={styles.description}>
               SPA 브랜드 공식몰의 할인 상품을
               모아 보여 드려요.
@@ -118,16 +118,16 @@ export default function Footer() {
 
           {/* 서비스 링크 섹션 */}
           <div className={styles.section}>
-            <h4 className={styles.sectionTitle}>서비스</h4>
+            <h3 className={styles.sectionTitle}>서비스</h3>
             {/**
              * <nav>: 네비게이션 링크 그룹을 의미하는 시맨틱 요소
              * 스크린 리더가 이 영역을 "탐색 메뉴"로 인식합니다.
              */}
-            <nav className={styles.nav}>
+            <nav className={styles.nav} aria-label="서비스">
               {/**
                * Link 컴포넌트: Next.js 내부 링크 (SPA 방식 네비게이션)
                * href="/": 루트 경로 → 메인 페이지(pages/index.tsx)로 이동
-               * href="/favorites": 즐겨찾기 페이지(pages/favorites.tsx)로 이동
+               * href="/favorites": 찜 페이지(pages/favorites.tsx)로 이동
                *
                * 일반 <a href="/">와 달리, Link는 전체 페이지를 다시 불러오지 않고
                * JavaScript로 URL과 컴포넌트만 교체합니다 (더 빠름).
@@ -136,15 +136,18 @@ export default function Footer() {
                 세일 상품
               </Link>
               <Link href="/favorites" className={styles.link}>
-                즐겨찾기
+                찜
+              </Link>
+              <Link href="/style-guide" className={styles.link}>
+                스타일 가이드
               </Link>
             </nav>
           </div>
 
           {/* 정보 링크 섹션 */}
           <div className={styles.section}>
-            <h4 className={styles.sectionTitle}>정보</h4>
-            <nav className={styles.nav}>
+            <h3 className={styles.sectionTitle}>정보</h3>
+            <nav className={styles.nav} aria-label="정보">
               <Link href="/about" className={styles.link}>
                 서비스 소개
               </Link>
@@ -156,8 +159,8 @@ export default function Footer() {
 
           {/* 약관 링크 섹션 */}
           <div className={styles.section}>
-            <h4 className={styles.sectionTitle}>약관</h4>
-            <nav className={styles.nav}>
+            <h3 className={styles.sectionTitle}>약관</h3>
+            <nav className={styles.nav} aria-label="약관">
               <Link href="/privacy" className={styles.link}>
                 개인정보처리방침
               </Link>

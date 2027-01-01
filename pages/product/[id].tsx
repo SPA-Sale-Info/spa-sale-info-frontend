@@ -21,6 +21,7 @@
 import type { GetServerSideProps } from 'next'
 import { useEffect } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import FavoriteButton from '../../components/FavoriteButton'
 import SEO from '../../components/SEO'
 import useFavorites from '../../hooks/useFavorites'
@@ -35,7 +36,7 @@ import NotificationToast from '../../components/NotificationToast'
 import BuySignal from '../../components/BuySignal'
 import PriceForecastSignal from '../../components/PriceForecastSignal'
 import NotificationBell from '../../components/NotificationBell'
-import { Price } from '../../components/ProductCard'
+import { Price, useCheckedAgo } from '../../components/ProductCard'
 import TopBar from '../../components/TopBar'
 import PriceAlertPanel from '../../components/PriceAlertPanel'
 import SimilarProducts from '../../components/SimilarProducts'
@@ -69,8 +70,6 @@ interface ProductDetail extends Product {
   inStock?: boolean;
   material?: string;
   tags?: string[];
-  vibeTags?: string[];
-  vibe?: string | null;
   saleStartDate?: string;
   saleEndDate?: string;
   viewCount?: number;
@@ -154,6 +153,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
 
   const genderMeta = getGenderDisplayMeta(product.gender)
   const brandName = getBrandDisplayName(product.brand)
+  const checkedAgo = useCheckedAgo(product.updatedAt)
 
   return (
     <>
@@ -189,8 +189,8 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
       />
 
       <div className={styles.container}>
-        {/* 공통 상단 바: 뒤로 가기(목록으로) + 알림/공유/찜. 제목은 아래 정보 영역에 크게 보여 줍니다. */}
-        <TopBar backHref="/" backLabel="목록으로">
+        {/* 공통 상단 바: 뒤로 가기(보던 목록으로) + 알림/공유/찜. 제목은 아래 정보 영역에 크게 보여 줍니다. */}
+        <TopBar>
           <NotificationBell />
           <ShareButton
             title={`${product.name} - ${brandName}`}
@@ -204,7 +204,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
           />
         </TopBar>
 
-        <div className={styles.content}>
+        <main className={styles.content}>
           {/* 왼쪽: 이미지 영역 (모바일에서는 화면 폭을 가득 채웁니다) */}
           <div className={styles.imageSection}>
             <div className={styles.imageContainer}>
@@ -247,6 +247,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
                     <Price value={product.salePrice} />
                   </span>
                 </div>
+                {checkedAgo && <p className={styles.checkedAt}>공식몰 가격 {checkedAgo}</p>}
               </div>
             </div>
 
@@ -263,7 +264,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
               {product.inStock === false ? <span>품절</span> : <a
                 href={product.productUrl}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener noreferrer nofollow"
                 className={styles.purchaseButton}
               >
                 {brandName}에서 구매하기
@@ -289,7 +290,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             {/* 상품 상세 정보 */}
             {((product.colors?.length ?? 0) > 0 || (product.sizes?.length ?? 0) > 0 || product.material) && (
               <div className={styles.card}>
-                <h3 className={styles.cardTitle}>상품 정보</h3>
+                <h2 className={styles.cardTitle}>상품 정보</h2>
 
                 {/* 라벨(좌)·값(우) 행 — 구분선 없이 간격으로 나눕니다. */}
                 {(product.colors?.length ?? 0) > 0 && (
@@ -333,20 +334,23 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             {/* 상품 설명 */}
             {product.description && (
               <div className={styles.card}>
-                <h3 className={styles.cardTitle}>상품 설명</h3>
+                <h2 className={styles.cardTitle}>상품 설명</h2>
                 <p className={styles.descriptionText}>{product.description}</p>
               </div>
             )}
 
             {/* 구매 안내 */}
             <div className={styles.card}>
-              <h3 className={styles.cardTitle}>구매 안내</h3>
+              <h2 className={styles.cardTitle}>구매 안내</h2>
               <ul className={styles.infoList}>
-                <li>실시간 가격은 브랜드 사이트에서 확인해 주세요</li>
-                <li>재고와 사이즈는 공식 사이트에서 확인할 수 있어요</li>
-                <li>할인율은 시간에 따라 바뀔 수 있어요</li>
+                <li>최종 가격과 재고는 공식몰에서 확인해 주세요</li>
+                <li>주문, 배송, 교환과 환불은 {brandName} 공식몰에서 해요</li>
               </ul>
             </div>
+
+            <p className={styles.moreLink}>
+              <Link href={`/brands/${product.brand.toLowerCase()}`} prefetch={false}>{brandName} 세일 상품 더 보기</Link>
+            </p>
 
             {/* 조회수 & 좋아요 */}
             {((product.viewCount ?? 0) > 0 || (product.likeCount ?? 0) > 0) && (
@@ -366,7 +370,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
               </div>
             )}
           </div>
-        </div>
+        </main>
 
         {/* 이미지가 비슷한 상품. 이미지 검색을 쓸 수 없으면 같은 카테고리의 세일 상품으로 대체됩니다. */}
         <SimilarProducts

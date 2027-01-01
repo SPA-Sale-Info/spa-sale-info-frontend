@@ -40,8 +40,26 @@
   overflow: hidden;
 }
 
+/* 세로로 긴 사진도 잘리지 않게 전체를 보여 줍니다. */
 .productImage {
-  object-fit: cover;
+  object-fit: contain;
+}
+
+:global([data-theme='dark']) .productImage { filter: brightness(0.9); }
+
+.checkedAt {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--color-text-lighter);
+}
+
+.moreLink { margin: 0; font-size: 15px; font-weight: 600; }
+
+.moreLink a {
+  display: inline-block;
+  padding: 10px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* ── 정보 섹션 ── */
@@ -298,7 +316,7 @@
 }
 
 /* ── 반응형 ── */
-@media (max-width: 1024px) {
+@media (max-width: 768px) {
   .content {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);

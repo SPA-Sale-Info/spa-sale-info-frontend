@@ -34,7 +34,7 @@ const FAVORITES_STORAGE_KEY = 'mat_project_favorites';
 /** 서버 등록을 확인한 상품 ID 목록을 보관하는 키. "다른 곳에서 지운 찜"과 "아직 못 올린 찜"을 구분합니다. */
 const SYNCED_STORAGE_KEY = 'mion_favorites_synced';
 
-const TOGGLE_FAILED_MESSAGE = '찜 상태를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+const TOGGLE_FAILED_MESSAGE = '찜 상태를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
 type FavoriteItem = StoredFavoriteProduct;
 
@@ -181,7 +181,7 @@ export default function useFavorites(): UseFavoritesReturn {
       setWatchlistItems(Object.fromEntries(allServerItems.map((item) => [item.productId, item])));
       setFavorites(nextFavorites);
       if (goneCount > 0) {
-        setLastError(`판매가 끝난 상품 ${goneCount}개를 찜 목록에서 정리했습니다`);
+        setLastError(`판매가 끝난 상품 ${goneCount}개를 찜 목록에서 뺐어요`);
       }
     } finally {
       syncingRef.current = false;

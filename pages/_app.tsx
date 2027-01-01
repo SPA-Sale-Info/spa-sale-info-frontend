@@ -55,6 +55,7 @@ import Footer from '../components/Footer';
 
 // BottomTabBar: 모바일(768px 이하)에서만 보이는 하단 탭바 (홈 / 사진 검색 / 찜 / 알림)
 import BottomTabBar from '../components/BottomTabBar';
+import { trackNavigation } from '../utils/navigation';
 
 // import type: 타입 정보만 가져옵니다. 빌드된 JS에는 포함되지 않습니다.
 // AppProps: { Component: React 컴포넌트, pageProps: 객체 } 구조를 정의
@@ -81,6 +82,9 @@ const numberFont = Barlow_Semi_Condensed({ weight: ['600', '700'], subsets: ['la
  * - pageProps: 해당 페이지의 getServerSideProps 또는 getStaticProps가 반환한 데이터
  */
 function MyApp({ Component, pageProps }: AppProps) {
+  // 뒤로 가기로 왔는지, 사이트 안에서 몇 화면을 거쳤는지 기록합니다(utils/navigation.ts).
+  useEffect(() => trackNavigation(), []);
+
   /**
    * PWA(Progressive Web App) 서비스 워커 등록
    * ─────────────────────────────────────────────────────────

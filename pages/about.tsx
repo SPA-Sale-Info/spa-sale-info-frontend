@@ -21,7 +21,7 @@ export default function About() {
       />
 
       <div className={styles.content}>
-        <TopBar title="DUPE 소개" />
+        <TopBar title="서비스 소개" />
         <main className={styles.main}>
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>공식몰의 할인 상품을 한곳에서 비교하세요</h2>

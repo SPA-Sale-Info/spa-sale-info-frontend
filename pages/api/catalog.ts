@@ -14,7 +14,7 @@ export default async function catalog(req: NextApiRequest, res: NextApiResponse)
       (brands && !brand) || (genders && !gender) || (categories && !category) ||
       (keyword !== undefined && (typeof keyword !== 'string' || keyword.length > 200)) ||
       [maxPrice, minDiscountRate].some(n => n !== undefined && !/^\d{1,10}$/.test(String(n))) ||
-      (sortBy !== 'discount' && sortBy !== 'price' && sortBy !== 'createdAt') ||
+      (sortBy !== 'mixed' && sortBy !== 'discount' && sortBy !== 'price' && sortBy !== 'createdAt') ||
       (sortDirection !== 'asc' && sortDirection !== 'desc')) {
     return res.status(400).json({ success: false })
   }
