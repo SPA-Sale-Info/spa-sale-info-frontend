@@ -28,6 +28,7 @@
  */
 
 import Link from 'next/link';
+import { catalogPhotoPath } from '../utils/imageSearch';
 import { useSyncExternalStore } from 'react';
 import Image from 'next/image';
 
@@ -239,6 +240,12 @@ function ProductCard({
           // 상품 CDN이 제공하는 이미지는 최적화 서비스의 한도와 무관하게 표시합니다.
           unoptimized={imageUrl.startsWith('https://')}
           src={imageUrl}
+          referrerPolicy="no-referrer"
+          onError={({ currentTarget }) => {
+            // CDN 직접 로드 실패 시 허용된 공개 사진만 한 번 더 요청합니다.
+            const fallback = catalogPhotoPath(imageUrl);
+            if (fallback && currentTarget.getAttribute('src') !== fallback) currentTarget.src = fallback;
+          }}
           alt={`${displayBrand} - ${name}`}
           fill
           className={styles.image}
