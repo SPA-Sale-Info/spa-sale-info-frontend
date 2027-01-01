@@ -265,6 +265,8 @@ export default function SearchByImagePage() {
       const { item, photo } = matchPhoto;
       const target = catalogTarget(detected, item.product);
       if (target) {
+        // 단독 상품은 분리 과정에서 지퍼나 단추가 사라질 수 있어 픽셀 대조된 사진을 사용합니다.
+        if (detected.length === 1) target.image = photo;
         target.catalog = item;
         target.webImage = photo;
       } else {

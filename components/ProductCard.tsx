@@ -236,6 +236,8 @@ function ProductCard({
       {/* 이미지 영역 */}
       <div className={styles.imageContainer}>
         <Image
+          // 상품 CDN이 제공하는 이미지는 최적화 서비스의 한도와 무관하게 표시합니다.
+          unoptimized={imageUrl.startsWith('https://')}
           src={imageUrl}
           alt={`${displayBrand} - ${name}`}
           fill

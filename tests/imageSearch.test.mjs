@@ -143,7 +143,7 @@ test('레이어와 하의 선택은 같은 사진에서 서로 다른 검색 대
 
 test('공식 사진 경로와 품번이 일치할 때만 외부 검색용으로 사용한다', () => {
   const photo = 'https://image.uniqlo.com/UQ/ST3/kr/imagesgoods/487883/item/krgoods_08_487883_3x4.jpg';
-  assert.ok(catalogPhotoPath(photo).startsWith('/_next/image?'));
+  assert.equal(catalogPhotoPath(photo), '/api/catalog-photo?url=' + encodeURIComponent(photo));
   for (const invalid of [null, photo + '?private=1', photo.replace('487883', '111111'), photo.replace('.com', '.com.evil.org')]) {
     assert.equal(catalogPhotoPath(invalid), undefined);
   }
