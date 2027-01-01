@@ -1,7 +1,7 @@
 // 세일 종료와 확인 실패를 섞지 않는지 확인합니다.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkedLabel, countByBrand, describeBrandSale, emptyBrandCopy, mixBrands, sortBrandSales } from '../utils/brandSale.ts'
+import { checkedLabel, countByBrand, describeBrandSale, emptyBrandCopy, mixBrands, sortBrandSales, isSaleEnded } from '../utils/brandSale.ts'
 
 test('서버가 종료를 확인한 브랜드만 할인 종료로 안내한다', () => {
   assert.equal(describeBrandSale({ brandType: 'MUJI', saleStatus: 'ENDED' }).message, '현재 할인 중이지 않습니다')
@@ -52,4 +52,15 @@ test('브랜드별 개수와 최대 할인율을 목록에서 센다', () => {
     HM: { saleCount: 2, maxDiscount: 50 },
     ZARA: { saleCount: 1, maxDiscount: 20 },
   })
+})
+
+test('세일이 끝나 마지막 할인 가격만 남은 상품을 안다', () => {
+  const ended = '2027-01-01T07:00:00'
+  assert.equal(isSaleEnded({ onSale: true, discountRate: 40 }), false)
+  assert.equal(isSaleEnded({ onSale: false, discountRate: 40 }), true)
+  // 할인율이 없는 UNIQLO
+  assert.equal(isSaleEnded({ onSale: false, discountRate: 0, saleEndDate: ended, updatedAt: ended }), true)
+  // 종료 뒤 정가를 다시 확인했거나, 세일한 적이 없는 정가 상품
+  assert.equal(isSaleEnded({ onSale: false, discountRate: 0, saleEndDate: ended, updatedAt: '2027-01-04T07:00:00' }), false)
+  assert.equal(isSaleEnded({ onSale: false, discountRate: 0, updatedAt: ended }), false)
 })

@@ -137,7 +137,8 @@
 @media (max-width: 600px) {
   .footer {
     margin-top: var(--space-12);
-    padding: var(--space-8) var(--page-gutter) calc(var(--space-8) + var(--bottom-bar));
+    /* 맨 아래까지 내렸을 때 "맨 위로" 버튼(높이 48px)이 고지 아래의 빈 곳에 오게 합니다. */
+    padding: var(--space-8) var(--page-gutter) calc(var(--space-20) + var(--bottom-bar));
   }
 
   .main {

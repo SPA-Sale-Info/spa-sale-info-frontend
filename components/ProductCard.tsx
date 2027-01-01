@@ -180,6 +180,9 @@ function ProductCard({
     discountRate ||
     (showOriginalPrice ? Math.round(((originalPrice! - effectiveSalePrice) / originalPrice!) * 100) : 0);
 
+  // 세일이 끝나 마지막 할인 가격만 남은 상품
+  const isSaleEnded = Boolean(product.saleEnded);
+
   // 품절 여부: inStock이 명시적으로 false일 때만 품절로 취급합니다.
   // (undefined이면 재고 정보 없음 → 정상 상품처럼 표시)
   const isSoldOut = inStock === false;
@@ -268,8 +271,8 @@ function ProductCard({
           <button
             type="button"
             className={styles.compareButton}
-            // 비교함이 가득 찼고(disabled) 아직 담기지 않은 상품이면 클릭을 막습니다.
-            disabled={compareDisabled && !isComparing}
+            // 가득 찼을 때도 누를 수는 있어야, 왜 안 담기는지 화면이 알려 줄 수 있습니다(휴대폰에는 title이 안 보입니다).
+            aria-disabled={compareDisabled && !isComparing}
             onClick={() => onCompareToggle(product)}
             aria-pressed={isComparing}
             aria-label={`비교, ${name}`}
@@ -309,11 +312,14 @@ function ProductCard({
         </h3>
 
         {/* 가격: 정가(취소선) 아래에 할인율과 할인가를 크게. 숫자만 가격표 서체를 씁니다. */}
-        {showOriginalPrice && (
+        {showOriginalPrice && !isSaleEnded && (
           <s className={styles.originalPrice}><Price value={originalPrice} /></s>
         )}
+        {/* 정가 자리를 비워 두면 할인 상품이 맞는지 알 수 없어, 정가를 모르거나 세일이 끝났다는 것을 적습니다. */}
+        {isSaleEnded ? <span className={styles.priceNote}>할인 종료, 마지막 할인가</span>
+          : !originalPrice && <span className={styles.priceNote}>정가 정보 없음</span>}
         <div className={styles.priceContainer}>
-          {calculatedDiscountRate > 0 && (
+          {calculatedDiscountRate > 0 && !isSaleEnded && (
             <span className={styles.discountRate}>{calculatedDiscountRate}%</span>
           )}
           <span className={styles.salePrice}><Price value={effectiveSalePrice} /></span>

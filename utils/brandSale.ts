@@ -111,3 +111,17 @@ export function countByBrand(entries: CatalogRow[]): Record<string, { saleCount:
   }
   return counts;
 }
+
+/**
+ * 상품의 세일이 끝나 마지막 할인 가격만 남아 있는지.
+ *
+ * 세일이 끝나면 서버는 가격을 그대로 두고 onSale을 false로, saleEndDate를 그 시각으로 바꿉니다.
+ * 할인율이 없는 UNIQLO는 종료 날짜로 압니다. 그 뒤 정가를 다시 확인했으면(updatedAt이 더 늦으면)
+ * 지금 가격이 맞으므로 끝난 세일로 보지 않습니다.
+ */
+export function isSaleEnded(product: {
+  onSale: boolean; discountRate: number; saleEndDate?: string | null; updatedAt?: string | null;
+}): boolean {
+  if (product.onSale) return false;
+  return product.discountRate > 0 || Boolean(product.saleEndDate && (product.updatedAt ?? '') <= product.saleEndDate);
+}

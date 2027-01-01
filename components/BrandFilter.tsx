@@ -45,18 +45,20 @@ export default function BrandFilter({ sales, total, selectedBrand, onBrandChange
    * 마우스를 올리거나 키보드로 옮겨 가면 이름 오른쪽에 뜹니다. 아래에 띄우면 다음 브랜드를 가립니다.
    * 목록이 세로 스크롤 영역 안에 있어 밖으로 나가면 잘리므로, 화면 기준 좌표(position: fixed)로 그립니다.
    */
-  const [note, setNote] = useState<{ brand: Brand; top: number; left: number } | null>(null);
+  const [note, setNote] = useState<{ brand: Brand; item: HTMLElement; top: number; left: number } | null>(null);
   const openNote = (brand: Brand, item: HTMLElement) => {
     const { top, right } = item.getBoundingClientRect();
-    setNote({ brand, top, left: right });
+    setNote({ brand, item, top, left: right });
   };
 
   // 화면 기준 좌표라 스크롤하면 항목과 떨어집니다. 스크롤하거나 Esc를 누르면 닫습니다.
+  // 키보드로 옮겨 와 있으면 닫지 않고 따라갑니다. Tab을 누르면 브라우저가 항목이 보이게 스크롤하기 때문입니다.
   // 세 번째 값 true(capture)가 있어야 목록 안쪽만 스크롤할 때도 알 수 있습니다.
   useEffect(() => {
     if (!note) return undefined;
     const dismiss = (event: Event) => {
-      if (!(event instanceof KeyboardEvent) || event.key === 'Escape') setNote(null);
+      if (event.type === 'scroll' && note.item.querySelector(':focus-visible')) openNote(note.brand, note.item);
+      else if (!(event instanceof KeyboardEvent) || event.key === 'Escape') setNote(null);
     };
     window.addEventListener('scroll', dismiss, true);
     window.addEventListener('keydown', dismiss);

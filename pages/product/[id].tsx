@@ -154,6 +154,8 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
   const genderMeta = getGenderDisplayMeta(product.gender)
   const brandName = getBrandDisplayName(product.brand)
   const checkedAgo = useCheckedAgo(product.updatedAt)
+  // 세일이 끝나면 서버에는 마지막 할인 가격만 남습니다. 지금 살 수 있는 가격처럼 보이지 않게 합니다.
+  const isSaleEnded = Boolean(product.saleEnded)
 
   return (
     <>
@@ -176,7 +178,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             '@type': 'Brand',
             name: brandName,
           },
-          offers: {
+          offers: isSaleEnded ? undefined : {
             '@type': 'Offer',
             price: product.salePrice,
             priceCurrency: 'KRW',
@@ -194,7 +196,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
           <NotificationBell />
           <ShareButton
             title={`${product.name} - ${brandName}`}
-            text={`${product.discountRate}% 할인! ${product.name} 확인해보세요.`}
+            text={`${product.discountRate > 0 && !isSaleEnded ? `${product.discountRate}% 할인! ` : ''}${product.name} 확인해보세요.`}
           />
           <FavoriteButton
             product={product}
@@ -234,11 +236,17 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
 
               {/* 정가(취소선) 아래에 할인율과 할인가. 숫자는 목록 카드와 같은 가격표 서체입니다. */}
               <div className={styles.priceSection}>
+                {isSaleEnded && (
+                  <p className={styles.saleEnded}>
+                    <strong>할인이 끝났어요.</strong> 아래는 마지막으로 확인한 할인 가격이에요. 지금 가격은 공식몰에서 확인해 주세요.
+                  </p>
+                )}
+                {!product.originalPrice && <span className={styles.originalPrice}>정가 정보 없음</span>}
                 {product.originalPrice > product.salePrice && (
                   <s className={styles.originalPrice}><Price value={product.originalPrice} /></s>
                 )}
                 <div className={styles.priceRow}>
-                  {product.discountRate > 0 && (
+                  {product.discountRate > 0 && !isSaleEnded && (
                     <span className={styles.discountRate} aria-label={`${product.discountRate}퍼센트 할인`}>
                       {product.discountRate}%
                     </span>
@@ -253,11 +261,13 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
 
             {/* 가격 정보: 추적 기간 기준 현재 가격의 위치 + 추가 인하 확률.
                 둘 다 보여줄 것이 없으면 :empty 규칙으로 숨겨집니다. */}
-            <div className={styles.signals}>
-              <BuySignal productId={String(product.id)} />
-              {/* 같은 브랜드의 인하 간격으로 추정한 추가 인하 확률 (지원 브랜드만, 아니면 그리지 않음) */}
-              <PriceForecastSignal productId={String(product.id)} />
-            </div>
+            {!isSaleEnded && (
+              <div className={styles.signals}>
+                <BuySignal productId={String(product.id)} />
+                {/* 같은 브랜드의 인하 간격으로 추정한 추가 인하 확률 (지원 브랜드만, 아니면 그리지 않음) */}
+                <PriceForecastSignal productId={String(product.id)} />
+              </div>
+            )}
 
             {/* 구매 버튼: 데스크톱은 이 자리의 큰 버튼, 모바일은 탭바 위에 고정된 하단 바로 바뀝니다(CSS). */}
             <div className={styles.actions} data-bottom-bar="buy">
@@ -324,7 +334,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
                   <div className={styles.specItem}>
                     <div className={styles.specLabel}>재고</div>
                     <div className={styles.specValue}>
-                      {product.inStock ? '재고 있음' : '품절'}
+                      {isSaleEnded ? '공식몰에서 확인' : product.inStock ? '재고 있음' : '품절'}
                     </div>
                   </div>
                 )}
@@ -374,6 +384,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
 
         {/* 이미지가 비슷한 상품. 이미지 검색을 쓸 수 없으면 같은 카테고리의 세일 상품으로 대체됩니다. */}
         <SimilarProducts
+          category={product.category}
           productId={String(product.id)}
           isFavorite={isFavorite}
           onFavoriteToggle={toggleFavorite}

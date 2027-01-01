@@ -788,6 +788,9 @@
 }
 
 @media (max-width: 640px) {
+  /* 아래에 비교함이 떠 있어도 안내와 버튼이 보이게 위쪽을 줄입니다. */
+  .emptyState { padding-block: var(--space-8); }
+
   /* 모바일 2열 고정 — 3열은 이미지가 너무 작아 옷을 알아보기 어렵습니다. */
   .productsGrid,
   .collectionGrid,

@@ -119,7 +119,7 @@
 }
 
 /* 비교함이 가득 차면 더 담을 수 없습니다. */
-.compareButton:disabled {
+.compareButton[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -229,6 +229,14 @@
 }
 
 .originalPrice b { font-size: 15px; font-weight: 600; }
+
+/* 정가 자리에 적는 짧은 설명 */
+.priceNote {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-lighter);
+}
 
 /* ── 하단 행: 갱신 시각(좌) + 외부 몰 링크(우) ── */
 .cardFooter {

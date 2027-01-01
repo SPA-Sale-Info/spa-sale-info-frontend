@@ -190,6 +190,8 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
   const loadedKey = useRef(restored ? filterKey : NO_FILTERS_KEY)
   // 마지막 검색이 바꾼 조건. 다음 검색 때 먼저 풀어야 이전 검색의 브랜드·가격이 남지 않습니다.
   const searched = useRef<Partial<ListFilters>>(restored?.searched ?? {})
+  // 조건마다 그때의 searched를 적어 둡니다. 뒤로 가기로 돌아왔을 때 다시 꺼냅니다.
+  const searchedAt = useRef<Record<string, Partial<ListFilters>>>({})
   // "상품 더 보기"를 눌렀을 때, 새로 붙은 첫 상품으로 포커스를 옮기기 위한 순번
   const focusAt = useRef<number | null>(null)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)   // 화면 아래에 닿았는지 감지하는 요소
@@ -211,6 +213,14 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
     isComparing,
     isFull: isCompareFull,
   } = useCompare()
+
+  const [isCompareNoticeVisible, setIsCompareNoticeVisible] = useState(false)
+  // 함수가 바뀌면 토스트의 4초 타이머가 다시 시작하므로 고정해 둡니다.
+  const hideCompareNotice = useCallback(() => setIsCompareNoticeVisible(false), [])
+  const handleCompareToggle = (product: Parameters<typeof toggleCompare>[0]) => {
+    if (isCompareFull && !isComparing(product.id)) setIsCompareNoticeVisible(true)
+    else toggleCompare(product)
+  }
 
   // 브랜드 세일 현황. 첫 화면 HTML에 이미 들어 있고, 정적 페이지가 5분마다 다시 만들어지며 갱신됩니다.
   const brandSales = useMemo(() => sortBrandSales(sales), [sales])
@@ -335,6 +345,8 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
   useEffect(() => {
     if (loadedKey.current === filterKey) return
     loadedKey.current = filterKey
+    // 뒤로 가기 때는 아래 popstate보다 여기가 먼저 실행되므로, 이미 적어 둔 기록은 덮지 않습니다.
+    searchedAt.current[filterKey] ??= searched.current
     // 공유받은 주소로 들어왔을 때 검색창에도 검색어를 보여 줍니다.
     if (filters.keyword) setSearchInput(previous => previous || filters.keyword)
     // 목록 아래쪽에서 조건을 바꿨다면 새 결과의 첫 상품이 보이도록 올려 줍니다.
@@ -461,9 +473,10 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
   useEffect(() => {
     const onPopState = () => {
       if (window.location.pathname !== '/') return
-      setSearchInput(new URLSearchParams(window.location.search).get('q') ?? '')
+      const popped = readFilters(Object.fromEntries(new URLSearchParams(window.location.search)))
+      setSearchInput(popped.keyword)
       setSearchNotice(null)
-      searched.current = {}
+      searched.current = searchedAt.current[JSON.stringify(popped)] ?? {}
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -489,7 +502,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
    */
   const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const { keyword, brand, gender, category, maxPrice, minDiscount } = parseSearchQuery(searchInput.trim())
+    const { keyword, brand, gender, category, maxPrice, minDiscount, ignoredMinPrice } = parseSearchQuery(searchInput.trim())
     const isCollected = brandSales.some(row => row.brandType === brand)
     const found: Partial<ListFilters> = {
       keyword,
@@ -503,6 +516,8 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
     searched.current = found
     if (brand && brand !== 'all' && !isCollected) {
       setSearchNotice(`${BRAND_METADATA[brand].name} 상품은 아직 모으지 않아요. 수집을 준비하고 있어요.`)
+    } else if (ignoredMinPrice) {
+      setSearchNotice('가격은 “5만원 이하”처럼 최대 금액으로만 찾을 수 있어요. 최소 금액은 빼고 찾았어요.')
     }
     // 모바일에서는 입력창에서 포커스가 빠져야 키보드가 내려가고 결과가 보입니다.
     focusResults()
@@ -917,7 +932,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
                         isFavorite={isFavorite(product.id)}
                         onFavoriteToggle={toggleFavorite}
                         isComparing={isComparing(product.id)}
-                        onCompareToggle={toggleCompare}
+                        onCompareToggle={handleCompareToggle}
                         compareDisabled={isCompareFull}
                       />
                     ))
@@ -1007,6 +1022,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
 
       {/* 찜을 서버에 저장하지 못했거나 정리한 상품이 있을 때 알려줍니다. */}
       <NotificationToast message={favoriteNotice ?? ''} isVisible={Boolean(favoriteNotice)} onClose={clearFavoriteNotice} />
+      <NotificationToast message="비교는 4개까지 담을 수 있어요. 하나를 빼고 담아 주세요." isVisible={isCompareNoticeVisible} onClose={hideCompareNotice} />
     </div >
   )
 }

@@ -23,7 +23,7 @@ export const NO_FILTERS: ListFilters = {
 };
 
 const GENDER_LABEL: Record<Gender, string> = { MAN: '남성', WOMAN: '여성', UNISEX: '공용' };
-const CATEGORY_LABEL: Record<Category, string> = { TOP: '상의', BOTTOM: '하의', OUTER: '아우터', SHOES: '신발', ETC: '기타' };
+const CATEGORY_LABEL: Record<Category, string> = { TOP: '상의·원피스', BOTTOM: '하의', OUTER: '아우터', SHOES: '신발', ETC: '기타' };
 
 /** 주소의 쿼리를 읽습니다. 사람이 고칠 수 있는 값이라 모르는 값은 버리고 기본값을 씁니다. */
 export function readFilters(query: Record<string, string | string[] | undefined>): ListFilters {

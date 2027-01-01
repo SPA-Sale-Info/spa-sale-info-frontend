@@ -35,6 +35,7 @@ export interface ParsedQuery {
   category?: Category | 'all';
   maxPrice?: number;        // "N원 이하" → 최대 가격
   minDiscount?: number;     // "N% 이상" → 최소 할인율
+  ignoredMinPrice?: boolean; // "N원 이상"처럼 지원하지 않는 최소 가격을 뺐으면 true
 }
 
 /**
@@ -83,6 +84,16 @@ const AMBIGUOUS = /가디건|카디건|베스트|조끼|집업/;
  */
 const normalize = (s: string): string => s.toLowerCase().replace(/[\s\-&]/g, '');
 
+/** 여러 가지로 적은 금액을 "숫자+원" 한 가지로 바꿉니다. "3만5천" → "35000원", "5~10만원" → "100000원"(범위는 뒤쪽 금액) */
+const plainPrices = (text: string): string => text
+  .replace(/(\d),(?=\d{3})/g, '$1')
+  // "5만 원피스"의 '원'은 금액이 아닙니다.
+  .replace(/(\d+(?:\.\d+)?)\s*만(?:\s*(\d)\s*천|\s*(\d{4})(?!\d))?(?:\s*원(?!피스))?/g, (_, man, thousand = 0, rest = 0) =>
+    `${Math.round(Number(man) * 10000) + Number(thousand) * 1000 + Number(rest)}원 `)
+  .replace(/(\d)\s*천\s*원/g, (_, thousand) => `${thousand}000원 `)
+  .replace(/(\d{4,})\s*원(?!피스)/g, '$1원 ')
+  .replace(/\d+\s*원?\s*[~-]\s*(?=\d{4,}원)/g, '');
+
 /**
  * parseSearchQuery - 자연어 검색어를 필터 조건으로 변환합니다.
  *
@@ -92,23 +103,21 @@ const normalize = (s: string): string => s.toLowerCase().replace(/[\s\-&]/g, '')
 export function parseSearchQuery(raw: string): ParsedQuery {
   const result: ParsedQuery = { keyword: '' };
   // 남은 텍스트(여기서 필터로 인식된 부분을 점점 제거해 나갑니다)
-  let remaining = ` ${raw.replace(/(\d),(?=\d{3})/g, '$1')} `;
+  let remaining = ` ${plainPrices(raw)} `;
 
-  // ── 1) 가격 ── "5만원 이하", "3만5천원 미만", "50,000원까지", 그리고 "10만원 코트"처럼 금액만 적은 경우
-  // "5만원 이상"은 최대 가격이 아니므로 읽지 않습니다.
-  const NOT_MINIMUM = '(?!\\s*(?:\\d\\s*천)?\\s*원?\\s*(?:이상|부터|넘))';
-  const LIMIT = '(?:\\s*(이하|이내|미만|까지|아래|밑|짜리|under|대(?![가-힣])))?';
-  const manMatch = remaining.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*만(?:\\s*(\\d)\\s*천)?(?:\\s*원)?${NOT_MINIMUM}${LIMIT}`, 'i'));
-  const wonMatch = manMatch ? null
-    : remaining.match(new RegExp(`(\\d{4,})\\s*(?:원${NOT_MINIMUM}${LIMIT}|(?=이하|이내|미만|까지|아래|밑|under)${LIMIT})`, 'i'));
-  if (manMatch) {
-    const price = Math.round(Number(manMatch[1]) * 10000) + Number(manMatch[2] ?? 0) * 1000;
-    // "3만원대"는 39,999원까지입니다.
-    result.maxPrice = manMatch[3] === '대' ? price + 9999 : price;
-    remaining = remaining.replace(manMatch[0], ' ');
-  } else if (wonMatch) {
-    result.maxPrice = Number(wonMatch[1]);
-    remaining = remaining.replace(wonMatch[0], ' ');
+  // ── 1) 가격 ── "5만원 이하", "50,000원까지", "3만원대", 그리고 "10만원 코트"처럼 금액만 적은 경우
+  // 최소 가격 조건은 없어서 "5만원 이상"은 빼고, 화면이 그렇게 알려 줍니다.
+  const minimum = /\d{4,}원\s*(?:이상|부터|초과|넘는|넘게|~)/;
+  if (minimum.test(remaining)) {
+    result.ignoredMinPrice = true;
+    remaining = remaining.replace(minimum, ' ');
+  }
+  const limit = remaining.match(/(\d{4,})(?:원|(?=\s*(?:이하|이내|미만|까지|아래|밑|under)))(?:\s*(이하|이내|미만|까지|아래|밑|짜리|under|대(?![가-힣])))?/i);
+  if (limit) {
+    const price = Number(limit[1]);
+    // "3만원대"는 39,999원까지, "5천원대"는 5,999원까지입니다.
+    result.maxPrice = limit[2] === '대' ? price + (price % 10000 === 0 ? 9999 : 999) : price;
+    remaining = remaining.replace(limit[0], ' ');
   }
 
   // ── 2) 할인율: "30% 이상", "30프로 이상", "반값" ──
@@ -134,7 +143,8 @@ export function parseSearchQuery(raw: string): ParsedQuery {
       break;
     }
     // "유니클로니트"처럼 붙여 쓴 경우. 뒤가 옷 이름일 때만 나눕니다("코스튬"은 COS가 아닙니다).
-    const prefix = Object.keys(BRAND_KEYWORDS).find(name => /^[가-힣]/.test(name) && token.startsWith(name)
+    // "무지티"는 무늬 없는 티라는 뜻으로 더 많이 쓰므로 나누지 않습니다.
+    const prefix = Object.keys(BRAND_KEYWORDS).find(name => /^[가-힣]/.test(name) && name !== '무지' && token.startsWith(name)
       && (GENERIC_WORDS.includes(token.slice(name.length)) || categoryFromName(token.slice(name.length))));
     if (prefix) {
       result.brand = BRAND_KEYWORDS[prefix];

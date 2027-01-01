@@ -9,7 +9,7 @@ import type { Category } from '../types';
 const CATEGORIES: { code: Category | 'all'; label: string }[] = [
   { code: 'all', label: '전체' },
   { code: 'OUTER', label: '아우터' },
-  { code: 'TOP', label: '상의' },
+  { code: 'TOP', label: '상의·원피스' },
   { code: 'BOTTOM', label: '하의' },
   { code: 'SHOES', label: '신발' },
   { code: 'ETC', label: '기타' },

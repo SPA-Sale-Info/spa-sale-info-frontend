@@ -12,7 +12,7 @@ type WordCategory = 'TOP' | 'BOTTOM' | 'OUTER' | 'SHOES' | 'ETC';
 
 /** 같은 뜻의 다른 표기를 한 가지로 맞춥니다. 상품명과 검색어 양쪽에 같은 규칙을 적용해야 서로 찾습니다. */
 const SPELLING: [RegExp, string][] = [
-  [/재킷/g, '자켓'],
+  [/재킷|쟈켓/g, '자켓'],
   [/카디건/g, '가디건'],
   [/청바지/g, '진'],
   [/원피스/g, '드레스'],
@@ -23,10 +23,16 @@ const SPELLING: [RegExp, string][] = [
   [/반바지|숏츠/g, '쇼츠'],
   [/린넨/g, '리넨'],
   [/목도리/g, '머플러'],
+  [/숏 ?슬리브|쇼트 ?슬리브|반소매/g, '반팔'],
+  [/롱 ?슬리브|긴소매/g, '긴팔'],
+  // "반팔티"라고 붙여 써도 "반팔 티셔츠", "반팔 니트 티"를 찾게 띄웁니다.
+  [/(반팔|긴팔)티/g, '$1 티'],
 ];
 
 /** 색 이름. 몰마다 '블랙', 'BLACK', '검정'처럼 다르게 적어서 한 가지로 맞춥니다. */
 const COLORS: [RegExp, string][] = [
+  // 겉옷 이름인 블루종이 '블루' 검색에 걸리지 않게 먼저 바꿉니다.
+  [/블루종/g, 'blouson'],
   [/검정|검은|까만|\bblack\b/g, '블랙'],
   [/흰|하얀|\bwhite\b/g, '화이트'],
   [/회색|\bgr[ae]y\b/g, '그레이'],
@@ -61,7 +67,9 @@ const WORDS: Record<WordCategory, string> = {
   ETC: '백 백팩 벨트 모자 캡 비니 햇 머플러 스카프 장갑 양말 삭스 타이 목걸이 네크리스 귀걸이 이어링 반지 팔찌 브레이슬릿 뱅글 헤어핀 반다나 글러브 클러치 선글라스 지갑 팬티 브라 브라렛 브리프 복서 박서 트렁크 트렁크스 타이츠 타이즈 스타킹 비키니 수영복 파자마 파우치 케이스 bag belt cap hat scarf socks',
 };
 const ENTRIES = (Object.keys(WORDS) as WordCategory[])
-  .flatMap(category => WORDS[category].split(' ').map(word => [word, category] as const));
+  .flatMap(category => WORDS[category].split(' ').map(word => [word, category] as const))
+  // '팬티'가 '티'로 읽히지 않게 긴 단어부터 맞춰 봅니다.
+  .sort(([a], [b]) => b.length - a.length);
 
 /**
  * 이름에서 종류를 정합니다. 모르면 null.

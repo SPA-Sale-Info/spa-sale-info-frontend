@@ -201,6 +201,12 @@ html:has(dialog:modal) {
   padding-right: var(--scrollbar);
 }
 
+/* Firefox는 아래 ::-webkit-scrollbar를 쓰지 않아 폭이 기기마다 다릅니다. 브라우저가 자리를 비워 두게 합니다. */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-gutter: stable; }
+  html:has(dialog:modal) { padding-right: 0; }
+}
+
 body {
   font-family: var(--font-body);
   line-height: 1.6;

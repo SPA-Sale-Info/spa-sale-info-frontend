@@ -56,11 +56,12 @@ export default function CompareTray({ items, onRemove, onClear }: CompareTrayPro
 
   /**
    * 빼기 버튼은 누르는 순간 사라져 포커스가 페이지 맨 앞으로 돌아갑니다.
-   * 남은 상품이 있으면 "비교하기" 버튼으로, 비었으면 상품 목록으로 먼저 옮겨 둡니다.
+   * 둘 이상 남으면 "비교하기", 하나 남으면 "비우기" 버튼으로, 비었으면 상품 목록으로 먼저 옮겨 둡니다.
    */
   const compareRef = useRef<HTMLButtonElement>(null);
+  const clearRef = useRef<HTMLButtonElement>(null);
   const keepFocus = (left: number) => {
-    if (left > 0) compareRef.current?.focus();
+    if (left > 0) (left > 1 ? compareRef : clearRef).current?.focus();
     else document.getElementById('products')?.focus({ preventScroll: true });
   };
 
@@ -90,10 +91,12 @@ export default function CompareTray({ items, onRemove, onClear }: CompareTrayPro
             </li>
           ))}
         </ul>
-        <button type="button" className={styles.clearBtn} onClick={() => { keepFocus(0); onClear(); }}>비우기</button>
-        <button type="button" ref={compareRef} className={styles.compareBtn} onClick={() => dialogRef.current?.showModal()}>
-          {items.length}개 비교하기
-        </button>
+        <button type="button" ref={clearRef} className={styles.clearBtn} onClick={() => { keepFocus(0); onClear(); }}>비우기</button>
+        {items.length > 1 ? (
+          <button type="button" ref={compareRef} className={styles.compareBtn} onClick={() => dialogRef.current?.showModal()}>
+            {items.length}개 비교하기
+          </button>
+        ) : <p className={styles.hint}>하나 더 담으면 비교할 수 있어요</p>}
       </section>
 
       {/* 비교 표. 바깥 <dialog>에는 여백이 없어서, 안쪽이 아닌 곳을 누르면 곧 배경을 누른 것입니다. */}

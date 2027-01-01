@@ -221,6 +221,7 @@ export interface Product {
   originalPrice: number;    // 원가 (할인 전 가격)
   salePrice: number;        // 할인가 (현재 판매가)
   discountRate: number;     // 할인율 (0~100 사이의 정수, 단위: %)
+  saleEnded?: boolean;      // 세일이 끝나 마지막 할인 가격만 남은 상품 (utils/brandSale.ts)
   imageUrl: string;         // 대표 이미지 URL
   productUrl: string;       // 브랜드 공식 사이트 상품 상세 링크
   // ?: optional 필드 — 백엔드가 항상 주지 않을 수 있습니다.
@@ -243,6 +244,7 @@ export interface ApiProduct {
   originalPrice?: number | string | null;
   salePrice?: number | string | null;
   currentPrice?: number | string | null;
+  onSale?: boolean | null;
   discountRate?: number | string | null;
   imageUrl?: unknown;
   imageUrls?: unknown;
@@ -272,6 +274,7 @@ export interface NormalizedProduct extends Product {
   price: number;
   currentPrice: number;
   onSale: boolean;
+  saleEnded: boolean;
   imageUrls: string[];
   colors: string[];
   sizes: string[];

@@ -2,6 +2,7 @@ import {
   BRAND_METADATA,
   isBrand,
 } from '../types';
+import { isSaleEnded } from './brandSale';
 import { categoryFromName } from './productWords';
 import type {
   ApiProduct,
@@ -177,6 +178,9 @@ export const normalizeProduct = (product: ApiProduct = {}): NormalizedProduct =>
   const colors = normalizeStringArray(product.colors);
   const sizes = normalizeStringArray(product.sizes);
 
+  // 저장해 둔 옛 찜·비교 상품처럼 onSale이 없으면 할인율로 봅니다.
+  const onSale = product.onSale ?? discountRate > 0;
+
   return {
     id,
     brand,
@@ -196,7 +200,8 @@ export const normalizeProduct = (product: ApiProduct = {}): NormalizedProduct =>
     price: salePrice,
     currentPrice: salePrice,
     discountRate,
-    onSale: discountRate > 0,
+    onSale,
+    saleEnded: isSaleEnded({ onSale, discountRate, saleEndDate: product.saleEndDate, updatedAt: product.updatedAt }),
     imageUrl,
     imageUrls: imageUrls.length > 0 ? imageUrls : [imageUrl],
     productUrl: product.productUrl || '#',

@@ -12,12 +12,13 @@
 import { useEffect, useState } from 'react';
 import styles from '../styles/SimilarProducts.module.css';
 import ProductCard from './ProductCard';
-import type { NormalizedProduct, Product } from '../types';
+import type { Category, NormalizedProduct, Product } from '../types';
 import { normalizeProduct } from '../utils/productNormalization';
 import { getSimilarProducts } from '../utils/userApi';
 
 interface SimilarProductsProps {
   productId: string;
+  category: Category;
   isFavorite: (productId: string | number) => boolean;
   onFavoriteToggle: (product: Product) => void;
 }
@@ -27,7 +28,7 @@ interface SimilarState {
   products: NormalizedProduct[];
 }
 
-export default function SimilarProducts({ productId, isFavorite, onFavoriteToggle }: SimilarProductsProps) {
+export default function SimilarProducts({ productId, category, isFavorite, onFavoriteToggle }: SimilarProductsProps) {
   const [state, setState] = useState<SimilarState | null>(null);
 
   useEffect(() => {
@@ -41,7 +42,12 @@ export default function SimilarProducts({ productId, isFavorite, onFavoriteToggl
         }
         const products = result.items
           .map((item) => normalizeProduct(item.product))
-          .filter((product) => product.id && product.id !== productId);
+          .filter((product) => product.id && product.id !== productId)
+          // 세일이 끝난 상품은 추천하지 않습니다.
+          .filter((product) => !product.saleEnded)
+          // 서버 분류를 모르는 상품은 반바지에 드레스가 나오기도 해서, 상품명으로 본 종류가 같은 것만 남깁니다.
+          // '기타'는 가방과 속옷이 섞여 있어 같은 종류라고 할 수 없습니다.
+          .filter((product) => result.strategy === 'IMAGE' || (category !== 'ETC' && product.category === category));
         setState({
           title: result.strategy === 'IMAGE' ? '비슷한 상품' : '같은 카테고리의 세일 상품',
           products,
@@ -53,7 +59,7 @@ export default function SimilarProducts({ productId, isFavorite, onFavoriteToggl
     return () => {
       cancelled = true;
     };
-  }, [productId]);
+  }, [productId, category]);
 
   if (!state || state.products.length === 0) {
     return null;
