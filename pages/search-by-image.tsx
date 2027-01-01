@@ -26,7 +26,7 @@ import type { NormalizedProduct, WebImageSearchResult } from '../types';
 import { ApiRequestError } from '../utils/api';
 import {
   CATEGORY_FILTERS, GENDER_FILTERS, MAX_IMAGE_EDGE,
-  shoppingQuery, shoppingLinks, describeDetection, describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
+  shoppingQuery, shoppingLinks, describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
   purchasableColor, catalogPhotoPath, catalogTarget, samePhoto, matchingPart, purchasable, fitWithin, safeHttpUrl, validateImageFile,
 } from '../utils/imageSearch';
 import type { SearchView, WebView } from '../utils/imageSearch';
@@ -93,7 +93,6 @@ export default function SearchByImagePage() {
   const [inputError, setInputError] = useState<string | null>(null);
   const [view, setView] = useState<SearchView | null>(null);
   const [query, setQuery] = useState('');
-  const [detection, setDetection] = useState<string | null>(null);
   // 업로드 전에 추론 서버를 깨워 첫 검색의 지연을 줄입니다.
   useEffect(() => {
     fetch('/api/v1/products/search/by-image/warmup').catch(() => undefined);
@@ -102,7 +101,7 @@ export default function SearchByImagePage() {
   // 원본은 이 탭에만 보관해 영역을 바꿔도 JPEG가 반복 압축되지 않게 합니다.
   const [parts, setParts] = useState<GarmentPart[]>([]);
   const [selected, setSelected] = useState<GarmentPart | null>(null);
-  const [products, setProducts] = useState<(NormalizedProduct & { details?: string[]; catalogImageUrl?: string | null })[]>([]);
+  const [products, setProducts] = useState<(NormalizedProduct & { catalogImageUrl?: string | null })[]>([]);
   const [categoryIndex, setCategoryIndex] = useState(0);
   const [genderIndex, setGenderIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -146,11 +145,9 @@ export default function SearchByImagePage() {
         result.items = [item, ...result.items.filter(({ product }) => product.id !== item.product.id
           && (product.brandType !== item.product.brandType || product.name !== item.product.name))].slice(0, 12);
       }
-      setProducts(result.items.map((item) => ({ ...normalizeProduct(item.product), details: item.matchedDetails, catalogImageUrl: item.catalogImageUrl })).filter((product) => product.id));
+      setProducts(result.items.map((item) => ({ ...normalizeProduct(item.product), catalogImageUrl: item.catalogImageUrl })).filter((product) => product.id));
       setQuery(shoppingQuery(result, category, part.name));
       setView(describeSearchOutcome(result));
-      setDetection(result.items[0]?.catalogImageUrl
-        ? '첫 상품은 원본 사진과 대조했어요. 나머지는 비슷한 상품이에요.' : describeDetection(result));
     } catch (error) {
       if (requestId !== requestIdRef.current) {
         return;
@@ -205,7 +202,6 @@ export default function SearchByImagePage() {
     setCategoryIndex(category);
     setSelected(part);
     setComparison('');
-    setDetection(null);
     setProducts([]);
     void runSearch(part, category, genderIndex);
     if (preparedRef.current !== part) {
@@ -419,7 +415,7 @@ export default function SearchByImagePage() {
                   <h2>사진 속 옷 <span>{parts.length}</span></h2>
                   <p className={styles.note}>{parts.length > 1
                     ? '찾고 싶은 옷을 누르면 해당 옷으로 다시 검색해요.'
-                    : selected.catalog ? '원본과 대조한 상품 사진이에요.' : '밝은 영역의 옷으로 비슷한 상품을 찾아요.'}</p>
+                    : selected.catalog ? '검색할 상품 사진이에요.' : '밝은 영역의 옷으로 비슷한 상품을 찾아요.'}</p>
                   <div className={styles.parts} role="group" aria-label="사진 속 옷 선택">
                     {parts.map(part => (
                       <button type="button" key={part.id} aria-pressed={part === selected}
@@ -433,7 +429,7 @@ export default function SearchByImagePage() {
                 </div>
               )}
               <p id="upload-help" className={styles.note}>
-                사진은 저장하지 않아요. Google Cloud Vision에는 분리한 옷 사진이나 일치 후보의 공개 상품 사진을 보내요.
+                사진은 저장하지 않아요. Google Cloud Vision에는 분리한 옷 사진이나 공개 상품 사진을 보내요.
               </p>
               {previewUrl && (
                 <button type="button" className={styles.ghostButton} onClick={() => fileInputRef.current?.click()}>
@@ -480,7 +476,7 @@ export default function SearchByImagePage() {
               {/* eslint-disable-next-line @next/next/no-img-element -- 픽셀을 대조한 공개 상품 사진 */}
               <img src={catalogPhotoPath(selected.catalog.catalogImageUrl)} alt="" width="60" height="80" />
               <div>
-                <span>원본 사진 일치 후보 · {selected.catalog.product.brandName}</span>
+                <span>{selected.catalog.product.brandName}</span>
                 <strong>{selected.catalog.product.name} · {selected.catalog.colorOffer.colorName}</strong>
                 <span>{selected.catalog.colorOffer.status === 'SOLD_OUT'
                   ? '이 색상은 온라인 전 사이즈 품절이에요.'
@@ -519,7 +515,6 @@ export default function SearchByImagePage() {
                 <h2 className={styles.resultsTitle}>
                   {selected && selected.name + ' · '}지금 구매 가능한 SPA 상품 <span className={styles.resultsCount}>{products.length}</span>
                 </h2>
-                {detection && <p className={styles.webNote}>{detection}</p>}
                 <div className={styles.grid}>
                   {products.map((product) => {
                     // 같은 상품 사진으로 공식몰 판매가가 확인되면 수집 시점 가격보다 우선합니다.
@@ -538,10 +533,6 @@ export default function SearchByImagePage() {
                           isFavorite={isFavorite(product.id)}
                           onFavoriteToggle={toggleFavorite}
                         />
-                        {product.catalogImageUrl && <p className={styles.note}>원본 사진 일치 후보{price ? ' · 공식몰 가격 확인' : ''}</p>}
-                        {!!product.details?.length && (
-                          <p className={styles.note}>사진과 상품 정보의 공통점 · {product.details.join(' · ')}</p>
-                        )}
                       </div>
                     );
                   })}
@@ -575,7 +566,7 @@ export default function SearchByImagePage() {
               {/* 직접 검색은 Google이 확인한 상품으로 표시하지 않습니다. */}
               {query && (
                 <nav aria-label="쇼핑몰에서 직접 검색">
-                  <p className={styles.webNote}>‘{query}’ 검색 결과를 쇼핑몰에서 직접 확인하세요.</p>
+                  <p className={styles.webNote}>쇼핑몰에서 직접 검색하기</p>
                   <div className={styles.shopLinks}>
                     {shoppingLinks(query).map(([store, href]) => (
                       <a key={store} className={styles.googleLink} href={href} target="_blank" rel="noopener noreferrer">{store} ↗</a>

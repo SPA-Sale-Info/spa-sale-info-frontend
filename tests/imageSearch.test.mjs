@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  shoppingQuery, shoppingLinks, catalogPhotoPath, validateImageFile, fitWithin, describeDetection, describeSearchOutcome, describeSearchFailure, CATEGORY_FILTERS, MAX_UPLOAD_BYTES,
+  shoppingQuery, shoppingLinks, catalogPhotoPath, validateImageFile, fitWithin, describeSearchOutcome, describeSearchFailure, CATEGORY_FILTERS, MAX_UPLOAD_BYTES,
 } from '../utils/imageSearch.ts';
 
 test('이미지 파일만, 15MB 이하만 받는다', () => {
@@ -102,18 +102,6 @@ test('외부에서 온 주소는 http(s)만 링크·이미지로 쓴다', () => 
   }
 });
 
-test('인식한 종류와 넓혀 찾은 범위를 안내한다', () => {
-  const base = { strategy: 'IMAGE', modelVersion: 'm', items: [], unavailableReason: null };
-  assert.equal(describeDetection(base), null);
-  // 니트 분류 안에서 확인된 가디건은 세부 특징까지 안내합니다.
-  const cardigan = { ...base, detectedCategory: 'KNIT', detectedDetails: ['가디건', '단추', '케이블', '그레이'] };
-  assert.match(describeDetection(cardigan), /가디건으로.*단추 · 케이블 · 그레이/);
-  assert.equal(describeDetection({ ...cardigan, detectedCategory: null }), null);
-  assert.equal(describeDetection({ ...base, detectedCategory: 'SOMETHING_NEW' }), null);
-  assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: null }), /셔츠만 찾았어요/);
-  assert.match(describeDetection({ ...base, detectedCategory: 'SHIRT', widenedTo: 'TOP' }), /상의 전체에서/);
-});
-
 test('구매 정보가 없는 구버전 이미지와 위험한 주소를 숨긴다', () => {
   assert.equal(describeWebOutcome({ items: [], similarImages: ['https://img.example/a.jpg'] }).kind, 'note');
   assert.equal(purchasable({ pageUrl: 'https://example.com', imageUrl: 'https://img.example/a.jpg' }), false);
@@ -121,15 +109,6 @@ test('구매 정보가 없는 구버전 이미지와 위험한 주소를 숨긴�
   assert.equal(garmentRegion(CATEGORY_FILTERS[0]), 'AUTO');
   assert.equal(garmentRegion(CATEGORY_FILTERS.find(f => f.label === '가디건')), 'UPPER');
   assert.equal(garmentRegion(CATEGORY_FILTERS.find(f => f.label === '하의')), 'LOWER');
-});
-
-// 무늬가 다른 상품을 동일한 체크라고 안내하지 않습니다.
-test('체크 대안과 긴 트렌치의 검색 조건을 구분한다', () => {
-  const row = { detectedDetails: ['체크'], items: [{ matchedDetails: ['니트'] }] };
-  assert.match(describeDetection(row), /다른 무늬/);
-  row.items[0].matchedDetails.push('체크');
-  assert.match(describeDetection(row), /체크 무늬를 기준/);
-  assert.match(describeDetection({ detectedDetails: ['롱', '트렌치'], items: [{ matchedDetails: ['트렌치'] }] }), /숏·크롭/);
 });
 
 test('레이어와 하의 선택은 같은 사진에서 서로 다른 검색 대상을 사용한다', () => {

@@ -76,41 +76,6 @@ const DETECTED_LABELS: Record<string, string> = {
   SHORTS: '반바지', JACKET: '재킷', COAT: '코트', PADDING: '패딩', DRESS: '원피스', SKIRT: '스커트',
   SHOES: '신발', BAG: '가방', ACCESSORIES: '액세서리',
 };
-const WIDENED_LABELS: Record<string, string> = {
-  TOP: '상의', BOTTOM: '하의', OUTER: '아우터', DRESS: '원피스', SKIRT: '스커트', SHOES: '신발', ETC: '잡화',
-};
-
-/** 사진에서 종류를 인식해 좁혀 찾았을 때 결과 위에 보여줄 한 줄. 인식하지 않았으면 null입니다. */
-export function describeDetection(result: ImageSearchResult): string | null {
-  // 상품명에서 확인한 특징과 사진에서 추정한 특징을 구분합니다.
-  const details = result.detectedDetails ?? [];
-  // 자동 검색에서만 대분류보다 실제로 적용된 가디건 필터를 먼저 안내합니다.
-  if (result.detectedCategory === 'KNIT' && !result.widenedTo && details.includes('가디건')) {
-    const traits = details.filter(word => word !== '가디건');
-    return traits.length
-      ? `사진을 가디건으로 인식했어요. ${traits.join(' · ')} 특징을 참고해 비슷한 가디건을 골랐어요.`
-      : '사진을 가디건으로 인식해 가디건만 찾았어요.';
-  }
-  if (details.includes('체크')) {
-    const checked = result.items.some(item => item.matchedDetails?.includes('체크'));
-    return checked
-      ? '사진의 체크 무늬를 기준으로 골랐어요. 가디건만 보려면 가디건을 선택하세요.'
-      : '체크 무늬가 확인된 상품이 없어 선택한 종류의 다른 무늬도 보여 드려요.';
-  }
-  if (details.includes('트렌치') && result.items.some(item => item.matchedDetails?.includes('트렌치'))) {
-    if (details.includes('롱')) return '긴 트렌치코트로 인식해 숏·크롭 표기가 있는 상품은 뺐어요.';
-    if (details.includes('크롭')) return '짧은 트렌치로 인식해 숏·크롭 상품을 찾았어요.';
-  }
-  const detected = result.detectedCategory ? DETECTED_LABELS[result.detectedCategory] : undefined;
-  const widened = result.widenedTo ? WIDENED_LABELS[result.widenedTo] : undefined;
-  if (!detected) {
-    return widened ? `사진과 비슷한 상품을 ${widened} 전체에서 찾았어요.` : null;
-  }
-  return widened
-    ? `사진을 ${detected}(으)로 인식했어요. 비슷한 상품을 ${widened} 전체에서 찾았어요.`
-    : `사진을 ${detected}(으)로 인식해 ${detected}만 찾았어요. 다른 종류를 보려면 위에서 분류를 고르세요.`;
-}
-
 /** 요청이 실패했을 때(HTTP 오류, 네트워크 오류): 상태 코드에 맞는 안내를 고릅니다. */
 export function describeSearchFailure(status: number | undefined, serverMessage?: string): SearchView {
   if (status === 429) {
