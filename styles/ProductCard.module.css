@@ -91,7 +91,8 @@
   z-index: 3;
 }
 
-/* 비교 담기 버튼 — 사진 왼쪽 아래. 마우스를 올려야 나타나면 있는 줄 모르므로 항상 보입니다. */
+/* 비교 담기 버튼 — 사진 왼쪽 아래. 마우스를 올려야 나타나면 있는 줄 모르므로 항상 보입니다.
+ * 사진 위에 놓이므로 찜 버튼처럼 밝기 모드와 상관없이 같은 색을 씁니다. 그러지 않으면 다크 모드에서 뜻이 뒤집힙니다. */
 .compareButton {
   position: absolute;
   bottom: 8px;
@@ -102,19 +103,19 @@
   font-size: 12px;
   font-weight: 600;
   font-family: var(--font-body);
-  color: var(--color-text);
-  background: var(--color-bg);
+  color: #000000;
+  background: #ffffff;
   border: 1px solid transparent;
   border-radius: var(--radius-chip);
   cursor: pointer;
 }
 
-.compareButton:hover { border-color: var(--color-text); }
+.compareButton:hover { border-color: #000000; }
 
 /* 비교함에 담긴 상품 */
 .compareButton[aria-pressed='true'] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: #000000;
+  color: #ffffff;
 }
 
 /* 비교함이 가득 차면 더 담을 수 없습니다. */

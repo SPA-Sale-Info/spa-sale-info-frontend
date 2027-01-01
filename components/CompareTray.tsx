@@ -54,6 +54,16 @@ export default function CompareTray({ items, onRemove, onClear }: CompareTrayPro
   const dialogRef = useRef<HTMLDialogElement>(null);
   const close = () => dialogRef.current?.close();
 
+  /**
+   * 빼기 버튼은 누르는 순간 사라져 포커스가 페이지 맨 앞으로 돌아갑니다.
+   * 남은 상품이 있으면 "비교하기" 버튼으로, 비었으면 상품 목록으로 먼저 옮겨 둡니다.
+   */
+  const compareRef = useRef<HTMLButtonElement>(null);
+  const keepFocus = (left: number) => {
+    if (left > 0) compareRef.current?.focus();
+    else document.getElementById('products')?.focus({ preventScroll: true });
+  };
+
   // 담긴 게 없으면 트레이 자체를 렌더하지 않습니다.
   if (items.length === 0) {
     return null;
@@ -62,7 +72,7 @@ export default function CompareTray({ items, onRemove, onClear }: CompareTrayPro
   return (
     <>
       {/* 화면 아래 떠 있는 비교함 */}
-      <section className={styles.tray} aria-label="상품 비교함">
+      <section className={styles.tray} aria-label="상품 비교함" data-bottom-bar="compare">
         <ul className={styles.thumbs}>
           {items.map((item) => (
             <li key={item.id} className={styles.thumb}>
@@ -70,7 +80,7 @@ export default function CompareTray({ items, onRemove, onClear }: CompareTrayPro
               <button
                 type="button"
                 className={styles.thumbRemove}
-                onClick={() => onRemove(item.id)}
+                onClick={() => { keepFocus(items.length - 1); onRemove(item.id); }}
                 aria-label={`${item.name} 비교함에서 빼기`}
               >
                 <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" aria-hidden="true">
@@ -80,8 +90,8 @@ export default function CompareTray({ items, onRemove, onClear }: CompareTrayPro
             </li>
           ))}
         </ul>
-        <button type="button" className={styles.clearBtn} onClick={onClear}>비우기</button>
-        <button type="button" className={styles.compareBtn} onClick={() => dialogRef.current?.showModal()}>
+        <button type="button" className={styles.clearBtn} onClick={() => { keepFocus(0); onClear(); }}>비우기</button>
+        <button type="button" ref={compareRef} className={styles.compareBtn} onClick={() => dialogRef.current?.showModal()}>
           {items.length}개 비교하기
         </button>
       </section>

@@ -143,6 +143,7 @@
   border-left: 1px solid var(--color-border);
   font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .photoSearch:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -208,6 +209,8 @@
 .rail {
   position: sticky;
   top: var(--topbar-height);
+  /* 할인 종료 안내 상자가 오른쪽 상품 사진(최대 3)과 조건 줄(20) 위에 보이게 합니다. */
+  z-index: 30;
   max-height: calc(100vh - var(--topbar-height));
   overflow-y: auto;
   padding: 2px 0 104px 10px;
@@ -254,6 +257,8 @@
   font-size: 14px;
   color: var(--color-text-light);
   white-space: nowrap;
+  /* 검색 뒤 스크린리더가 이어 읽도록 포커스만 옮기는 자리라 테두리는 그리지 않습니다. */
+  outline: none;
 }
 
 .resultsCount strong {
@@ -348,8 +353,9 @@
   padding: var(--space-2) 0 var(--space-5);
 }
 
-/* 시트 제목과 완료 버튼은 모바일에서만 보입니다. */
+/* 시트 제목과 완료 버튼, 결과 수 알림은 모바일에서만 씁니다. */
 .sheetTitle,
+.sheetStatus,
 .sheetDone {
   display: none;
 }
@@ -643,11 +649,9 @@
   cursor: pointer;
 }
 
-/* 모바일에서는 비교함이 화면 폭을 다 쓰므로 그 위로 올립니다(비교함 높이 62px + 여백). */
+/* 모바일에서는 비교함이 화면 폭을 다 쓰므로 그 위로 올립니다. */
 @media (max-width: 768px) {
-  .scrollTopRaised {
-    bottom: calc(var(--tabbar-height) + 16px + 62px + 12px);
-  }
+  .scrollTopButton { bottom: calc(var(--space-5) + var(--tabbar-height) + var(--bottom-bar)); }
 }
 
 .scrollTopButton:hover,
@@ -675,6 +679,16 @@
     grid-row: 2;
     grid-column: 1 / -1;
     max-width: none;
+  }
+
+  /* 검색어를 적을 자리를 넓히려고 사진 검색은 그림만 남깁니다(글자는 스크린리더가 읽습니다). */
+  .photoSearch { height: 44px; border-left: 0; }
+  .photoSearchText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .mastheadActions { margin-right: -8px; }
@@ -725,7 +739,6 @@
     line-height: 36px;
   }
 
-
   .productsGrid,
   .collectionGrid,
   .skeletonGrid {
@@ -744,6 +757,8 @@
     max-height: 85vh;
     overflow-y: auto;
     background: var(--color-bg);
+    /* 다크 모드에서도 뒤 화면과 경계가 보이게 합니다. */
+    border-top: 1px solid var(--color-border);
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     animation: sheetUp var(--duration-base) var(--ease-smooth);
   }
@@ -758,6 +773,8 @@
     font-size: 20px;
     font-weight: 700;
   }
+
+  .sheetStatus { display: block; }
 
   .sheetDone {
     display: block;
@@ -786,6 +803,19 @@
 }
 
 /* 브랜드·카테고리 페이지 */
+.filterLink {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.filterLink a {
+  display: inline-block;
+  padding: 10px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .collectionGrid { padding-top: var(--space-5); }
 
 .pager {

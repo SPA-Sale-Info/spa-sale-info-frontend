@@ -51,6 +51,21 @@ export default function BrandFilter({ sales, total, selectedBrand, onBrandChange
     setNote({ brand, top, left: right });
   };
 
+  // 화면 기준 좌표라 스크롤하면 항목과 떨어집니다. 스크롤하거나 Esc를 누르면 닫습니다.
+  // 세 번째 값 true(capture)가 있어야 목록 안쪽만 스크롤할 때도 알 수 있습니다.
+  useEffect(() => {
+    if (!note) return undefined;
+    const dismiss = (event: Event) => {
+      if (!(event instanceof KeyboardEvent) || event.key === 'Escape') setNote(null);
+    };
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('keydown', dismiss);
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('keydown', dismiss);
+    };
+  }, [note]);
+
   return (
     <section className={styles.board} aria-labelledby="brand-board">
       <h2 id="brand-board" className={styles.title}>브랜드</h2>
@@ -78,7 +93,6 @@ export default function BrandFilter({ sales, total, selectedBrand, onBrandChange
               onMouseLeave={() => setNote(null)}
               onFocus={view.message ? event => openNote(row.brandType, event.currentTarget) : undefined}
               onBlur={() => setNote(null)}
-              onKeyDown={event => { if (event.key === 'Escape') setNote(null); }}
             >
               <button
                 type="button"

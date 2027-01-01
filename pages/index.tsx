@@ -100,6 +100,7 @@ interface SavedList {
   resultCount: number | null
   autoUntil: number
   searchInput: string
+  searched: Partial<ListFilters>
   scrollY: number
 }
 let savedList: SavedList | null = null
@@ -188,7 +189,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
   // 지금 화면의 목록이 어떤 조건의 결과인지
   const loadedKey = useRef(restored ? filterKey : NO_FILTERS_KEY)
   // 마지막 검색이 바꾼 조건. 다음 검색 때 먼저 풀어야 이전 검색의 브랜드·가격이 남지 않습니다.
-  const searched = useRef<Partial<ListFilters>>({})
+  const searched = useRef<Partial<ListFilters>>(restored?.searched ?? {})
   // "상품 더 보기"를 눌렀을 때, 새로 붙은 첫 상품으로 포커스를 옮기기 위한 순번
   const focusAt = useRef<number | null>(null)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)   // 화면 아래에 닿았는지 감지하는 요소
@@ -265,6 +266,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
   const loadProducts = useCallback(async ({ pageToLoad, replace }: { pageToLoad: number; replace: boolean }) => {
     const current = replace ? ++generation.current : generation.current
     if (replace) {
+      focusAt.current = null
       setProducts([])
       setPage(0)
       setHasMore(true)
@@ -344,7 +346,12 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
   useEffect(() => {
     const onLeave = (url: string, { shallow }: { shallow: boolean }) => {
       if (shallow) return
-      savedList = { key: filterKey, products, page, hasMore, resultCount, autoUntil, searchInput, scrollY: window.scrollY }
+      // 받는 중이거나 비어 있는 목록은 맡기지 않습니다. 맡기면 돌아왔을 때 "상품이 없어요"로 굳습니다.
+      // 이어 붙이기가 실패한 목록은 hasMore가 꺼져 있으므로, 돌아와서 다시 이어 볼 수 있게 켜서 맡깁니다.
+      savedList = isInitialLoading || products.length === 0 ? null : {
+        key: filterKey, products, page, hasMore: hasMore || Boolean(error), resultCount, autoUntil,
+        searchInput, searched: searched.current, scrollY: window.scrollY,
+      }
       // 로고나 홈 탭은 처음 화면으로 돌아가는 버튼이라 검색창도 비웁니다.
       if (url === '/') {
         setSearchInput('')
@@ -354,7 +361,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
     }
     Router.events.on('routeChangeStart', onLeave)
     return () => Router.events.off('routeChangeStart', onLeave)
-  }, [filterKey, products, page, hasMore, resultCount, autoUntil, searchInput])
+  }, [filterKey, products, page, hasMore, resultCount, autoUntil, searchInput, isInitialLoading, error])
 
   // 되살린 목록의 스크롤 위치. Next.js가 이동을 마치며 맨 위로 올리므로, 끝난 직후 한 번 더 맞춥니다.
   useIsomorphicLayoutEffect(() => {
@@ -442,12 +449,25 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
    * changeFilters - 조건 일부를 바꿔 주소에 반영합니다.
    *
    * Router.query(가장 최근 주소)에서 읽어야, 연달아 누른 두 조건이 서로를 지우지 않습니다.
+   * push → 조건을 바꿀 때마다 방문 기록이 남아, 뒤로 가기를 누르면 사이트를 나가지 않고 바로 전 조건으로 돌아갑니다.
    * shallow: true → 서버에 페이지를 다시 요청하지 않고 주소만 바꿉니다.
    */
   const changeFilters = (change: Partial<ListFilters>) => {
     setSearchNotice(null)
-    void router.replace({ pathname: '/', query: toQuery({ ...readFilters(Router.query), ...change }) }, undefined, { shallow: true })
+    void router.push({ pathname: '/', query: toQuery({ ...readFilters(Router.query), ...change }) }, undefined, { shallow: true })
   }
+
+  // 뒤로/앞으로 가기로 조건이 바뀌면 검색창도 그 주소의 검색어로 맞춥니다.
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname !== '/') return
+      setSearchInput(new URLSearchParams(window.location.search).get('q') ?? '')
+      setSearchNotice(null)
+      searched.current = {}
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   /** 누른 버튼이 사라지는 동작 뒤에 포커스를 결과 수로 옮깁니다. 그러지 않으면 포커스가 페이지 맨 앞으로 돌아갑니다. */
   const focusResults = () => resultsRef.current?.focus({ preventScroll: true })
@@ -549,18 +569,28 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
    * 빈 목록 문구 — "왜 비었는지"에 따라 다르게 안내합니다.
    * - 세일이 끝난 브랜드: 다른 조건이 있어도 브랜드가 이유입니다.
    * - 확인하지 못한 브랜드: 다른 조건이 없을 때만 브랜드가 이유입니다.
+   * - 정가 정보가 없는 브랜드: 할인율 조건에 걸릴 상품이 없습니다.
+   * - 검색어가 있을 때: 무엇으로 찾을 수 있는지 알려 줍니다("여름"처럼 상품 정보에 없는 말이 흔합니다).
    * - 그 밖: 걸린 조건이 이유입니다.
    */
   const brandState = describeBrandSale(selectedSale).state
   const brandCopy = selectedSale && (brandState === 'ended' || conditions.length === 1)
     ? emptyBrandCopy(BRAND_METADATA[selectedSale.brandType].name, selectedSale) : null
-  const emptyCopy = brandCopy ?? (conditions.length > 0
+  // UNIQLO처럼 몰이 정가를 알려 주지 않으면 모든 상품의 할인율이 비어 있습니다.
+  const noRateBrand = selectedSale && brandState === 'sale' && selectedSale.saleCount && !selectedSale.maxDiscount
+    ? BRAND_METADATA[selectedSale.brandType].name : null
+  const emptyCopy = brandCopy ?? (noRateBrand && filters.discount > 0
+    ? { title: `${noRateBrand} 상품은 할인율로 찾을 수 없어요`, detail: '정가 정보가 없어 할인율을 알 수 없어요. 할인율 조건을 풀면 상품이 보여요.' }
+    : filters.keyword
+    ? { title: `“${filters.keyword}” 검색 결과가 없어요`, detail: '옷 이름, 색, 브랜드, 가격으로 찾을 수 있어요. 예: 검정 니트 5만원 이하' }
+    : conditions.length > 0
     ? { title: '조건에 맞는 상품이 없어요', detail: '조건을 하나씩 풀면 더 많은 상품을 볼 수 있어요.' }
     : { title: '지금은 할인 중인 상품이 없어요', detail: '브랜드마다 확인하는 시각이 달라요. 잠시 후 다시 봐 주세요.' })
 
-  // 목록 위 한 줄 안내: 수집 전인 브랜드를 검색했거나, 고른 브랜드의 확인이 밀렸을 때
-  const listNotice = searchNotice ?? (brandState === 'unknown' && !isEmpty
-    ? `최근 할인 정보를 확인하지 못했습니다. ${checkedLabel(selectedSale) ?? '확인 기록이 없어요'}` : null)
+  // 목록 위 한 줄 안내: 수집 전인 브랜드를 검색했거나, 고른 브랜드의 확인이 밀렸거나, 할인율을 알 수 없을 때
+  const listNotice = searchNotice ?? (isEmpty ? null
+    : brandState === 'unknown' ? `최근 할인 정보를 확인하지 못했습니다. ${checkedLabel(selectedSale) ?? '확인 기록이 없어요'}`
+    : noRateBrand ? `${noRateBrand} 상품은 정가 정보가 없어 할인율을 표시하지 못해요.` : null)
 
   return (
     <div className={styles.container}>
@@ -681,7 +711,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
                 <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
                 <circle cx="12" cy="13" r="3.5" />
               </svg>
-              사진으로 찾기
+              <span className={styles.photoSearchText}>사진으로 찾기</span>
             </Link>
           </form>
 
@@ -777,6 +807,10 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
                 onPriceChange={price => changeFilters({ price })}
               />
               {/* 모바일 바텀시트를 닫는 버튼 — 데스크톱에서는 CSS로 숨깁니다. */}
+              {/* 시트가 떠 있는 동안에는 뒤쪽의 결과 수를 스크린리더가 읽지 못해 여기서 알려 줍니다. */}
+              <p role="status" className={`${styles.srOnly} ${styles.sheetStatus}`}>
+                {resultCount === null ? '' : `총 ${resultCount.toLocaleString('ko-KR')}개 상품`}
+              </p>
               <button type="button" className={styles.sheetDone} onClick={() => filterDialogRef.current?.close()}>
                 {resultCount === null ? '결과 보기' : `${resultCount.toLocaleString('ko-KR')}개 상품 보기`}
               </button>
@@ -953,8 +987,7 @@ export default function Home({ initial, links, sales }: { initial: SaleProductsR
         showScrollTop && (
           <button
             type="button"
-            // 비교 트레이가 떠 있으면 모바일에서 버튼을 트레이 위로 올립니다(겹침 방지).
-            className={`${styles.scrollTopButton} ${compareItems.length > 0 ? styles.scrollTopRaised : ''}`}
+            className={styles.scrollTopButton}
             onClick={scrollToTop}
             aria-label="맨 위로 이동"
           >

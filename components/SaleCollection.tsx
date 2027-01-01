@@ -38,6 +38,9 @@ export default function SaleCollection({ path, label, page, products, total, mor
   const { isFavorite, toggleFavorite } = useFavorites()
   const href = (n: number) => n === 1 ? path : path + '?page=' + n
   const canonical = 'https://spa-sale-info.com' + href(page)
+  // 이 화면에는 조건이 없으므로, 같은 상품을 성별·종류·가격으로 추릴 수 있는 홈 목록으로 이어 줍니다.
+  const [, kind, code] = path.split('/')
+  const filterHref = `/?${kind === 'brands' ? 'brand' : 'category'}=${code.toUpperCase()}`
   const title = label + ' 세일 상품' + (page > 1 ? ' ' + page + '페이지' : '')
   return (
     <main className={styles.mainContent}>
@@ -59,6 +62,7 @@ export default function SaleCollection({ path, label, page, products, total, mor
       ) : (
         <>
           <p className={styles.introText}>총 {total.toLocaleString('ko-KR')}개 상품, 할인율 높은 순</p>
+          <p className={styles.filterLink}><Link href={filterHref} prefetch={false}>성별, 종류, 가격으로 골라 보기</Link></p>
           {delayed && <p className={styles.listNotice}>{delayed}</p>}
           <div className={styles.collectionGrid}>
             {normalizeProducts(products).map((p, index) => <ProductCard key={p.id} product={p} {...p} eager={index < 4}

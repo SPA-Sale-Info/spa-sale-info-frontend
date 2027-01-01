@@ -32,7 +32,7 @@ export default function TopBar({ title, backHref, backLabel = '뒤로 가기', c
   // 갈 곳을 정해 두지 않은 화면은 바로 전 화면으로 돌아갑니다(보던 목록 위치가 유지됩니다).
   // 검색 결과나 공유 링크로 바로 들어왔다면 이전 화면이 다른 사이트이므로 링크 주소인 홈으로 갑니다.
   const handleBack = (event: React.MouseEvent) => {
-    if (backHref || navigation.depth === 0 || event.metaKey || event.ctrlKey) return;
+    if (backHref || navigation.depth === 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     router.back();
   };

@@ -1,253 +1,58 @@
-/**
- * StyleGuide.module.css — 스타일 가이드
- *
- * 흰 바탕, 회색 면 카드, 검정 잉크 활성 칩. 색은 모두 토큰이라 다크 모드가 따로 필요 없습니다.
+/*
+ * StyleGuide.module.css - 스타일 가이드
+ * 왼쪽에 분류 이름, 오른쪽에 팁 목록. 상자 없이 가는 선으로만 나눕니다.
  */
-
 .container {
   min-height: 100vh;
-  word-break: keep-all;
-  background: var(--color-bg);
   padding: 0 var(--space-4);
+  word-break: keep-all;
 }
 
 .content {
-  max-width: 1200px;
+  max-width: 960px;
   margin: 0 auto;
-  padding-bottom: var(--space-16);
 }
 
-.header {
-  padding: var(--space-2) 0 var(--space-4);
-}
-
-.subtitle {
+.lead {
   margin: 0;
-  font-size: 15px;
-  color: var(--color-text-light);
-}
-
-/* 소개 — 회색 둥근 카드 */
-.intro {
-  margin-bottom: var(--space-6);
-  padding: var(--space-5);
-  border-radius: var(--radius-card);
-  background: var(--color-bg-secondary);
-}
-
-.introText {
-  margin: 0;
+  padding: var(--space-4) 0 var(--space-8);
   font-size: 16px;
-  line-height: 1.7;
   color: var(--color-text-light);
 }
 
-/* 검색 — 회색 면 입력칸 */
-.searchBar {
-  margin-bottom: var(--space-5);
-}
-
-.searchInput {
-  width: 100%;
-  height: 52px;
-  padding: 0 var(--space-4);
-  border: 2px solid transparent;
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-secondary);
+.lead a {
+  font-weight: 600;
   color: var(--color-text);
-  font: inherit;
-  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.searchInput::placeholder {
-  color: var(--color-text-lighter);
-}
-
-.searchInput:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-/* 필터 */
-.filters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-.filterGroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.filterTitle {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-light);
-}
-
-.filterButtons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-/* 칩 — 비활성 회색 면, 활성 검정 잉크 */
-.filterButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 36px;
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-chip);
-  background: var(--color-bg-secondary);
-  color: var(--color-text-light);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.filterButton:hover {
-  background: var(--color-bg-tertiary);
-  color: var(--color-text);
-}
-
-.filterButton.active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.emoji {
-  font-size: 15px;
-}
-
-.resultCount {
-  margin-bottom: var(--space-4);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text-light);
-}
-
-/* 카드 그리드 */
-.grid {
+.section {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-10);
+  grid-template-columns: 180px minmax(0, 1fr);
+  padding: var(--space-6) 0;
+  border-top: 1px solid var(--color-border);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  border-radius: var(--radius-card);
-  background: var(--color-bg-secondary);
+.title { font-size: 18px; }
+
+.list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4) var(--space-8);
 }
 
-.cardHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.cardNumber {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-lighter);
-}
-
-.difficultyBadge {
-  padding: 4px 10px;
-  border-radius: var(--radius-chip);
-  background: var(--color-bg);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-light);
-}
-
-.cardTheme {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-}
-
-.cardTip {
-  flex-grow: 1;
-  margin: 0;
+.list dt {
   font-size: 15px;
-  line-height: 1.6;
-  color: var(--color-text-light);
-}
-
-.cardFooter {
-  padding-top: var(--space-2);
-}
-
-.categoryTag {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-lighter);
 }
 
-.noResults {
-  padding: var(--space-16) var(--space-6);
-  text-align: center;
-  color: var(--color-text-light);
-}
-
-.noResults p {
-  margin: var(--space-1) 0;
-  font-size: 16px;
-}
-
-/* 하단 안내 — 회색 카드 + 검정 버튼 */
-.cta {
-  padding: var(--space-8) var(--space-6);
-  border-radius: var(--radius-card);
-  background: var(--color-bg-secondary);
-  text-align: center;
-}
-
-.ctaTitle {
-  margin: 0 0 var(--space-2);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.ctaText {
-  margin: 0 0 var(--space-6);
+.list dd {
   font-size: 15px;
   color: var(--color-text-light);
 }
 
-.ctaButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 52px;
-  padding: 0 var(--space-6);
-  border-radius: var(--radius-lg);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-size: 16px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.ctaButton:hover {
-  color: var(--color-on-primary);
-  opacity: 0.9;
+@media (max-width: 768px) {
+  .section { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .list { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 }

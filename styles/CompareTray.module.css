@@ -87,7 +87,8 @@
   margin: auto;
   border: 0;
   overflow: hidden;
-  background: var(--color-bg);
+  /* 다크 모드에서 뒤 화면과 구분되도록 바탕색이 아닌 떠 있는 면의 색을 씁니다. */
+  background: var(--color-surface);
   color: var(--color-text);
   border-radius: var(--radius-card);
 }
@@ -121,7 +122,7 @@
 
 .tableWrap {
   overflow: auto;
-  padding: 0 var(--space-6) var(--space-6);
+  padding: 0 var(--space-3) var(--space-6) 0;
 }
 
 .tableWrap:focus-visible { outline-offset: -2px; }
@@ -129,14 +130,14 @@
 /* collapse로 두면 고정된 항목 이름 칸에서 줄이 끊겨 보여서, 칸마다 윗선을 긋습니다. */
 .table { border-collapse: separate; border-spacing: 0; }
 
-/* 가로로 밀어도 항목 이름은 왼쪽에 남습니다. */
+/* 가로로 밀어도 항목 이름은 왼쪽에 남습니다. 표의 왼쪽 여백도 이 칸이 가져야 밀린 글자가 새어 보이지 않습니다. */
 .rowHeader {
   position: sticky;
   left: 0;
   z-index: 1;
-  width: 64px;
-  padding: 12px 12px 12px 0;
-  background: var(--color-bg);
+  width: 88px;
+  padding: 12px 12px 12px var(--space-6);
+  background: var(--color-surface);
   font-size: 14px;
   font-weight: 500;
   text-align: left;
@@ -148,7 +149,7 @@
 .productHead,
 .cell {
   width: 188px;
-  min-width: 148px;
+  min-width: 128px;
   padding: 12px 12px 12px 0;
   text-align: left;
   vertical-align: top;
@@ -168,7 +169,11 @@
   object-fit: cover;
   background: var(--color-bg-secondary);
   border-radius: var(--radius-lg);
+  mix-blend-mode: multiply;
 }
+
+/* 상품 카드와 같은 처리: 밝을 때는 회색과 겹쳐 사진 칸을 드러내고, 어두울 때는 눈부심을 줄입니다. */
+:global([data-theme='dark']) .headImg { mix-blend-mode: normal; filter: brightness(0.9); }
 
 .headBrand {
   display: block;
@@ -241,7 +246,8 @@
   }
 
   .modalHeader { padding: var(--space-3) var(--space-2) var(--space-1) var(--space-5); }
-  .tableWrap { padding: 0 var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); }
-  .rowHeader { width: 52px; font-size: 13px; }
-  .productHead, .cell { width: 148px; }
+  .tableWrap { padding: 0 var(--space-2) calc(var(--space-5) + env(safe-area-inset-bottom, 0px)) 0; }
+  .rowHeader { width: 72px; padding-left: var(--space-5); font-size: 13px; }
+  /* 세 번째 상품이 걸쳐 보여야 옆으로 밀 수 있다는 것을 압니다. */
+  .productHead, .cell { width: 128px; }
 }

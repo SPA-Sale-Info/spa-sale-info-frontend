@@ -19,21 +19,10 @@
   padding: var(--space-2) 0 var(--space-16);
 }
 
-/* 큰 제목 + 회색 안 읽은 수 */
-.title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-4);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.titleCount {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--color-text-lighter);
+.unreadCount {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+  color: var(--color-text-light);
 }
 
 .list {

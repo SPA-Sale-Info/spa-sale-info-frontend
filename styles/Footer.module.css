@@ -3,16 +3,18 @@
  */
 
 /* DUPE 푸터: 회색 면 위에 작은 회색 글씨.
- * 모바일 하단 탭바에 가리지 않는 건 body의 padding-bottom(--tabbar-height)이 맡습니다. */
+ * 모바일 하단 탭바에 가리지 않는 건 body의 padding-bottom(--tabbar-height)이 맡고,
+ * 비교함이나 구매 버튼에 마지막 고지 문구가 가리지 않는 건 아래 --bottom-bar가 맡습니다. */
 .footer {
   width: 100%;
   background: var(--color-bg-secondary);
   margin-top: var(--space-16);
-  padding: var(--space-10) var(--space-6) var(--space-12);
+  padding: var(--space-10) var(--page-gutter) calc(var(--space-12) + var(--bottom-bar));
 }
 
+/* 본문 폭(1520px)에서 양옆 여백을 뺀 값. 머리글의 로고와 왼쪽 끝이 맞습니다. */
 .container {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
 }
 
@@ -128,13 +130,14 @@
 
 .disclaimer {
   max-width: 720px;
+  word-break: keep-all;
 }
 
 /* 반응형 — 600px 이하에서 섹션을 세로 배치 */
 @media (max-width: 600px) {
   .footer {
     margin-top: var(--space-12);
-    padding: var(--space-8) var(--space-5) var(--space-8);
+    padding: var(--space-8) var(--page-gutter) calc(var(--space-8) + var(--bottom-bar));
   }
 
   .main {

@@ -119,15 +119,11 @@ export default function NotificationsPage() {
       </Head>
 
       <div className={styles.container}>
-        {/* TopBar의 title은 문자열만 받으므로, 회색 숫자를 붙인 큰 제목은 본문 첫머리에 둡니다. */}
-        <TopBar />
+        <TopBar title="알림" />
 
         <main className={styles.main}>
-          <h1 className={styles.title}>
-            알림
-            {/* 제목 옆 회색 숫자 = 지금 불러온 목록 중 안 읽은 알림 수 */}
-            {unreadCount > 0 && <span className={styles.titleCount}>{unreadCount}</span>}
-          </h1>
+          {/* 지금 불러온 목록 중 안 읽은 알림 수 */}
+          {unreadCount > 0 && <p className={styles.unreadCount}>안 읽은 알림 {unreadCount}개</p>}
 
           {status === 'loading' && <p className={styles.state} role="status">알림을 불러오고 있어요…</p>}
 

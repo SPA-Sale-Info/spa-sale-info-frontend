@@ -234,7 +234,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
 
               {/* 정가(취소선) 아래에 할인율과 할인가. 숫자는 목록 카드와 같은 가격표 서체입니다. */}
               <div className={styles.priceSection}>
-                {product.originalPrice && product.originalPrice > product.salePrice && (
+                {product.originalPrice > product.salePrice && (
                   <s className={styles.originalPrice}><Price value={product.originalPrice} /></s>
                 )}
                 <div className={styles.priceRow}>
@@ -260,7 +260,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             </div>
 
             {/* 구매 버튼: 데스크톱은 이 자리의 큰 버튼, 모바일은 탭바 위에 고정된 하단 바로 바뀝니다(CSS). */}
-            <div className={styles.actions}>
+            <div className={styles.actions} data-bottom-bar="buy">
               {product.inStock === false ? <span>품절</span> : <a
                 href={product.productUrl}
                 target="_blank"
@@ -349,7 +349,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             </div>
 
             <p className={styles.moreLink}>
-              <Link href={`/brands/${product.brand.toLowerCase()}`} prefetch={false}>{brandName} 세일 상품 더 보기</Link>
+              <Link href={`/?brand=${product.brand}`} prefetch={false}>{brandName} 세일 상품 더 보기</Link>
             </p>
 
             {/* 조회수 & 좋아요 */}

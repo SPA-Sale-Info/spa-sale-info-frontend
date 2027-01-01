@@ -116,6 +116,16 @@
   --topbar-height: 64px;
   --page-gutter: 40px;
   --tabbar-height: 0px;
+  /* 화면 아래에 떠 있는 막대(비교함, 상품 상세의 구매 버튼)의 높이. 푸터와 알림이 이만큼 비켜 줍니다. */
+  --bottom-bar: 0px;
+  /* 자리를 차지하는 스크롤바의 폭(아래 ::-webkit-scrollbar와 같은 값). 손가락으로 쓰는 화면은 0입니다. */
+  --scrollbar: 0px;
+}
+
+html:has([data-bottom-bar='compare']) { --bottom-bar: 92px; }
+
+@media (hover: hover) and (pointer: fine) {
+  :root { --scrollbar: 8px; }
 }
 
 /* ── 다크 모드 ── */
@@ -181,20 +191,23 @@ html {
   letter-spacing: -0.01em;
   /* Tab으로 옮겨 다닐 때 포커스된 상품이 고정 머리글이나 하단 탭바 밑에 가려지지 않게 합니다. */
   scroll-padding-top: 120px;
-  scroll-padding-bottom: calc(var(--tabbar-height) + 8px);
-  /* 창을 띄우며 스크롤을 막아도 화면 폭이 그대로라 내용이 옆으로 밀리지 않습니다. */
-  scrollbar-gutter: stable;
+  scroll-padding-bottom: calc(var(--tabbar-height) + var(--bottom-bar) + 8px);
 }
 
-/* 창(비교 표, 모바일 필터)이 떠 있는 동안 뒤 화면이 같이 스크롤되지 않게 합니다. */
-html:has(dialog:modal) { overflow: hidden; }
+/* 창(비교 표, 모바일 필터)이 떠 있는 동안 뒤 화면이 같이 스크롤되지 않게 합니다.
+   사라진 스크롤바만큼 비워 두어 내용이 옆으로 밀리지 않습니다. */
+html:has(dialog:modal) {
+  overflow: hidden;
+  padding-right: var(--scrollbar);
+}
 
 body {
   font-family: var(--font-body);
   line-height: 1.6;
   color: var(--color-text);
   background: var(--color-bg);
-  overflow-x: hidden;
+  /* hidden으로 두면 창이 떠 있는 동안 위에 고정된 머리글이 풀립니다. */
+  overflow-x: clip;
 }
 
 /* ── 타이포그래피 ──
@@ -301,6 +314,7 @@ a[role='button']:active { opacity: 0.7; }
 
 @media (max-width: 768px) {
   :root { --tabbar-height: calc(60px + env(safe-area-inset-bottom)); }
+  html:has([data-bottom-bar='buy']) { --bottom-bar: 81px; }
   body { padding-bottom: var(--tabbar-height); }
 }
 

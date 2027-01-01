@@ -62,7 +62,7 @@
 /* 넓은 화면에서는 두 그룹(할인율/가격대)을 나란히 놓아 세로 길이를 줄입니다. */
 @media (min-width: 769px) {
   .container {
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: flex-start;
     gap: var(--space-8);
   }

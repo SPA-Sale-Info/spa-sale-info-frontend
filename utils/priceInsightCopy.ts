@@ -17,16 +17,18 @@ export interface PriceInsightCopy {
 
 const formatWon = (price: number): string => `${price.toLocaleString('ko-KR')}원`;
 
-/** 'YYYY-MM-DD' → 'M월 D일'. 형식이 다르면 null */
-const formatMonthDay = (isoDate: string | null): string | null => {
-  const match = isoDate ? /^\d{4}-(\d{2})-(\d{2})/.exec(isoDate) : null;
-  return match ? `${Number(match[1])}월 ${Number(match[2])}일` : null;
+/** 'YYYY-MM-DD' → 'M월 D일'. 올해가 아니면 연도를 붙여 앞으로 올 날짜로 읽히지 않게 합니다. 형식이 다르면 null */
+const formatMonthDay = (isoDate: string | null, today: Date): string | null => {
+  const match = isoDate ? /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate) : null;
+  if (!match) return null;
+  const year = Number(match[1]) === today.getFullYear() ? '' : `${match[1]}년 `;
+  return `${year}${Number(match[2])}월 ${Number(match[3])}일`;
 };
 
 /**
  * 판정을 문구로 바꿉니다. 보여줄 것이 없으면 null을 돌려주고, 화면은 아무것도 그리지 않습니다.
  */
-export function describePriceInsight(insight: PriceInsight): PriceInsightCopy | null {
+export function describePriceInsight(insight: PriceInsight, today: Date = new Date()): PriceInsightCopy | null {
   const { verdict, currentPrice, lowestPrice, lowestPriceDate, trackedDays } = insight;
 
   switch (verdict) {
@@ -46,7 +48,7 @@ export function describePriceInsight(insight: PriceInsight): PriceInsightCopy | 
         return null;
       }
       const gap = formatWon(currentPrice - lowestPrice);
-      const date = formatMonthDay(lowestPriceDate);
+      const date = formatMonthDay(lowestPriceDate, today);
       return {
         tone: 'neutral',
         text: date
