@@ -19,7 +19,8 @@
  * 검색어를 받아 Specification/QueryDSL 조건으로 변환하는 파서 컴포넌트와 유사합니다.
  */
 
-import { ACTIVE_BRAND_CODES, BRAND_METADATA } from '../types';
+import { BRAND_CODES, BRAND_METADATA } from '../types/index.ts';
+import { categoryFromName } from './productWords.ts';
 import type { Brand, Gender, Category } from '../types';
 
 /**
@@ -34,8 +35,7 @@ export interface ParsedQuery {
   category?: Category | 'all';
   maxPrice?: number;        // "N원 이하" → 최대 가격
   minDiscount?: number;     // "N% 이상" → 최소 할인율
-  // 사용자에게 "이렇게 이해했어요"를 보여주기 위한 사람이 읽는 요약 칩들
-  appliedLabels: string[];
+  ignoredMinPrice?: boolean; // "N원 이상"처럼 지원하지 않는 최소 가격을 뺐으면 true
 }
 
 /**
@@ -51,6 +51,11 @@ const BRAND_KEYWORDS: Record<string, Brand> = {
   '무지': 'MUJI', 'muji': 'MUJI', '무인양품': 'MUJI',
   '찰스앤키스': 'CHARLESKEITH', '찰스앤키스즈': 'CHARLESKEITH',
   'charleskeith': 'CHARLESKEITH', 'charles&keith': 'CHARLESKEITH',
+  '아르켓': 'ARKET', '코스': 'COS', '에잇세컨즈': 'EIGHTSECONDS', '8세컨즈': 'EIGHTSECONDS',
+  '무신사스탠다드': 'MUSINSASTANDARD', '무탠다드': 'MUSINSASTANDARD',
+  // 화면에 쓰는 이름(ARKET, 탑텐, 미쏘 등)은 브랜드 목록에서 그대로 가져옵니다.
+  ...Object.fromEntries(BRAND_CODES.filter(code => code !== 'UNKNOWN')
+    .map(code => [BRAND_METADATA[code].name.toLowerCase().replace(/[\s\-&]/g, ''), code])),
 };
 
 /**
@@ -63,23 +68,31 @@ const GENDER_KEYWORDS: Record<string, Gender> = {
 };
 
 /**
- * 카테고리 키워드 사전 — 일상어를 5개 그룹(TOP/BOTTOM/OUTER/SHOES/ETC)으로 매핑합니다.
+ * 종류만 뜻하는 말. 상품명에는 거의 쓰이지 않아 검색어로 남기면 결과가 0개가 됩니다.
+ * 그래서 종류 조건으로만 바꾸고 검색어에서는 뺍니다.
  */
-const CATEGORY_KEYWORDS: Record<string, Category> = {
-  '상의': 'TOP', '티셔츠': 'TOP', '티': 'TOP', '니트': 'TOP', '셔츠': 'TOP',
-  '맨투맨': 'TOP', '후드': 'TOP', '블라우스': 'TOP', '원피스': 'TOP', '스웨터': 'TOP',
-  '하의': 'BOTTOM', '바지': 'BOTTOM', '팬츠': 'BOTTOM', '청바지': 'BOTTOM',
-  '진': 'BOTTOM', '슬랙스': 'BOTTOM', '반바지': 'BOTTOM', '스커트': 'BOTTOM', '치마': 'BOTTOM',
-  '아우터': 'OUTER', '자켓': 'OUTER', '재킷': 'OUTER', '코트': 'OUTER',
-  '패딩': 'OUTER', '점퍼': 'OUTER', '가디건': 'OUTER', '카디건': 'OUTER',
-  '신발': 'SHOES', '슈즈': 'SHOES', '운동화': 'SHOES', '스니커즈': 'SHOES', '구두': 'SHOES',
-  '가방': 'ETC', '백': 'ETC', '액세서리': 'ETC', '모자': 'ETC', '양말': 'ETC',
-};
+const GENERIC_WORDS = ['상의', '하의', '바지', '아우터', '겉옷', '외투', '신발', '구두'];
+
+/** 모든 상품이 할인 상품이라 뜻이 없는 말. 남겨 두면 상품명에 없어 결과가 0개가 됩니다. */
+const FILLER_WORDS = ['세일', '할인', '할인중', '세일중', '특가', 'sale', '세일상품', '할인상품', '상품', '추천'];
+
+/** 몰마다 상의·아우터로 나뉘어 있어, 종류를 정하면 오히려 상품이 빠지는 말. 검색어로만 씁니다. */
+const AMBIGUOUS = /가디건|카디건|베스트|조끼|집업/;
 
 /**
  * 문자열 정규화: 소문자 + 공백/기호 제거 (별칭 매칭용)
  */
 const normalize = (s: string): string => s.toLowerCase().replace(/[\s\-&]/g, '');
+
+/** 여러 가지로 적은 금액을 "숫자+원" 한 가지로 바꿉니다. "3만5천" → "35000원", "5~10만원" → "100000원"(범위는 뒤쪽 금액) */
+const plainPrices = (text: string): string => text
+  .replace(/(\d),(?=\d{3})/g, '$1')
+  // "5만 원피스"의 '원'은 금액이 아닙니다.
+  .replace(/(\d+(?:\.\d+)?)\s*만(?:\s*(\d)\s*천|\s*(\d{4})(?!\d))?(?:\s*원(?!피스))?/g, (_, man, thousand = 0, rest = 0) =>
+    `${Math.round(Number(man) * 10000) + Number(thousand) * 1000 + Number(rest)}원 `)
+  .replace(/(\d)\s*천\s*원/g, (_, thousand) => `${thousand}000원 `)
+  .replace(/(\d{4,})\s*원(?!피스)/g, '$1원 ')
+  .replace(/\d+\s*원?\s*[~-]\s*(?=\d{4,}원)/g, '');
 
 /**
  * parseSearchQuery - 자연어 검색어를 필터 조건으로 변환합니다.
@@ -88,37 +101,33 @@ const normalize = (s: string): string => s.toLowerCase().replace(/[\s\-&]/g, '')
  * @returns ParsedQuery
  */
 export function parseSearchQuery(raw: string): ParsedQuery {
-  const result: ParsedQuery = { keyword: '', appliedLabels: [] };
+  const result: ParsedQuery = { keyword: '' };
   // 남은 텍스트(여기서 필터로 인식된 부분을 점점 제거해 나갑니다)
-  let remaining = ` ${raw} `;
+  let remaining = ` ${plainPrices(raw)} `;
 
-  // ── 1) 가격: "5만원 이하", "50000원 이하", "5만 이하", "5만원대" ──
-  // (가) "N만원/만 이하"
-  const manMatch = remaining.match(/(\d+)\s*만\s*원?\s*(이하|이내|under|밑)/i);
-  if (manMatch) {
-    result.maxPrice = Number(manMatch[1]) * 10000;
-    result.appliedLabels.push(`${manMatch[1]}만원 이하`);
-    remaining = remaining.replace(manMatch[0], ' ');
-  } else {
-    // (나) "50000원 이하" 처럼 숫자 그대로
-    const wonMatch = remaining.match(/(\d{4,})\s*원?\s*(이하|이내|under|밑)/i);
-    if (wonMatch) {
-      result.maxPrice = Number(wonMatch[1]);
-      result.appliedLabels.push(`${Number(wonMatch[1]).toLocaleString()}원 이하`);
-      remaining = remaining.replace(wonMatch[0], ' ');
-    }
+  // ── 1) 가격 ── "5만원 이하", "50,000원까지", "3만원대", 그리고 "10만원 코트"처럼 금액만 적은 경우
+  // 최소 가격 조건은 없어서 "5만원 이상"은 빼고, 화면이 그렇게 알려 줍니다.
+  const minimum = /\d{4,}원\s*(?:이상|부터|초과|넘는|넘게|~)/;
+  if (minimum.test(remaining)) {
+    result.ignoredMinPrice = true;
+    remaining = remaining.replace(minimum, ' ');
+  }
+  const limit = remaining.match(/(\d{4,})(?:원|(?=\s*(?:이하|이내|미만|까지|아래|밑|under)))(?:\s*(이하|이내|미만|까지|아래|밑|짜리|under|대(?![가-힣])))?/i);
+  if (limit) {
+    const price = Number(limit[1]);
+    // "3만원대"는 39,999원까지, "5천원대"는 5,999원까지입니다.
+    result.maxPrice = limit[2] === '대' ? price + (price % 10000 === 0 ? 9999 : 999) : price;
+    remaining = remaining.replace(limit[0], ' ');
   }
 
   // ── 2) 할인율: "30% 이상", "30프로 이상", "반값" ──
   if (/반\s*값|반\s*가/.test(remaining)) {
     result.minDiscount = 50;
-    result.appliedLabels.push('50% 이상');
     remaining = remaining.replace(/반\s*값|반\s*가/g, ' ');
   } else {
     const discountMatch = remaining.match(/(\d{1,2})\s*(%|프로|퍼센트|퍼)\s*(이상|넘는|over)?/i);
     if (discountMatch) {
       result.minDiscount = Number(discountMatch[1]);
-      result.appliedLabels.push(`${discountMatch[1]}% 이상`);
       remaining = remaining.replace(discountMatch[0], ' ');
     }
   }
@@ -130,8 +139,16 @@ export function parseSearchQuery(raw: string): ParsedQuery {
     const brand = BRAND_KEYWORDS[normalize(token)];
     if (brand) {
       result.brand = brand;
-      result.appliedLabels.push(BRAND_METADATA[brand].name);
       remaining = remaining.replace(token, ' ');
+      break;
+    }
+    // "유니클로니트"처럼 붙여 쓴 경우. 뒤가 옷 이름일 때만 나눕니다("코스튬"은 COS가 아닙니다).
+    // "무지티"는 무늬 없는 티라는 뜻으로 더 많이 쓰므로 나누지 않습니다.
+    const prefix = Object.keys(BRAND_KEYWORDS).find(name => /^[가-힣]/.test(name) && name !== '무지' && token.startsWith(name)
+      && (GENERIC_WORDS.includes(token.slice(name.length)) || categoryFromName(token.slice(name.length))));
+    if (prefix) {
+      result.brand = BRAND_KEYWORDS[prefix];
+      remaining = remaining.replace(token, token.slice(prefix.length));
       break;
     }
   }
@@ -142,34 +159,22 @@ export function parseSearchQuery(raw: string): ParsedQuery {
     const gender = GENDER_KEYWORDS[normalize(token)];
     if (gender) {
       result.gender = gender;
-      const label = gender === 'MAN' ? '남성' : gender === 'WOMAN' ? '여성' : '공용';
-      result.appliedLabels.push(label);
       remaining = remaining.replace(token, ' ');
       break;
     }
   }
 
-  // ── 5) 카테고리 ── (부분 포함 매칭: "니트" 등)
-  for (const [word, category] of Object.entries(CATEGORY_KEYWORDS)) {
-    if (remaining.includes(word)) {
-      result.category = category;
-      const label = { TOP: '상의', BOTTOM: '하의', OUTER: '아우터', SHOES: '신발', ETC: '기타' }[category];
-      result.appliedLabels.push(label);
-      // 카테고리 단어 자체는 키워드로도 유효하므로 제거하지 않고 남겨둡니다.
-      break;
-    }
+  // ── 5) 카테고리 ── 상품명과 같은 규칙으로 읽습니다("니트 팬츠"는 하의).
+  // 겉옷·외투는 상품명 사전에 없는 말이라 여기서만 아우터로 봅니다.
+  const words = remaining.trim().replace(/겉옷|외투/g, '아우터');
+  const category = AMBIGUOUS.test(words) ? null : categoryFromName(words);
+  if (category) {
+    result.category = category;
+    remaining = remaining.split(/\s+/).filter(word => !GENERIC_WORDS.includes(word)).join(' ');
   }
 
   // 남은 텍스트를 정리해 일반 검색어로 사용합니다.
-  result.keyword = remaining.replace(/\s+/g, ' ').trim();
+  result.keyword = remaining.split(/\s+/).filter(word => word && !FILLER_WORDS.includes(word.toLowerCase())).join(' ');
 
   return result;
-}
-
-/**
- * isActiveBrand - 파싱된 브랜드가 현재 세일 데이터를 제공하는 활성 브랜드인지 확인합니다.
- * (준비 중/세일 없음 브랜드로 필터링하면 결과가 비기 때문에 호출부에서 활용)
- */
-export function isActiveBrand(brand: Brand): boolean {
-  return (ACTIVE_BRAND_CODES as readonly string[]).includes(brand);
 }

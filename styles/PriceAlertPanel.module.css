@@ -1,19 +1,14 @@
-/*
- * 가격 알림 설정 (토스식)
- * - 여는 버튼: 회색 면 보조 버튼(주요 동작인 구매 버튼과 구분)
- * - 패널: 회색 면 카드 + radius 20px, 구분선 없이 간격으로 나눕니다.
- * - 입력란: 52px 높이·radius 14px의 큰 입력, 저장은 꽉 찬 검정 주요 버튼
- */
+/* 가격 알림 설정. 여는 버튼은 테두리 버튼이라 검정 구매 버튼과 구분됩니다. */
 .wrapper {
-  margin-top: var(--space-2);
+  margin-top: calc(var(--space-2) * -1);
 }
 
 .openButton {
   width: 100%;
   height: 52px;
-  border: none;
-  border-radius: 14px;
-  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-dark, var(--color-text));
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
   font-weight: 600;
@@ -23,7 +18,7 @@
 }
 
 .openButton:hover {
-  background: var(--color-bg-tertiary);
+  background: var(--color-bg-secondary);
 }
 
 .panel {
@@ -81,7 +76,7 @@
   gap: var(--space-2);
   height: 52px;
   padding: 0 var(--space-4);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--color-bg);
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
@@ -157,7 +152,7 @@
   color: var(--color-text-light);
 }
 
-/* 토스식 스위치: 켜지면 검정 트랙 */
+/* 스위치: 켜지면 검정 트랙 */
 .switch {
   position: relative;
   flex: none;
@@ -165,7 +160,7 @@
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--color-bg-tertiary);
   cursor: pointer;
 }
@@ -219,7 +214,7 @@
 .saveButton {
   height: 52px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--color-primary);
   color: var(--color-on-primary);
   font: inherit;

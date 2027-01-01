@@ -21,7 +21,7 @@
 import type { GetServerSideProps } from 'next'
 import { useEffect } from 'react'
 import Image from 'next/image'
-import PriceHistoryChart from '../../components/PriceHistoryChart'
+import Link from 'next/link'
 import FavoriteButton from '../../components/FavoriteButton'
 import SEO from '../../components/SEO'
 import useFavorites from '../../hooks/useFavorites'
@@ -36,6 +36,7 @@ import NotificationToast from '../../components/NotificationToast'
 import BuySignal from '../../components/BuySignal'
 import PriceForecastSignal from '../../components/PriceForecastSignal'
 import NotificationBell from '../../components/NotificationBell'
+import { Price, useCheckedAgo } from '../../components/ProductCard'
 import TopBar from '../../components/TopBar'
 import PriceAlertPanel from '../../components/PriceAlertPanel'
 import SimilarProducts from '../../components/SimilarProducts'
@@ -69,8 +70,6 @@ interface ProductDetail extends Product {
   inStock?: boolean;
   material?: string;
   tags?: string[];
-  vibeTags?: string[];
-  vibe?: string | null;
   saleStartDate?: string;
   saleEndDate?: string;
   viewCount?: number;
@@ -154,6 +153,9 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
 
   const genderMeta = getGenderDisplayMeta(product.gender)
   const brandName = getBrandDisplayName(product.brand)
+  const checkedAgo = useCheckedAgo(product.updatedAt)
+  // 세일이 끝나면 서버에는 마지막 할인 가격만 남습니다. 지금 살 수 있는 가격처럼 보이지 않게 합니다.
+  const isSaleEnded = Boolean(product.saleEnded)
 
   return (
     <>
@@ -176,7 +178,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             '@type': 'Brand',
             name: brandName,
           },
-          offers: {
+          offers: isSaleEnded ? undefined : {
             '@type': 'Offer',
             price: product.salePrice,
             priceCurrency: 'KRW',
@@ -189,12 +191,12 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
       />
 
       <div className={styles.container}>
-        {/* 공통 상단 바: 뒤로 가기(목록으로) + 알림/공유/찜. 제목은 아래 정보 영역에 크게 보여 줍니다. */}
-        <TopBar backHref="/" backLabel="목록으로">
+        {/* 공통 상단 바: 뒤로 가기(보던 목록으로) + 알림/공유/찜. 제목은 아래 정보 영역에 크게 보여 줍니다. */}
+        <TopBar>
           <NotificationBell />
           <ShareButton
             title={`${product.name} - ${brandName}`}
-            text={`${product.discountRate}% 할인! ${product.name} 확인해보세요.`}
+            text={`${product.discountRate > 0 && !isSaleEnded ? `${product.discountRate}% 할인! ` : ''}${product.name} 확인해보세요.`}
           />
           <FavoriteButton
             product={product}
@@ -204,7 +206,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
           />
         </TopBar>
 
-        <div className={styles.content}>
+        <main className={styles.content}>
           {/* 왼쪽: 이미지 영역 (모바일에서는 화면 폭을 가득 채웁니다) */}
           <div className={styles.imageSection}>
             <div className={styles.imageContainer}>
@@ -221,7 +223,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
 
           {/* 오른쪽: 상품 정보 영역 */}
           <div className={styles.infoSection}>
-            {/* 브랜드·상품명·가격 — 토스 송금 화면처럼 숫자(가격)가 주인공입니다. */}
+            {/* 브랜드·상품명·가격 — 가격이 가장 크게 보입니다. */}
             <div className={styles.summary}>
               <div className={styles.meta}>
                 <span className={styles.brandBadge}>{brandName}</span>
@@ -232,47 +234,47 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
 
               <h1 className={styles.productName}>{product.name}</h1>
 
-              {/* Vibe 태그 */}
-              {product.vibe && (
-                <div className={styles.vibeTags}>
-                  <span className={styles.vibeTag}>#{product.vibe}</span>
-                </div>
-              )}
-
-              {/* 할인율(빨강) + 현재가 한 줄, 그 아래 원가 취소선 */}
+              {/* 정가(취소선) 아래에 할인율과 할인가. 숫자는 목록 카드와 같은 가격표 서체입니다. */}
               <div className={styles.priceSection}>
+                {isSaleEnded && (
+                  <p className={styles.saleEnded}>
+                    <strong>할인이 끝났어요.</strong> 아래는 마지막으로 확인한 할인 가격이에요. 지금 가격은 공식몰에서 확인해 주세요.
+                  </p>
+                )}
+                {!product.originalPrice && <span className={styles.originalPrice}>정가 정보 없음</span>}
+                {product.originalPrice > product.salePrice && (
+                  <s className={styles.originalPrice}><Price value={product.originalPrice} /></s>
+                )}
                 <div className={styles.priceRow}>
-                  {product.discountRate > 0 && (
+                  {product.discountRate > 0 && !isSaleEnded && (
                     <span className={styles.discountRate} aria-label={`${product.discountRate}퍼센트 할인`}>
                       {product.discountRate}%
                     </span>
                   )}
-                  <span className={styles.currentPrice}>
-                    {formatPriceValue(product.salePrice)}
+                  <span>
+                    <Price value={product.salePrice} />
                   </span>
                 </div>
-                {product.originalPrice && product.originalPrice > product.salePrice && (
-                  <div className={styles.originalPrice}>
-                    {formatPriceValue(product.originalPrice)}
-                  </div>
-                )}
+                {checkedAgo && <p className={styles.checkedAt}>공식몰 가격 {checkedAgo}</p>}
               </div>
             </div>
 
-            {/* 가격 정보 카드: 추적 기간 기준 현재 가격의 위치 + 추가 인하 확률.
-                둘 다 보여줄 것이 없으면 카드가 비어 :empty 규칙으로 숨겨집니다. */}
-            <div className={styles.signals}>
-              <BuySignal productId={String(product.id)} />
-              {/* 같은 브랜드의 인하 간격으로 추정한 추가 인하 확률 (지원 브랜드만, 아니면 그리지 않음) */}
-              <PriceForecastSignal productId={String(product.id)} />
-            </div>
+            {/* 가격 정보: 추적 기간 기준 현재 가격의 위치 + 추가 인하 확률.
+                둘 다 보여줄 것이 없으면 :empty 규칙으로 숨겨집니다. */}
+            {!isSaleEnded && (
+              <div className={styles.signals}>
+                <BuySignal productId={String(product.id)} />
+                {/* 같은 브랜드의 인하 간격으로 추정한 추가 인하 확률 (지원 브랜드만, 아니면 그리지 않음) */}
+                <PriceForecastSignal productId={String(product.id)} />
+              </div>
+            )}
 
             {/* 구매 버튼: 데스크톱은 이 자리의 큰 버튼, 모바일은 탭바 위에 고정된 하단 바로 바뀝니다(CSS). */}
-            <div className={styles.actions}>
+            <div className={styles.actions} data-bottom-bar="buy">
               {product.inStock === false ? <span>품절</span> : <a
                 href={product.productUrl}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener noreferrer nofollow"
                 className={styles.purchaseButton}
               >
                 {brandName}에서 구매하기
@@ -295,26 +297,17 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
               onSaved={applyWatchlistItem}
             />
 
-            {/* 가격 분석 카드 */}
-            {product.originalPrice && product.originalPrice > product.salePrice && (
-              <PriceHistoryChart
-                originalPrice={product.originalPrice}
-                salePrice={product.salePrice}
-                discountRate={product.discountRate}
-              />
-            )}
-
             {/* 상품 상세 정보 */}
             {((product.colors?.length ?? 0) > 0 || (product.sizes?.length ?? 0) > 0 || product.material) && (
               <div className={styles.card}>
-                <h3 className={styles.cardTitle}>상품 정보</h3>
+                <h2 className={styles.cardTitle}>상품 정보</h2>
 
                 {/* 라벨(좌)·값(우) 행 — 구분선 없이 간격으로 나눕니다. */}
                 {(product.colors?.length ?? 0) > 0 && (
                   <div className={styles.specItem}>
                     <div className={styles.specLabel}>색상</div>
                     <div className={styles.specValue}>
-                      {product.colors?.join(' · ')}
+                      {product.colors?.join(', ')}
                     </div>
                   </div>
                 )}
@@ -323,7 +316,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
                   <div className={styles.specItem}>
                     <div className={styles.specLabel}>사이즈</div>
                     <div className={styles.specValue}>
-                      {product.sizes?.join(' · ')}
+                      {product.sizes?.join(', ')}
                     </div>
                   </div>
                 )}
@@ -341,7 +334,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
                   <div className={styles.specItem}>
                     <div className={styles.specLabel}>재고</div>
                     <div className={styles.specValue}>
-                      {product.inStock ? '재고 있음' : '품절'}
+                      {isSaleEnded ? '공식몰에서 확인' : product.inStock ? '재고 있음' : '품절'}
                     </div>
                   </div>
                 )}
@@ -351,20 +344,23 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             {/* 상품 설명 */}
             {product.description && (
               <div className={styles.card}>
-                <h3 className={styles.cardTitle}>상품 설명</h3>
+                <h2 className={styles.cardTitle}>상품 설명</h2>
                 <p className={styles.descriptionText}>{product.description}</p>
               </div>
             )}
 
             {/* 구매 안내 */}
             <div className={styles.card}>
-              <h3 className={styles.cardTitle}>구매 안내</h3>
+              <h2 className={styles.cardTitle}>구매 안내</h2>
               <ul className={styles.infoList}>
-                <li>실시간 가격은 브랜드 사이트에서 확인해 주세요</li>
-                <li>재고와 사이즈는 공식 사이트에서 확인할 수 있어요</li>
-                <li>할인율은 시간에 따라 바뀔 수 있어요</li>
+                <li>최종 가격과 재고는 공식몰에서 확인해 주세요</li>
+                <li>주문, 배송, 교환과 환불은 {brandName} 공식몰에서 해요</li>
               </ul>
             </div>
+
+            <p className={styles.moreLink}>
+              <Link href={`/?brand=${product.brand}`} prefetch={false}>{brandName} 세일 상품 더 보기</Link>
+            </p>
 
             {/* 조회수 & 좋아요 */}
             {((product.viewCount ?? 0) > 0 || (product.likeCount ?? 0) > 0) && (
@@ -384,16 +380,17 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
               </div>
             )}
           </div>
-        </div>
+        </main>
 
         {/* 이미지가 비슷한 상품. 이미지 검색을 쓸 수 없으면 같은 카테고리의 세일 상품으로 대체됩니다. */}
         <SimilarProducts
+          category={product.category}
           productId={String(product.id)}
           isFavorite={isFavorite}
           onFavoriteToggle={toggleFavorite}
         />
 
-        <RecentlyViewed products={recentItems} />
+        <RecentlyViewed products={recentItems.filter(item => item.id !== product.id)} />
 
         {/* 찜을 서버에 저장하지 못했거나 정리한 상품이 있을 때 알려줍니다.
             컨테이너 안에 두어, 모바일에서 컨테이너가 정한 --toast-offset만큼 구매 버튼 바 위로 뜨게 합니다. */}

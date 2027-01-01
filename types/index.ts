@@ -46,14 +46,11 @@ export const ACTIVE_BRAND_CODES = [
   'CHARLESKEITH',
   'ARKET',
   'MASSIMODUTTI',
-  'MANGO',
-] as const;
-
-export const NO_SALE_BRAND_CODES = [
-  'COS',
 ] as const;
 
 export const PLANNED_BRAND_CODES = [
+  'COS',
+  'MANGO',
   'EIGHTSECONDS',
   'MIXXO',
   'MUSINSASTANDARD',
@@ -64,7 +61,6 @@ export const PLANNED_BRAND_CODES = [
 
 export const BRAND_CODES = [
   ...ACTIVE_BRAND_CODES,
-  ...NO_SALE_BRAND_CODES,
   ...PLANNED_BRAND_CODES,
   'UNKNOWN',
 ] as const;
@@ -72,14 +68,13 @@ export const BRAND_CODES = [
 /**
  * Brand - UI와 API에서 인식하는 브랜드 코드
  *
- * 지원 중/세일 없음/준비 중 브랜드를 한 타입으로 관리합니다.
+ * 지원 중/준비 중 브랜드를 한 타입으로 관리합니다.
  * 실제 필터 UI에서는 상태값으로 구분하고, API 요청에는 활성 브랜드만 전달합니다.
  */
 export type ActiveBrand = typeof ACTIVE_BRAND_CODES[number];
-export type NoSaleBrand = typeof NO_SALE_BRAND_CODES[number];
 export type PlannedBrand = typeof PLANNED_BRAND_CODES[number];
 export type Brand = typeof BRAND_CODES[number];
-export type BrandStatus = 'active' | 'noSale' | 'planned' | 'unknown';
+export type BrandStatus = 'active' | 'planned' | 'unknown';
 
 export interface BrandMetadata {
   code: Brand;
@@ -95,10 +90,10 @@ export const BRAND_METADATA: Record<Brand, BrandMetadata> = {
   UNIQLO: { code: 'UNIQLO', name: 'UNIQLO', logo: '/logos/uniqlo.svg', status: 'active' },
   MUJI: { code: 'MUJI', name: 'MUJI', logo: '/logos/muji.svg', status: 'active' },
   CHARLESKEITH: { code: 'CHARLESKEITH', name: '찰스앤키스', logo: '/logos/charleskeith.svg', status: 'active' },
-  COS: { code: 'COS', name: 'COS', logo: '/logos/cos.svg', status: 'noSale' },
+  COS: { code: 'COS', name: 'COS', logo: '/logos/cos.svg', status: 'planned' },
   ARKET: { code: 'ARKET', name: 'ARKET', logo: '/logos/arket.svg', status: 'active' },
   MASSIMODUTTI: { code: 'MASSIMODUTTI', name: 'Massimo Dutti', logo: '/logos/massimodutti.svg', status: 'active' },
-  MANGO: { code: 'MANGO', name: 'Mango', logo: '/logos/mango.svg', status: 'active' },
+  MANGO: { code: 'MANGO', name: 'Mango', logo: '/logos/mango.svg', status: 'planned' },
   EIGHTSECONDS: { code: 'EIGHTSECONDS', name: '에잇세컨즈', logo: '/logos/eightseconds.svg', status: 'planned' },
   MIXXO: { code: 'MIXXO', name: '미쏘', logo: '/logos/mixxo.svg', status: 'planned' },
   MUSINSASTANDARD: { code: 'MUSINSASTANDARD', name: '무신사 스탠다드', logo: '/logos/musinsastandard.svg', status: 'planned' },
@@ -139,12 +134,13 @@ export type Category = 'TOP' | 'BOTTOM' | 'OUTER' | 'SHOES' | 'ETC';
  * - discount: 할인율
  * - price: 판매가
  * - createdAt: 등록일(최신순)
+ * - mixed: 브랜드를 번갈아 보여 주는 순서. 백엔드 정렬이 아니라 카탈로그에서 계산합니다(utils/brandSale.ts mixBrands).
  *
  * ※ 'popular'(인기순)는 제거했습니다: 백엔드가 viewCount 정렬을 지원하지 않고
  *   ("지원하지 않는 세일 상품 정렬입니다" 400 응답), 실제 데이터에도
  *   viewCount가 채워진 상품이 거의 없어(전체 3,928개 중 4개) 의미가 없기 때문입니다.
  */
-export type SortBy = 'discount' | 'price' | 'createdAt';
+export type SortBy = 'mixed' | 'discount' | 'price' | 'createdAt';
 
 /**
  * SortDirection - 정렬 방향 (오름/내림차순)
@@ -168,10 +164,12 @@ export interface SortOption {
 /**
  * SORT_OPTIONS - 정렬 드롭다운에 노출할 옵션 목록
  *
- * 첫 번째(할인율 높은순)가 기본값입니다.
- * "할인 서비스"의 핵심 정렬이므로 가장 먼저 둡니다.
+ * 첫 번째(브랜드 골고루)가 기본값입니다.
+ * 할인율만으로 세우면 할인 폭이 큰 한 브랜드가 첫 화면을 모두 차지해,
+ * 여러 브랜드를 비교하러 온 사람이 첫 화면에서 비교할 수 없기 때문입니다.
  */
 export const SORT_OPTIONS: SortOption[] = [
+  { value: 'mixed', label: '브랜드 골고루', sortBy: 'mixed', sortDirection: 'desc' },
   { value: 'discount_desc', label: '할인율 높은순', sortBy: 'discount', sortDirection: 'desc' },
   { value: 'price_asc', label: '가격 낮은순', sortBy: 'price', sortDirection: 'asc' },
   { value: 'price_desc', label: '가격 높은순', sortBy: 'price', sortDirection: 'desc' },
@@ -181,9 +179,9 @@ export const SORT_OPTIONS: SortOption[] = [
 ];
 
 /**
- * DEFAULT_SORT_VALUE - 기본 정렬 값 (할인율 높은순)
+ * DEFAULT_SORT_VALUE - 기본 정렬 값 (브랜드 골고루)
  */
-export const DEFAULT_SORT_VALUE = 'discount_desc';
+export const DEFAULT_SORT_VALUE = 'mixed';
 
 // ============================================================================
 // 상품 관련 타입 (Product Types)
@@ -223,6 +221,7 @@ export interface Product {
   originalPrice: number;    // 원가 (할인 전 가격)
   salePrice: number;        // 할인가 (현재 판매가)
   discountRate: number;     // 할인율 (0~100 사이의 정수, 단위: %)
+  saleEnded?: boolean;      // 세일이 끝나 마지막 할인 가격만 남은 상품 (utils/brandSale.ts)
   imageUrl: string;         // 대표 이미지 URL
   productUrl: string;       // 브랜드 공식 사이트 상품 상세 링크
   // ?: optional 필드 — 백엔드가 항상 주지 않을 수 있습니다.
@@ -245,6 +244,7 @@ export interface ApiProduct {
   originalPrice?: number | string | null;
   salePrice?: number | string | null;
   currentPrice?: number | string | null;
+  onSale?: boolean | null;
   discountRate?: number | string | null;
   imageUrl?: unknown;
   imageUrls?: unknown;
@@ -255,7 +255,6 @@ export interface ApiProduct {
   inStock?: boolean | null;
   material?: string | null;
   tags?: unknown;
-  vibeTags?: unknown;
   saleStartDate?: string | null;
   saleEndDate?: string | null;
   viewCount?: number | string | null;
@@ -275,14 +274,13 @@ export interface NormalizedProduct extends Product {
   price: number;
   currentPrice: number;
   onSale: boolean;
+  saleEnded: boolean;
   imageUrls: string[];
   colors: string[];
   sizes: string[];
   inStock?: boolean;
   material?: string;
   tags: string[];
-  vibeTags: string[];
-  vibe: string | null;
   saleStartDate?: string;
   saleEndDate?: string;
   viewCount: number;

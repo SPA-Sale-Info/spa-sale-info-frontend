@@ -1,4 +1,4 @@
-/* 토스식: 위 괘선 없이 간격만으로 섹션을 나눕니다. */
+/* 위 괘선 없이 간격만으로 섹션을 나눕니다. */
 .container {
     margin-top: 3rem;
 }
@@ -47,11 +47,11 @@
     flex-direction: column;
     width: 140px;
     text-decoration: none;
-    transition: transform 0.2s ease;
 }
 
 .card:hover .name {
-    color: var(--color-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .imageWrapper {
@@ -67,26 +67,8 @@
 
 .image {
     object-fit: cover;
-    transition: transform 0.3s ease;
 }
 
-.card:hover .image {
-    transform: scale(1.03);
-}
-
-/* 미니 카드의 할인 배지 — 하드코딩 색 제거, 할인 레드 토큰 사용 */
-.discountBadge {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    /* 빨강은 할인 전용 — 옅은 빨강 면 + 빨강 글자라 다크 모드에서도 대비가 유지됩니다. */
-    background: var(--color-discount-tint);
-    color: var(--color-discount);
-    font-size: 12px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: var(--radius-chip);
-}
 
 .info {
     display: flex;
@@ -118,8 +100,6 @@
     /* 표준 속성 */
     -webkit-box-orient: vertical;
     overflow: hidden;
-    height: 2.4em;
-    /* 2줄 높이 고정 (레이아웃 틀어짐 방지) */
 }
 
 .price {
@@ -128,6 +108,17 @@
     color: var(--color-text);
     margin-top: 0.25rem;
     font-variant-numeric: tabular-nums;
+}
+
+.price b,
+.discount {
+    font-family: var(--font-number);
+    font-size: 18px;
+}
+
+.discount {
+    margin-right: 5px;
+    color: var(--color-discount);
 }
 
 @media (min-width: 768px) {

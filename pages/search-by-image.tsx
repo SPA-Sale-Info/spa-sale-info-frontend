@@ -26,7 +26,7 @@ import type { NormalizedProduct, WebImageSearchResult } from '../types';
 import { ApiRequestError } from '../utils/api';
 import {
   CATEGORY_FILTERS, GENDER_FILTERS, MAX_IMAGE_EDGE,
-  shoppingQuery, shoppingLinks, describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
+  describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
   purchasableColor, catalogPhotoPath, catalogTarget, samePhoto, matchingPart, purchasable, fitWithin, safeHttpUrl, validateImageFile,
 } from '../utils/imageSearch';
 import type { SearchView, WebView } from '../utils/imageSearch';
@@ -92,7 +92,6 @@ export default function SearchByImagePage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const [view, setView] = useState<SearchView | null>(null);
-  const [query, setQuery] = useState('');
   // 업로드 전에 추론 서버를 깨워 첫 검색의 지연을 줄입니다.
   useEffect(() => {
     fetch('/api/v1/products/search/by-image/warmup').catch(() => undefined);
@@ -123,7 +122,6 @@ export default function SearchByImagePage() {
 
   const runSearch = useCallback(async (part: GarmentPart, category: number, gender: number) => {
     const requestId = ++requestIdRef.current;
-    setQuery('');
     setPhase('searching');
     setView(null);
     try {
@@ -146,7 +144,6 @@ export default function SearchByImagePage() {
           && (product.brandType !== item.product.brandType || product.name !== item.product.name))].slice(0, 12);
       }
       setProducts(result.items.map((item) => ({ ...normalizeProduct(item.product), catalogImageUrl: item.catalogImageUrl })).filter((product) => product.id));
-      setQuery(shoppingQuery(result, category, part.name));
       setView(describeSearchOutcome(result));
     } catch (error) {
       if (requestId !== requestIdRef.current) {
@@ -232,7 +229,6 @@ export default function SearchByImagePage() {
 
     const preferred = selected ? 0 : categoryIndex;
     setParts([]);
-    setQuery('');
     setSelected(null);
     setCategoryIndex(0);
     setPreviewUrl(URL.createObjectURL(file));
@@ -484,8 +480,8 @@ export default function SearchByImagePage() {
               </div>
             </aside>
           )}
-          {showGoogle && (
-            <a className={styles.googleLink} href="#google-results">Google 이미지 · 쇼핑몰 검색 보기 ↓</a>
+          {webView?.kind === 'results' && webItems.length > 0 && (
+            <a className={styles.googleLink} href="#google-results">Google 이미지 결과 보기 ↓</a>
           )}
           <section className={styles.results} aria-live="polite" aria-busy={busy}>
             {busy && (
@@ -563,17 +559,6 @@ export default function SearchByImagePage() {
               </h2>
               {webSearching && <p className={styles.webNote}>판매가와 재고를 확인하고 있어요…</p>}
               {webView?.kind === 'note' && <p className={styles.webNote}>{webView.message}</p>}
-              {/* 직접 검색은 Google이 확인한 상품으로 표시하지 않습니다. */}
-              {query && (
-                <nav aria-label="쇼핑몰에서 직접 검색">
-                  <p className={styles.webNote}>쇼핑몰에서 직접 검색하기</p>
-                  <div className={styles.shopLinks}>
-                    {shoppingLinks(query).map(([store, href]) => (
-                      <a key={store} className={styles.googleLink} href={href} target="_blank" rel="noopener noreferrer">{store} ↗</a>
-                    ))}
-                  </div>
-                </nav>
-              )}
               {webView?.kind === 'results' && webItems.length > 0 && (
                 <>
                   <p className={styles.webNote}>정가와 할인가를 모두 포함해요. 검색 후 가격과 재고가 달라질 수 있어요.</p>

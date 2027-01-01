@@ -53,7 +53,9 @@ export default function SortDropdown({ value, onChange }: SortDropdownProps) {
           ))}
         </select>
         {/* 커스텀 화살표 아이콘 (네이티브 화살표는 CSS로 숨김) */}
-        <span className={styles.arrow} aria-hidden="true">▾</span>
+        <svg className={styles.arrow} viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M2.5 4.5 6 8l3.5-3.5" />
+        </svg>
       </div>
     </div>
   );

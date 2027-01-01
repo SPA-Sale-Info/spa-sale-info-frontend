@@ -111,6 +111,12 @@ const nextConfig = {
    * remotePatterns = requestMatchers(HttpMethod, 패턴)처럼 프로토콜·경로까지 함께 검사
    */
   images: {
+    // 무료 한도가 있는 Vercel 변환 대신 브랜드 이미지 서버의 크기 조절을 씁니다(utils/imageLoader.ts).
+    // 아래 remotePatterns는 이 로더를 쓰는 동안 적용되지 않습니다. Vercel 변환으로 되돌릴 때 필요해 남겨 둡니다.
+    loader: 'custom',
+    loaderFile: './utils/imageLoader.ts',
+    // 브랜드 원본은 대부분 2,000px 이하입니다. 기본값의 3,840px를 요청하면 확대된 큰 파일이 오거나(ARKET) 실패합니다(찰스앤키스).
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     /**
      * remotePatterns 각 항목의 의미
      * - protocol: 'https'  → http 요청은 거부합니다(중간자 공격 방지).
@@ -214,6 +220,12 @@ const nextConfig = {
       ...(process.env.VERCEL_ENV === 'preview' ? [{
         source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       }] : []),
+      {
+        // 상품·브랜드 조회는 백엔드가 공유 캐시(s-maxage)를 허용한 응답만 Vercel이 잠시 보관합니다.
+        // 찜·알림 같은 개인 데이터 경로에는 넣지 않습니다.
+        source: '/api/v1/:resource(products|brands)/:path*',
+        headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '1' }],
+      },
       {
         /**
          * source: 헤더를 적용할 URL 패턴

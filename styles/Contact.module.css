@@ -1,7 +1,7 @@
 /**
- * Contact.module.css — 문의하기 전용 (토스식)
+ * Contact.module.css — 문의하기 전용
  *
- * 섹션 카드(Legal.module.css)가 이미 회색 면이라, 그 안의 입력칸·FAQ는 흰 면으로 띄웁니다.
+ * 섹션은 흰 바탕이므로(Legal.module.css) 입력칸은 연회색 면으로 적을 자리를 보여 줍니다.
  * 색은 모두 토큰이라 다크 모드도 따로 손볼 필요가 없습니다.
  */
 
@@ -34,7 +34,7 @@
   padding: 14px var(--space-4);
   border: 2px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-bg-secondary);
   color: var(--color-text);
   font: inherit;
   font-size: 16px;
@@ -76,22 +76,17 @@
   opacity: 0.9;
 }
 
-/* 보낸 뒤 안내 — 흰 면 + 굵은 글자 */
+/* 보낸 뒤 안내 */
 .successMessage {
   padding: var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-bg-secondary);
   color: var(--color-text);
   font-size: 15px;
   font-weight: 600;
 }
 
-/* FAQ — 카드 안의 흰 상자 */
-.faqItem {
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-}
+.faqItem { padding-top: var(--space-2); }
 
 .faqQuestion {
   margin: 0 0 var(--space-2);
@@ -117,7 +112,7 @@
   height: 40px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-chip);
-  background: var(--color-bg);
+  background: var(--color-bg-secondary);
   color: var(--color-text);
   font-weight: 600;
   text-decoration: none;

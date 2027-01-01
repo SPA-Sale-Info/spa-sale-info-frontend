@@ -1,17 +1,21 @@
-/* TopBar — 하위 화면 공통 상단 바 */
+/*
+ * TopBar — 하위 화면 공통 상단 바
+ *
+ * 화면마다 본문 폭이 달라도(720~1520px) 로고는 홈과 같은 자리에 있도록, 바는 본문 밖으로 화면 끝까지 넓히고
+ * 안쪽 여백으로 홈의 폭(1520px)에 맞춥니다. 뒤로 가기 버튼은 그 왼쪽 여백에 들어갑니다.
+ */
 .bar {
+  --screen: calc(100vw - var(--scrollbar));
+  --edge: max(var(--page-gutter), calc((var(--screen) - 1520px) / 2 + var(--page-gutter)));
   position: sticky;
   top: 0;
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
   height: var(--topbar-height);
-  padding: 0 var(--space-2);
-  margin: 0 calc(var(--space-2) * -1);
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  margin: 0 calc((100% - var(--screen)) / 2);
+  padding: 0 var(--edge) 0 calc(var(--edge) - 40px);
+  background: var(--color-bg);
 }
 
 .back {
@@ -20,12 +24,21 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   color: var(--color-text);
   flex-shrink: 0;
 }
 
 .back:hover { background: var(--color-bg-secondary); color: var(--color-text); }
+
+.logo {
+  flex-shrink: 0;
+  margin-right: var(--space-3);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
 
 .title {
   flex: 1;
@@ -44,4 +57,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* 좁은 화면은 여백이 20px뿐이라 뒤로 가기 버튼 다음에 로고가 옵니다. */
+@media (max-width: 960px) {
+  .bar { padding: 0 calc(var(--page-gutter) - 8px) 0 4px; }
+  .logo { font-size: 22px; }
 }

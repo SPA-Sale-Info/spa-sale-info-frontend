@@ -1,5 +1,5 @@
 /**
- * 알림함 — 토스식 리스트
+ * 알림함 — 목록
  *
  * - 행: 왼쪽 48px 둥근 사각(알림 종류 기호), 가운데 제목+보조줄, 오른쪽 회색 시각
  * - 구분선 없이 간격으로 나누고, 안 읽은 알림은 옅은 회색 면으로 강조
@@ -19,21 +19,10 @@
   padding: var(--space-2) 0 var(--space-16);
 }
 
-/* 큰 제목 + 회색 안 읽은 수 */
-.title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-4);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.titleCount {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--color-text-lighter);
+.unreadCount {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+  color: var(--color-text-light);
 }
 
 .list {
@@ -47,7 +36,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-4);
   align-items: start;
   width: 100%;
@@ -72,25 +61,6 @@
 
 .unread:hover {
   background: var(--color-bg-tertiary);
-}
-
-/* 왼쪽 둥근 사각 — 알림 종류 기호 */
-.thumb {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--color-bg-secondary);
-  color: var(--color-text-light);
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.unread .thumb {
-  background: var(--color-bg);
-  color: var(--color-text);
 }
 
 .body {
@@ -134,10 +104,9 @@
   color: var(--color-text-lighter);
 }
 
-.rowPrice b {
-  font-weight: 700;
-  color: var(--color-discount);
-}
+.rowPrice b { font-family: var(--font-number); font-size: 17px; }
+
+.rowPrice s b { font-size: 15px; font-weight: 600; }
 
 .when {
   padding-top: 2px;
@@ -196,17 +165,6 @@
   color: var(--color-text-light);
 }
 
-.emptyIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  margin-bottom: var(--space-5);
-  border-radius: 50%;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-lighter);
-}
 
 .empty strong {
   display: block;

@@ -116,10 +116,10 @@ function FavoriteButton({ product, isFavorite, onToggle, size = 'medium' }: Favo
    * - styles[size]: size 값에 따른 크기 스타일
    *   예: size = 'small' → styles.small CSS 클래스 적용
    *   → JavaScript 객체의 동적 키 접근: object[key]와 같은 원리
-   * - isFavorite ? styles.active : '': 찜 상태이면 active 클래스 추가 (빨간 하트)
+   * - isFavorite ? styles.active : '': 찜 상태이면 active 클래스 추가 (채워진 하트)
    *
    * aria-label: 스크린 리더 사용자를 위한 버튼 설명
-   * - isFavorite에 따라 "찜 취소" 또는 "찜하기"로 표시됩니다.
+   * - 목록에는 같은 버튼이 여러 개라 상품명을 함께 읽어 줍니다. 예: "울 코트 찜하기"
    * - 아이콘만 있는 버튼에는 반드시 aria-label이 필요합니다.
    *
    * title: 마우스를 올리면(hover) 나타나는 툴팁 텍스트
@@ -130,7 +130,7 @@ function FavoriteButton({ product, isFavorite, onToggle, size = 'medium' }: Favo
         isFavorite ? styles.active : ''
       }`}
       onClick={handleClick}
-      aria-label={isFavorite ? '찜 취소' : '찜하기'}
+      aria-label={`${product.name} ${isFavorite ? '찜 취소' : '찜하기'}`}
       title={isFavorite ? '찜 취소' : '찜하기'}
       type="button"
     >

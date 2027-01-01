@@ -62,21 +62,13 @@ interface ProductCardProps {
   isComparing?: boolean;         // 비교함에 담겨 있는지 (선택)
   onCompareToggle?: (product: Product) => void;  // 비교 담기/빼기 콜백 (선택)
   compareDisabled?: boolean;     // 비교함이 가득 차서 더 담을 수 없을 때 true
-  cardIndex?: number;            // 진입 애니메이션 순서용 인덱스
-  vibeTags?: string[];           // 이미지 위 오버레이 바이브 태그 (예: ['AURALEE 맛'])
-
+  eager?: boolean;               // 첫 화면에 보이는 사진이면 true (나머지는 스크롤할 때 받음)
 }
 
-/**
- * formatPrice - 숫자를 "12,900원" 형식으로 포맷합니다.
- * 토스식 표기: 기호(₩)보다 "원"을 뒤에 붙이는 편이 한국어로 읽기 자연스럽습니다.
- * 숫자가 아니면 "가격 정보 없음"을 반환합니다.
- */
-function formatPrice(price: number | null | undefined): string {
-  if (typeof price !== 'number' || Number.isNaN(price)) {
-    return '가격 정보 없음';
-  }
-  return `${price.toLocaleString('ko-KR')}원`;
+/** 숫자만 가격표 서체(<b>)로, "원"은 본문 서체로 씁니다. */
+export function Price({ value }: { value: number | null | undefined }) {
+  if (typeof value !== 'number' || Number.isNaN(value)) return <>가격 정보 없음</>;
+  return <><b>{value.toLocaleString('ko-KR')}</b>원</>;
 }
 
 /**
@@ -107,7 +99,7 @@ const subscribeClock = () => () => {};
  * @returns 사람이 읽기 쉬운 상대 시간 문자열, 변환 불가하면 null
  *
  * 왜 상대 시간인가요?
- * "방금/N시간 전 업데이트"는 크롤링 서비스의 "신선도(데이터가 최신임)"를
+ * "방금/N시간 전 확인"는 크롤링 서비스의 "신선도(데이터가 최신임)"를
  * 직관적으로 전달해, 단순 목록이 아니라 살아있는 서비스로 보이게 합니다.
  */
 function formatRelativeTime(iso?: string): string | null {
@@ -128,16 +120,24 @@ function formatRelativeTime(iso?: string): string | null {
   }
 
   const diffMinutes = Math.floor(diffMs / (1000 * 60));
-  if (diffMinutes < 1) return '방금 업데이트';
-  if (diffMinutes < 60) return `${diffMinutes}분 전 업데이트`;
+  if (diffMinutes < 1) return '방금 확인';
+  if (diffMinutes < 60) return `${diffMinutes}분 전 확인`;
 
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}시간 전 업데이트`;
+  if (diffHours < 24) return `${diffHours}시간 전 확인`;
 
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 30) return `${diffDays}일 전 업데이트`;
+  if (diffDays < 30) return `${diffDays}일 전 확인`;
 
   return null; // 30일 이상이면 굳이 표시하지 않습니다.
+}
+
+/**
+ * useCheckedAgo - "3시간 전 확인" 문구. 상품 카드와 상세 화면이 함께 씁니다.
+ * 캐시된 HTML의 생성 시각과 방문 시각이 달라 상대 시간은 hydration 후에만 표시합니다.
+ */
+export function useCheckedAgo(updatedAt?: string): string | null {
+  return useSyncExternalStore(subscribeClock, () => formatRelativeTime(updatedAt), () => null);
 }
 
 /**
@@ -161,8 +161,7 @@ function ProductCard({
   isComparing = false,
   onCompareToggle,
   compareDisabled = false,
-  cardIndex,
-  vibeTags,
+  eager = false,
 }: ProductCardProps) {
   /**
    * 원가 표시 여부 결정
@@ -181,6 +180,9 @@ function ProductCard({
     discountRate ||
     (showOriginalPrice ? Math.round(((originalPrice! - effectiveSalePrice) / originalPrice!) * 100) : 0);
 
+  // 세일이 끝나 마지막 할인 가격만 남은 상품
+  const isSaleEnded = Boolean(product.saleEnded);
+
   // 품절 여부: inStock이 명시적으로 false일 때만 품절로 취급합니다.
   // (undefined이면 재고 정보 없음 → 정상 상품처럼 표시)
   const isSoldOut = inStock === false;
@@ -188,24 +190,13 @@ function ProductCard({
   // 표시용 브랜드명: 정규화된 brandName 우선, 없으면 코드 변환
   const displayBrand = brandName || getBrandDisplayName(brand);
 
-  // 캐시된 HTML의 생성 시각과 방문 시각이 달라 상대 시간은 hydration 후에만 표시합니다.
-  const updatedLabel = useSyncExternalStore(subscribeClock, () => formatRelativeTime(updatedAt), () => null);
+  const updatedLabel = useCheckedAgo(updatedAt);
 
   // 외부 사이트로 이동 가능한지(유효한 productUrl인지)
   const hasExternalLink = Boolean(productUrl) && productUrl !== '#';
 
   // 상세 페이지 경로 (Link href와 카드 클릭 모두에서 사용)
   const detailHref = product?.id ? `/product/${product.id}` : '';
-
-  /**
-   * 카드 진입 애니메이션 딜레이(인덱스 순서대로 등장)
-   *
-   * 무한 스크롤로 뒤늦게 붙는 카드까지 인덱스가 커지면 지연이 몇 초씩 쌓이므로,
-   * 한 화면 분량(12개) 주기로 순환시켜 최대 지연을 660ms로 제한합니다.
-   */
-  const cardStyle = cardIndex !== undefined
-    ? { animationDelay: `${(cardIndex % 12) * 55}ms` }
-    : undefined;
 
   return (
     /*
@@ -232,28 +223,30 @@ function ProductCard({
      */
     <article
       className={`${styles.card} ${isSoldOut ? styles.cardSoldOut : ''}`}
-      style={cardStyle}
     >
       {/* 이미지 영역 */}
       <div className={styles.imageContainer}>
         <Image
-          // 상품 CDN이 제공하는 이미지는 최적화 서비스의 한도와 무관하게 표시합니다.
-          unoptimized={imageUrl.startsWith('https://')}
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : 'auto'}
           src={imageUrl}
           referrerPolicy="no-referrer"
           onError={({ currentTarget }) => {
-            // CDN 직접 로드 실패 시 허용된 공개 사진만 한 번 더 요청합니다.
-            const fallback = catalogPhotoPath(imageUrl);
-            if (fallback && currentTarget.getAttribute('src') !== fallback) currentTarget.src = fallback;
+            // CDN 직접 로드 실패 시 허용된 공개 사진만 한 번 더 요청하고, 그것도 안 되면 대체 그림을 보여 줍니다.
+            const current = currentTarget.getAttribute('src');
+            const placeholder = '/placeholder-product.jpg';
+            if (current === placeholder) return;
+            const proxied = catalogPhotoPath(imageUrl);
+            // srcset이 남아 있으면 브라우저가 src를 쓰지 않으므로 함께 비웁니다.
+            currentTarget.srcset = '';
+            currentTarget.src = proxied && current !== proxied ? proxied : placeholder;
           }}
           alt={`${displayBrand} - ${name}`}
           fill
           className={styles.image}
-          sizes="(max-width: 768px) 90vw, 320px"
+          sizes="(max-width: 768px) 50vw, 280px"
         />
 
-        {/* Framer 시안: 할인율은 이미지 오버레이 배지가 아니라
-            가격 행 옆의 레드 텍스트("-50%")로 표시합니다. → 아래 priceContainer 참고 */}
 
         {/* 품절 오버레이 — inStock === false일 때 이미지를 흐리게 + "품절" 표시 */}
         {isSoldOut && (
@@ -280,27 +273,23 @@ function ProductCard({
         {onCompareToggle && (
           <button
             type="button"
-            className={`${styles.compareButton} ${isComparing ? styles.compareButtonActive : ''}`}
-            // 비교함이 가득 찼고(disabled) 아직 담기지 않은 상품이면 클릭을 막습니다.
-            disabled={compareDisabled && !isComparing}
+            className={styles.compareButton}
+            // 가득 찼을 때도 누를 수는 있어야, 왜 안 담기는지 화면이 알려 줄 수 있습니다(휴대폰에는 title이 안 보입니다).
+            aria-disabled={compareDisabled && !isComparing}
             onClick={() => onCompareToggle(product)}
             aria-pressed={isComparing}
-            aria-label={`${name} ${isComparing ? '비교함에서 빼기' : '비교함에 담기'}`}
+            aria-label={`비교, ${name}`}
             title={compareDisabled && !isComparing ? '비교함이 가득 찼어요 (최대 4개)' : '비교'}
           >
-            {isComparing ? '비교중' : '비교'}
+            비교
           </button>
         )}
 
-        {/* Framer 시안: 바이브(무드) 태그는 이미지 오버레이가 아니라
-            가격 아래의 보조 텍스트(.moodTag)로 표시합니다. → 아래 info 영역 참고 */}
       </div>
 
       {/* 상품 정보 영역 */}
       <div className={styles.info}>
-        {/* ── 메타 줄: 브랜드 · 성별 ──
-            토스식 카드에서는 브랜드를 회색 작은 글씨로 상품명 위에 둡니다.
-            (예전 Ledger 디자인의 색인 번호 01, 02…는 상점 카드에 어울리지 않아 없앴습니다.) */}
+        {/* 브랜드와 성별 */}
         <div className={styles.meta}>
           <span className={styles.brandName}>{displayBrand}</span>
           {gender && (
@@ -325,25 +314,19 @@ function ProductCard({
           )}
         </h3>
 
-        {/* 가격 영역 — 토스식 한 줄: "할인율(빨강 굵게) + 할인가(굵게)", 아래 줄에 원가(취소선).
-            할인율을 맨 앞에 두면 모바일 2열(카드 폭 약 165px)에서도
-            "몇 % 깎여서 얼마"가 한눈에 읽히고, 원가가 길어도 첫 줄이 깨지지 않습니다. */}
+        {/* 가격: 정가(취소선) 아래에 할인율과 할인가를 크게. 숫자만 가격표 서체를 씁니다. */}
+        {showOriginalPrice && !isSaleEnded && (
+          <s className={styles.originalPrice}><Price value={originalPrice} /></s>
+        )}
+        {/* 정가 자리를 비워 두면 할인 상품이 맞는지 알 수 없어, 정가를 모르거나 세일이 끝났다는 것을 적습니다. */}
+        {isSaleEnded ? <span className={styles.priceNote}>할인 종료, 마지막 할인가</span>
+          : !originalPrice && <span className={styles.priceNote}>정가 정보 없음</span>}
         <div className={styles.priceContainer}>
-          {calculatedDiscountRate > 0 && (
-            <span className={styles.discountRate} aria-label={`${calculatedDiscountRate}퍼센트 할인`}>
-              {calculatedDiscountRate}%
-            </span>
+          {calculatedDiscountRate > 0 && !isSaleEnded && (
+            <span className={styles.discountRate}>{calculatedDiscountRate}%</span>
           )}
-          <span className={styles.salePrice}>{formatPrice(effectiveSalePrice)}</span>
+          <span className={styles.salePrice}><Price value={effectiveSalePrice} /></span>
         </div>
-        {showOriginalPrice && (
-          <span className={styles.originalPrice}>{formatPrice(originalPrice)}</span>
-        )}
-
-        {/* 무드 태그 — 시안: 가격 아래 보조 텍스트 (예: "미니멀 · 시티 레이어드") */}
-        {vibeTags && vibeTags.length > 0 && (
-          <span className={styles.moodTag}>{vibeTags.slice(0, 2).join(' · ')}</span>
-        )}
 
         {/* 하단 행: 업데이트 시각 + 외부 사이트 이동 CTA */}
         <div className={styles.cardFooter}>
@@ -357,14 +340,9 @@ function ProductCard({
               target="_blank"
               rel="noopener noreferrer nofollow"
               className={styles.externalCta}
-              aria-label={`${displayBrand} 공식 사이트에서 ${name} 보기 (새 창)`}
+              aria-label={`공식몰 보기, ${name} (새 창)`}
             >
-              {/* 라벨을 "{브랜드}에서 보기"에서 "바로가기"로 줄였습니다.
-                  카드가 좁아지면(그리드 5열 기준 약 215px) 왼쪽 업데이트 시각과 함께
-                  한 줄에 들어가지 못해 글자가 잘렸습니다.
-                  브랜드명은 바로 위 메타 행에 이미 있으므로 중복이기도 했습니다.
-                  스크린리더에는 aria-label로 전체 맥락이 그대로 전달됩니다. */}
-              바로가기 →
+              공식몰 보기
             </a>
           )}
         </div>

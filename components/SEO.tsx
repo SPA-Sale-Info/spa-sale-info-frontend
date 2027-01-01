@@ -57,8 +57,9 @@ import Head from 'next/head';
  *
  * title?: 페이지 제목 (기본: 'DUPE - SPA 브랜드 세일 정보')
  * description?: 페이지 설명 (기본: 긴 설명 문구)
- * canonical?: 표준 URL (기본: 프로덕션 URL) — 중복 콘텐츠를 하나의 URL로 지정
+ * canonical?: 표준 URL — 중복 콘텐츠를 하나의 URL로 지정
  * ogImage?: Open Graph 이미지 URL (기본: og-image.png)
+ *   spa-sale-info.com은 등록기관에서 정지된 상태라 이미지가 열리지 않아, 항상 열리는 Vercel 주소를 씁니다.
  * ogType?: Open Graph 타입 (기본: 'website', 상품 페이지는 'product')
  * structuredData?: JSON-LD 구조화 데이터 (기본: 웹사이트 기본 스키마)
  *   Record<string, unknown> | Record<string, unknown>[] | null:
@@ -100,10 +101,10 @@ interface SEOProps {
  * />
  */
 export default function SEO({
-  title = 'DUPE - 사진으로 찾는 SPA 세일 상품',
-  description = 'H&M, ZARA, UNIQLO, MUJI, 찰스앤키스 등 SPA 브랜드의 할인 상품을 한눈에 비교하세요. 매일 업데이트되는 최신 세일 정보.',
+  title = 'DUPE - SPA 브랜드 세일 비교',
+  description = 'SPA 브랜드 공식몰의 할인 상품을 모아 할인율과 가격으로 비교하세요. 구매는 각 공식몰에서 해요.',
   canonical = 'https://spa-sale-info.com',
-  ogImage = 'https://spa-sale-info.com/og-image.png',
+  ogImage = 'https://dupe-spa-sale-info.vercel.app/og-image.png',
   ogType = 'website',
   keywords = 'SPA 브랜드, 할인, 세일, H&M, ZARA, UNIQLO, MUJI, 찰스앤키스, 패션, 쇼핑, 가격비교',
   robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
@@ -142,7 +143,7 @@ export default function SEO({
       name: 'DUPE',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://spa-sale-info.com/favicon.svg',
+        url: 'https://spa-sale-info.com/icons/icon-512x512.png',
       },
     },
   };
@@ -293,8 +294,8 @@ export default function SEO({
 
       {/* googlebot: 구글 봇에만 적용되는 크롤링 지시사항 */}
       <meta key="googlebot" name="googlebot" content={robots} />
-      <meta key="bingbot" name="bingbot" content="index, follow" />
-      <meta key="yeti" name="yeti" content="index, follow" />
+      <meta key="bingbot" name="bingbot" content={robots} />
+      <meta key="yeti" name="yeti" content={robots} />
       <meta key="language" name="language" content="Korean" />
       <meta key="content-language" httpEquiv="content-language" content="ko-KR" />
       <meta key="geo.region" name="geo.region" content="KR" />

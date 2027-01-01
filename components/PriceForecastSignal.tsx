@@ -41,14 +41,7 @@ export default function PriceForecastSignal({ productId }: PriceForecastSignalPr
   }
   return (
     <p className={styles.signal}>
-      {/* 왼쪽 동그라미 아이콘: 내려가는 그래프 모양 */}
-      <span className={styles.icon} aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m3 7 6 6 4-4 8 8" />
-          <path d="M21 11v6h-6" />
-        </svg>
-      </span>
-      <span className={styles.text}>{text}</span>
+      {text}
     </p>
   );
 }

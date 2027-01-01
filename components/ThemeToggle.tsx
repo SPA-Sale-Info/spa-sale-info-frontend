@@ -90,7 +90,9 @@ export default function ThemeToggle() {
    * → useTheme()이 반환한 객체에서 theme와 setTheme를 꺼내 씁니다.
    * Java 비유: Theme t = themeService.getTheme(); String theme = t.getName();
    */
-  const { theme, setTheme } = useTheme();
+  // 처음에는 theme가 'system'이라, 기기가 어두운 모드여도 'dark'와 같지 않습니다.
+  // resolvedTheme은 지금 화면에 실제로 적용된 모드('dark' | 'light')입니다.
+  const { resolvedTheme, setTheme } = useTheme();
 
   /**
    * useEffect(() => { 실행할코드 }, [의존성배열])
@@ -130,11 +132,11 @@ export default function ThemeToggle() {
    * 실제로는 React.createElement() 함수 호출로 변환됩니다.
    *
    * <button
-   *   onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+   *   onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
    * >
    * - onClick: 클릭 이벤트 리스너입니다. 브라우저의 addEventListener('click', ...)와 같습니다.
    * - () => ...: 화살표 함수(Arrow Function). 클릭 시 실행됩니다.
-   * - theme === 'dark' ? 'light' : 'dark': 삼항 연산자
+   * - resolvedTheme === 'dark' ? 'light' : 'dark': 삼항 연산자
    *   현재 테마가 'dark'이면 'light'로, 아니면 'dark'로 전환합니다.
    *
    * aria-label: 접근성(Accessibility) 속성입니다.
@@ -147,16 +149,16 @@ export default function ThemeToggle() {
   return (
     <button
       className={styles.toggleButton}
-      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      aria-label={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
+      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+      aria-label={resolvedTheme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
       type="button"
     >
       {/**
        * 삼항 연산자로 테마에 맞는 아이콘 선택
-       * theme === 'dark' → 해 아이콘(☀) 표시 (다크 모드 → 라이트 모드로 전환 예고)
+       * resolvedTheme === 'dark' → 해 아이콘(☀) 표시 (다크 모드 → 라이트 모드로 전환 예고)
        * theme !== 'dark' → 달 아이콘(🌙) 표시 (라이트 모드 → 다크 모드로 전환 예고)
        */}
-      {theme === 'dark' ? (
+      {resolvedTheme === 'dark' ? (
         /**
          * SVG(Scalable Vector Graphics) — 해 아이콘
          * ─────────────────────────────────────────────────────

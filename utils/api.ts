@@ -45,6 +45,8 @@ import type {
   ApiResponse,         // 백엔드 표준 응답 구조 { success, data, message }
   PagedResponse,       // 페이지네이션 응답 구조 (Spring Page<T>)
 } from '../types';
+import { mixBrands, type BrandSaleRow } from './brandSale';
+import { foldSearch } from './productWords';
 import { BRAND_METADATA } from '../types';
 import { normalizeProduct } from './productNormalization';
 
@@ -366,13 +368,11 @@ export async function getProductById(productId: number): Promise<Product | null>
 }
 
 /**
- * 등록 브랜드의 재고가 있는 할인 상품만 집계합니다. 기존 서버는 집계 필드가 없습니다.
+ * 브랜드 세일 현황. saleStatus는 서버가 "세일 종료"와 "확인하지 못함"을 구분해 줍니다.
+ * 아직 이 필드를 보내지 않는 서버와도 동작하도록 집계 필드는 모두 선택 사항입니다.
  */
-export interface BrandSale {
+export interface BrandSale extends BrandSaleRow {
   brandType: Brand;
-  saleCount?: number;
-  maxDiscount?: number | null;
-  latestProductUpdate?: string | null;
 }
 
 export function getBrandSales(): Promise<BrandSale[]> {
@@ -435,7 +435,6 @@ export interface SaleProductsResult {
   products: ApiProduct[]; // API 원본 상품 배열
   totalPages: number;     // 전체 페이지 수
   totalElements: number;  // 현재 조건의 전체 상품 수
-  highlights?: ApiProduct[];
   catalogTotal: number;   // 상단 요약용 전체 상품 수
   hasMore: boolean;       // 다음 페이지가 있는지 (Spring Page.isLast()의 반대)
   currentPage: number;    // 현재 페이지 번호 (0부터 시작)
@@ -458,6 +457,8 @@ const CATALOG_TTL_MS = 5 * 60 * 1000;
 interface CatalogEntry {
   raw: ApiProduct;
   norm: NormalizedProduct;
+  /** 검색 대상 글자. 처음 검색할 때 한 번만 만듭니다. */
+  text?: string;
 }
 
 // 모듈 스코프 캐시 — 페이지를 새로고침하기 전까지 유지됩니다.
@@ -618,21 +619,20 @@ function matchesFilters(
   }
 
   // 검색어: 공백으로 토큰을 나눠 "모든 토큰이 어딘가에 포함"되어야 매칭 (AND 검색)
-  // 검색 대상: 상품명 + 브랜드명 + 설명 + 태그 + 소분류
-  // 백엔드 검색 API(/product/search)가 항상 0건을 반환해 사용할 수 없으므로
-  // 클라이언트에서 직접 검색합니다.
+  // 검색 대상: 상품명 + 브랜드명 + 색 + 설명 + 태그 + 소분류
+  // 세일 목록 전체를 이미 받아 두었으므로 서버에 다시 묻지 않고 여기서 찾습니다.
   if (filters.keyword) {
-    const haystack = [
+    // 재킷/자켓, 검정/블랙처럼 몰마다 다른 표기를 같은 글자로 맞춘 뒤 비교합니다.
+    const haystack = entry.text ??= foldSearch([
       p.name,
       p.brandName,
+      p.colors.join(' '),
       p.description ?? '',
       (p.tags ?? []).join(' '),
       p.subCategory ?? '',
-    ]
-      .join(' ')
-      .toLowerCase();
+    ].join(' '));
 
-    const tokens = filters.keyword.toLowerCase().split(/\s+/).filter(Boolean);
+    const tokens = foldSearch(filters.keyword).split(/\s+/).filter(Boolean);
     const allMatch = tokens.every((token) => haystack.includes(token));
     if (!allMatch) return false;
   }
@@ -667,7 +667,7 @@ export async function fetchSaleProducts(params: {
   minDiscountRate?: number;
   page?: number;
   size?: number;
-  // 정렬 기준: 논리 정렬 키 (discount | price | createdAt)
+  // 정렬 기준: 논리 정렬 키 (mixed | discount | price | createdAt)
   sortBy?: SortBy;
   // 정렬 방향: 오름차순(asc) | 내림차순(desc)
   sortDirection?: SortDirection;
@@ -696,7 +696,7 @@ export async function fetchSaleProducts(params: {
 
   // 2) 정렬 — 전체 필터 결과 기준 (동점은 id로 안정 정렬)
   //    스프레드([...])로 복사 후 정렬해 캐시 원본 순서를 보존합니다.
-  const sorted = [...filtered].sort(compareForSort(sortBy, sortDirection));
+  const sorted = sortBy === 'mixed' ? mixBrands(filtered) : [...filtered].sort(compareForSort(sortBy, sortDirection));
 
   // 3) 페이지네이션 — "필터링·정렬이 끝난 결과"를 잘라내므로
   //    서버 페이지를 클라에서 거르던 시절의 빈 화면 버그가 발생하지 않습니다.
@@ -712,8 +712,6 @@ export async function fetchSaleProducts(params: {
     totalPages,
     totalElements,
     catalogTotal: catalog.length,
-    // 첫 응답에만 필터와 독립적인 할인율 상위 목록을 포함합니다.
-    highlights: page === 0 ? [...catalog].sort(compareForSort('discount', 'desc')).slice(0, 10).map(e => e.raw) : undefined,
     hasMore: start + size < totalElements,
     currentPage: page,
   };
@@ -743,7 +741,7 @@ export async function fetchProductDetail(productId: string | number): Promise<Pr
      *
      * 이전에는 generateMockPriceHistory()로 "랜덤 가격 변동"을 만들어 넣었지만,
      * 이는 실제와 무관한 가짜 데이터라 신뢰를 해칩니다(포트폴리오 평가 시 특히 위험).
-     * 또한 상세 페이지의 가격 분석(PriceHistoryChart)은 실제 원가/할인가만으로
+     * 또한 상세 페이지의 가격 분석은 실제 원가/할인가만으로
      * "원가 대비 얼마 할인"을 보여주므로 가짜 시계열이 필요 없습니다.
      *
      * 실제 시계열 히스토리가 필요하면 백엔드 API

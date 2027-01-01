@@ -1,7 +1,7 @@
 {
-    "name": "DUPE - 사진으로 찾는 SPA 세일 상품",
+    "name": "DUPE - SPA 브랜드 세일 비교",
     "short_name": "DUPE",
-    "description": "H&M, ZARA, UNIQLO 등 인기 SPA 브랜드의 실시간 세일 정보를 확인하세요.",
+    "description": "SPA 브랜드 공식몰의 할인 상품을 모아 비교하세요.",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#ffffff",

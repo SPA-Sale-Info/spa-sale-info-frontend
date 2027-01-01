@@ -6,7 +6,7 @@
  * - useState<boolean>으로 상태 타입을 명시할 수 있습니다.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import TopBar from '../components/TopBar';
 import SEO from '../components/SEO';
@@ -25,6 +25,8 @@ export default function Favorites() {
   } = useFavorites();
   // "전체 삭제 확인" UI를 보여줄지 여부
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // 전체 삭제를 누르면 그 버튼이 사라지므로, 다음에 읽을 곳으로 포커스를 옮길 때 씁니다.
+  const mainRef = useRef<HTMLElement>(null);
 
   // 페이지 타이틀은 찜 개수에 따라 동적으로 표시 (리브랜딩: 맛 프로젝트 → DUPE)
   const pageTitle = `찜한 상품 (${getFavoriteCount()}개) | DUPE`;
@@ -35,6 +37,7 @@ export default function Favorites() {
       // clearFavorites 함수가 useFavorites 훅에 없으므로 모든 항목을 개별적으로 제거
       favorites.forEach((product) => toggleFavorite(product));
       setShowClearConfirm(false);
+      mainRef.current?.focus();
     } else {
       setShowClearConfirm(true);
     }
@@ -50,7 +53,7 @@ export default function Favorites() {
       <SEO
         robots="noindex, follow"
         title={pageTitle}
-        description="찜한 상품을 모아 보고 저렴한 가격에 구매하세요."
+        description="찜한 할인 상품을 모아 보고 가격을 비교하세요."
         canonical="https://spa-sale-info.com/favorites"
       />
 
@@ -71,6 +74,8 @@ export default function Favorites() {
                 <button
                   onClick={handleCancelClear}
                   className={`${styles.actionButton} ${styles.cancelButton}`}
+                  // 실수로 Enter를 한 번 더 눌러도 지워지지 않도록 취소 쪽에 포커스를 둡니다.
+                  autoFocus
                 >
                   취소
                 </button>
@@ -84,11 +89,10 @@ export default function Favorites() {
         </TopBar>
 
         {/* 메인 콘텐츠 */}
-        <main className={styles.main}>
+        <main className={styles.main} ref={mainRef} tabIndex={-1}>
           {favorites.length === 0 ? (
             /* 찜 목록이 비어있을 때 */
             <div className={styles.emptyState}>
-              <div className={styles.emptyIcon} aria-hidden="true">♡</div>
               <h2 className={styles.emptyTitle}>아직 찜한 상품이 없어요</h2>
               <p className={styles.emptyDescription}>마음에 드는 상품을 찜해 두면 가격이 내려갈 때 여기서 다시 볼 수 있어요.</p>
               <Link href="/" className={styles.emptyButton}>

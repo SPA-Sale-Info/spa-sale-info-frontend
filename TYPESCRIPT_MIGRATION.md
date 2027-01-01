@@ -23,7 +23,6 @@
 ### 4. 커스텀 훅 변환
 - ✅ `/hooks/useFavorites.ts`
 - ✅ `/hooks/useRecentlyViewed.ts`
-- ✅ `/hooks/useScrollRestoration.ts`
 
 ### 5. 컴포넌트 변환 (샘플)
 - ✅ `/components/ProductCard.tsx`
@@ -56,7 +55,7 @@ Next.js는 `.ts`, `.tsx` 파일을 자동으로 인식하여 TypeScript를 지�
 
 ```bash
 components/  BrandFilter, CategoryFilter, DetailedFilters, FavoriteButton, Footer,
-             GenderFilter, NotificationToast, PriceHistoryChart, RecentlyViewed,
+             GenderFilter, NotificationToast, RecentlyViewed,
              SEO, ShareButton, ThemeToggle  (.js → .tsx)
 pages/       _app, _document, index, about, contact, favorites, privacy,
              style-guide, terms, product/[id]  (.js → .tsx)

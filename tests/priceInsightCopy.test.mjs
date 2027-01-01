@@ -28,8 +28,12 @@ test('최저가에 가까움', () => {
 });
 
 test('최저가보다 높음: 차액과 최저가 날짜를 보여준다', () => {
-  assert.deepEqual(describePriceInsight({ ...base, verdict: 'ABOVE_LOWEST' }),
+  const insight = { ...base, verdict: 'ABOVE_LOWEST' };
+  assert.deepEqual(describePriceInsight(insight, new Date(2026, 10, 1)),
     { tone: 'neutral', text: '최저가보다 5,000원 높아요 · 10월 2일에 24,900원이었어요' });
+  // 지난해 날짜는 앞으로 올 날짜로 읽히지 않게 연도를 붙입니다.
+  assert.equal(describePriceInsight(insight, new Date(2027, 0, 1)).text,
+    '최저가보다 5,000원 높아요 · 2026년 10월 2일에 24,900원이었어요');
 });
 
 test('최저가 날짜가 없으면 날짜 부분을 뺀다', () => {

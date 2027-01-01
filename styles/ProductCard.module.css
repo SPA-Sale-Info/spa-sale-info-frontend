@@ -1,20 +1,14 @@
 /*
- * ProductCard.module.css — DUPE 상품 카드 (토스식)
+ * ProductCard.module.css - 상품 한 장
  *
- * ═══════════════════════════════════════════════════════════════════════
- * 구성 (위 → 아래)
- * ═══════════════════════════════════════════════════════════════════════
- *   [ 이미지 3:4, 모서리 16px ]   ← 찜(우상단) · 비교(좌하단) 버튼이 위에 얹힘
- *   브랜드 · 성별                ← 회색 작은 글씨
+ *   [ 사진 3:4 ]        <- 찜(오른쪽 위), 비교(왼쪽 아래)
+ *   브랜드 성별
  *   상품명 (2줄까지)
- *   37% 19,900원                 ← 할인율 빨강 굵게 + 가격 굵게
- *   31,900원                     ← 원가 취소선 회색
- *   3시간 전 업데이트   바로가기
+ *   159,000원(취소선)
+ *   50% 79,900원        <- 매장 가격표처럼 정가 아래에 할인가를 크게
+ *   3시간 전 확인   공식몰 보기
  *
- * 카드에는 테두리·배경이 없습니다. 이미지의 둥근 모서리와 여백만으로
- * 카드 한 장이 구분되는 것이 토스 쇼핑 목록의 방식입니다.
- * hover 때 카드를 띄우지(translateY) 않습니다. 수십 장이 마우스를 따라
- * 들썩이면 목록을 훑기 어렵기 때문에 이미지만 아주 살짝 확대합니다.
+ * 저절로 떠오르거나 마우스를 따라 커지는 효과는 쓰지 않습니다.
  */
 
 /*
@@ -28,18 +22,6 @@
   flex-direction: column;
   min-width: 0;
   background: transparent;
-  border-radius: var(--radius-lg);
-  animation: cardFadeUp 0.45s var(--ease-out) both;
-}
-
-/*
- * @keyframes를 이 파일에 정의해야 하는 이유:
- * CSS Modules가 .module.css 안의 animation-name을 스코프 처리하므로
- * globals.css의 전역 keyframes와는 이름이 매칭되지 않습니다.
- */
-@keyframes cardFadeUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 /*
@@ -64,12 +46,16 @@
 
 .image {
   object-fit: cover;
-  transition: transform 0.5s var(--ease-smooth);
+  /* 흰 배경 사진도 사진 칸의 경계가 보이도록 옅은 회색 바탕과 겹칩니다. */
+  mix-blend-mode: multiply;
 }
 
-.card:hover .image,
-.card:focus-within .image {
-  transform: scale(1.03);
+/* 어두운 화면에서는 흰 배경 사진이 눈부시지 않게 살짝 낮춥니다. */
+:global([data-theme='dark']) .image { mix-blend-mode: normal; filter: brightness(0.9); }
+
+.card:hover .productNameLink {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* 품절 — 바탕색 반투명 막을 덮고 라벨을 잉크 pill로 표시합니다 */
@@ -100,16 +86,13 @@
 /* 찜 버튼 — 이미지 우상단. z-index로 스트레치 링크 레이어(1)보다 위에 둡니다. */
 .favoriteButtonWrapper {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 2px;
+  right: 2px;
   z-index: 3;
 }
 
-/*
- * 비교 담기 버튼 — 이미지 좌하단의 작은 pill.
- * 마우스 기기에서는 hover/포커스 때만 나타나 이미지를 가리지 않고,
- * 터치 기기에서는 항상 보입니다(아래 미디어 쿼리).
- */
+/* 비교 담기 버튼 — 사진 왼쪽 아래. 마우스를 올려야 나타나면 있는 줄 모르므로 항상 보입니다.
+ * 사진 위에 놓이므로 찜 버튼처럼 밝기 모드와 상관없이 같은 색을 씁니다. 그러지 않으면 다크 모드에서 뜻이 뒤집힙니다. */
 .compareButton {
   position: absolute;
   bottom: 8px;
@@ -118,49 +101,27 @@
   height: 28px;
   padding: 0 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-family: var(--font-body);
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
-  border: none;
+  color: #000000;
+  background: #ffffff;
+  border: 1px solid transparent;
   border-radius: var(--radius-chip);
-  box-shadow: var(--shadow-sm);
   cursor: pointer;
-  opacity: 0;
-  transition:
-    opacity var(--duration-fast) var(--ease-smooth),
-    background var(--duration-fast) var(--ease-smooth),
-    color var(--duration-fast) var(--ease-smooth);
 }
 
-.card:hover .compareButton,
-.card:focus-within .compareButton,
-.compareButton:focus-visible {
-  opacity: 1;
+.compareButton:hover { border-color: #000000; }
+
+/* 비교함에 담긴 상품 */
+.compareButton[aria-pressed='true'] {
+  background: #000000;
+  color: #ffffff;
 }
 
-/* 담긴 상태는 항상 보여야 합니다 — 지금 비교함에 있다는 사실이 정보입니다. */
-.compareButtonActive {
-  opacity: 1;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.compareButton:disabled {
-  opacity: 0;
+/* 비교함이 가득 차면 더 담을 수 없습니다. */
+.compareButton[aria-disabled='true'] {
+  opacity: 0.45;
   cursor: not-allowed;
-}
-
-.card:hover .compareButton:disabled {
-  opacity: 0.4;
-}
-
-/* 마우스가 없는 기기(터치)에서는 hover가 없으므로 항상 노출합니다. */
-@media (hover: none) {
-  .compareButton,
-  .card:hover .compareButton:disabled {
-    opacity: 1;
-  }
 }
 
 /* ── 정보 영역 ── */
@@ -232,55 +193,59 @@
   outline: none;
 }
 
-/* ── 가격 ── 할인율(빨강) + 할인가(잉크), 둘 다 굵게 한 줄 */
+/* ── 가격 ── */
 .priceContainer {
   display: flex;
   align-items: baseline;
-  gap: 4px;
-  margin-top: 4px;
+  gap: 6px;
   white-space: nowrap;
-}
-
-.discountRate {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
-  color: var(--color-discount);
 }
 
-.salePrice {
-  font-size: 16px;
+.priceContainer b,
+.discountRate,
+.originalPrice b {
+  font-family: var(--font-number);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* 원가 — 가장 약한 위계. 취소선 + 회색 */
+.discountRate,
+.priceContainer b {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.discountRate { color: var(--color-discount); }
+
+.salePrice { color: var(--color-text); }
+
 .originalPrice {
+  margin-top: 4px;
   font-size: 13px;
+  line-height: 1.2;
   color: var(--color-text-lighter);
   text-decoration: line-through;
 }
 
-.moodTag {
+.originalPrice b { font-size: 15px; font-weight: 600; }
+
+/* 정가 자리에 적는 짧은 설명 */
+.priceNote {
+  margin-top: 4px;
   font-size: 12px;
-  color: var(--color-text-light);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  line-height: 1.5;
+  color: var(--color-text-lighter);
 }
 
 /* ── 하단 행: 갱신 시각(좌) + 외부 몰 링크(우) ── */
 .cardFooter {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 2px 8px;
-  margin-top: 4px;
-  min-height: 16px;
+  gap: 0 8px;
+  min-height: 24px;
 }
 
 .updatedAt {
@@ -303,33 +268,18 @@
   text-decoration: none;
   white-space: nowrap;
   margin-left: auto;
+  /* 손가락으로 누르기 쉬운 최소 높이 */
+  min-height: 24px;
+  line-height: 24px;
 }
 
 .externalCta:hover {
   color: var(--color-text);
 }
 
-/* ── 레거시 호환 ──
- * 다른 화면에서 참조할 수 있어 클래스만 남겨둡니다.
- * 현재 JSX에서는 사용하지 않습니다. */
-.discountBadge,
-.discountBadgeOverlay,
-.vibeTagsOverlay,
-.vibeTagOverlay,
-.genderBadge,
-.genderMen,
-.genderWomen,
-.genderUnisex {
-  display: none;
-}
-
 @media (max-width: 640px) {
-  .productName {
-    font-size: 14px;
-  }
+  .productName { font-size: 14px; }
 
   .discountRate,
-  .salePrice {
-    font-size: 15px;
-  }
+  .priceContainer b { font-size: 20px; }
 }

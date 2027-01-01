@@ -388,6 +388,9 @@
   color: var(--color-text-light);
 }
 
+/* 결과가 없어 안내 문장만 있을 때는 아래 여백을 남기지 않습니다. */
+.webNote:last-child { margin-bottom: 0; }
+
 .webList {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
@@ -671,16 +674,4 @@
   margin: 4px 0;
   color: var(--color-text);
   font-size: 16px;
-}
-
-/* 모바일에서도 쇼핑몰 이름을 가리지 않고 줄을 바꿉니다. */
-.shopLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.shopLinks a {
-  background: var(--color-bg);
-  min-height: 44px;
 }

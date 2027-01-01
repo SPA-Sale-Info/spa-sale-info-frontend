@@ -14,7 +14,7 @@ export default async function catalog(req: NextApiRequest, res: NextApiResponse)
       (brands && !brand) || (genders && !gender) || (categories && !category) ||
       (keyword !== undefined && (typeof keyword !== 'string' || keyword.length > 200)) ||
       [maxPrice, minDiscountRate].some(n => n !== undefined && !/^\d{1,10}$/.test(String(n))) ||
-      (sortBy !== 'discount' && sortBy !== 'price' && sortBy !== 'createdAt') ||
+      (sortBy !== 'mixed' && sortBy !== 'discount' && sortBy !== 'price' && sortBy !== 'createdAt') ||
       (sortDirection !== 'asc' && sortDirection !== 'desc')) {
     return res.status(400).json({ success: false })
   }
@@ -25,7 +25,7 @@ export default async function catalog(req: NextApiRequest, res: NextApiResponse)
       maxPrice: maxPrice === undefined ? undefined : Number(maxPrice),
       minDiscountRate: minDiscountRate === undefined ? undefined : Number(minDiscountRate),
     })
-    if (!keyword) res.setHeader('Cache-Control', 'public, s-maxage=60')
+    if (!keyword) res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400')
     return res.json({ success: true, data })
   } catch {
     // 수집 API 장애를 빈 카탈로그로 캐시하지 않습니다.

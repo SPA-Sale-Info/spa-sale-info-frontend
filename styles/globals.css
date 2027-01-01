@@ -1,64 +1,61 @@
 /**
- * globals.css — DUPE 디자인 시스템 (토스식 카드 UI)
+ * globals.css - DUPE 디자인 규칙
  *
- * 규칙 다섯 가지:
- * 1) 흰 바탕 위에 연회색 면(--color-bg-secondary)과 둥근 카드(20px)로 묶습니다.
- *    선(border)은 꼭 필요한 곳에만 아주 옅게 씁니다.
- * 2) 주요 동작 색은 검정 잉크(--color-primary)입니다. 버튼·활성 칩이 여기에 해당합니다.
- * 3) 빨강(--color-discount)은 할인율과 인하 금액에만 씁니다. 다른 강조에는 쓰지 않습니다.
- * 4) 숫자는 크고 굵게, tabular-nums로 자릿수를 맞춥니다(별도 모노 서체는 쓰지 않습니다).
- * 5) 말투는 해요체입니다. "~합니다" 대신 "~해요"로 씁니다.
+ * 1) 매장 진열대처럼 상품 사진이 주인공입니다. 회색 카드로 묶지 않고 여백으로 나눕니다.
+ * 2) 숫자(가격·할인율·개수)는 --font-number. 매장 가격표처럼 좁고 굵게 씁니다.
+ * 3) 빨강(--color-discount)은 할인율에만 씁니다.
+ * 4) 글자는 검정과 회색 두 단계. 가장 옅은 회색도 흰 바탕에서 4.5:1을 넘깁니다.
+ * 5) 움직임은 사용자가 누른 것에만 반응합니다. 저절로 나타나는 효과는 쓰지 않습니다.
+ * 6) 말투는 해요체입니다.
  *
- * ※ 토큰 "이름"은 예전(Ledger) 그대로 두고 값만 바꿨습니다.
- *   26개 CSS 모듈이 이 이름을 참조하고 있어서, 값만 바꾸면 앱 전체가 함께 바뀝니다.
- *   --font-mono는 이름만 남기고 Pretendard로 돌렸습니다(숫자 정렬은 tabular-nums가 담당).
+ * 토큰 이름은 여러 CSS 모듈이 함께 쓰므로 값만 바꿉니다.
  */
 
 /* ── 디자인 토큰 ── */
 :root {
   /* primary = 검정 잉크. 주요 버튼·활성 칩 배경. 위 글자는 --color-on-primary. */
-  --color-primary: #191f28;
-  --color-primary-light: #333d4b;
+  --color-primary: #000000;
+  --color-primary-light: #333333;
   --color-primary-dark: #000000;
   --color-on-primary: #ffffff;
 
   /* 할인 빨강 — 할인율·인하 금액 전용 */
-  --color-secondary: #e0243b;
-  --color-secondary-light: #f04452;
-  --color-accent: #4e5968;
-  --color-accent-light: #8b95a1;
+  --color-secondary: #d4001a;
+  --color-secondary-light: #e8132d;
+  --color-accent: #555555;
+  --color-accent-light: #6e6e6e;
 
-  --color-danger: #e0243b;
-  --color-discount: #e0243b;
+  --color-danger: #d4001a;
+  --color-discount: #d4001a;
   /* 할인 배지처럼 빨강을 면으로 깔 때 쓰는 아주 옅은 바탕 */
-  --color-discount-tint: #fff0f1;
+  --color-discount-tint: #fdeeee;
 
   /* 면: 흰 바탕 → 연회색 → 조금 더 진한 회색 */
   --color-bg: #ffffff;
-  --color-bg-secondary: #f2f4f6;
-  --color-bg-tertiary: #e5e8eb;
+  --color-bg-secondary: #f4f4f4;
+  --color-bg-tertiary: #e7e7e7;
   --color-surface: #ffffff;
 
   /* 글자 3단계 */
-  --color-text: #191f28;
-  --color-text-light: #4e5968;
-  --color-text-lighter: #8b95a1;
+  --color-text: #000000;
+  --color-text-light: #4a4a4a;
+  --color-text-lighter: #6e6e6e;
 
-  --color-dark: #191f28;
-  --color-dark-light: #333d4b;
+  --color-dark: #000000;
+  --color-dark-light: #333333;
 
   /* 선은 아주 옅게. rule-strong도 예전처럼 검정 굵은 선이 아니라 옅은 회색입니다. */
-  --color-border: #e5e8eb;
-  --color-rule-strong: #e5e8eb;
+  --color-border: #dedede;
+  --color-rule-strong: #dedede;
 
   --font-heading: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
   --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
   --font-serif: 'Pretendard Variable', Pretendard, Georgia, serif;
   --font-mono: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* 모서리 — 카드 20px, 칩 완전 둥글게 */
-  --radius-card: 20px;
-  --radius-chip: 9999px;
+  /* 모서리 — 거의 각지게 */
+  --radius-card: 8px;
+  --radius-chip: 6px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -92,11 +89,11 @@
   --shadow-xl: 0 8px 24px rgba(0, 23, 51, 0.12);
   --shadow-2xl: 0 16px 40px rgba(0, 23, 51, 0.16);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 4px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
   --radius-full: 9999px;
 
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -112,44 +109,56 @@
   --duration-slow: 320ms;
   --duration-enter: 480ms;
 
-  --shimmer-from: #f2f4f6;
-  --shimmer-to: #e5e8eb;
+  --shimmer-from: #f4f4f4;
+  --shimmer-to: #e7e7e7;
 
   /* 상단 바·하단 탭바 높이. 하단 탭바는 모바일(768px 이하)에서만 보입니다. */
-  --topbar-height: 56px;
+  --topbar-height: 64px;
+  --page-gutter: 40px;
   --tabbar-height: 0px;
+  /* 화면 아래에 떠 있는 막대(비교함, 상품 상세의 구매 버튼)의 높이. 푸터와 알림이 이만큼 비켜 줍니다. */
+  --bottom-bar: 0px;
+  /* 자리를 차지하는 스크롤바의 폭(아래 ::-webkit-scrollbar와 같은 값). 손가락으로 쓰는 화면은 0입니다. */
+  --scrollbar: 0px;
+}
+
+html:has([data-bottom-bar='compare']) { --bottom-bar: 92px; }
+
+@media (hover: hover) and (pointer: fine) {
+  :root { --scrollbar: 8px; }
 }
 
 /* ── 다크 모드 ── */
 [data-theme='dark'] {
-  --color-primary: #f9fafb;
+
+  --color-primary: #ffffff;
   --color-primary-light: #ffffff;
-  --color-primary-dark: #d1d6db;
-  --color-on-primary: #17171c;
+  --color-primary-dark: #d6d6d6;
+  --color-on-primary: #000000;
 
-  --color-secondary: #ff5c6c;
+  --color-secondary: #ff6070;
   --color-secondary-light: #ff7a87;
-  --color-accent: #b0b8c1;
-  --color-accent-light: #8b95a1;
+  --color-accent: #bdbdbd;
+  --color-accent-light: #9c9c9c;
 
-  --color-danger: #ff5c6c;
-  --color-discount: #ff5c6c;
+  --color-danger: #ff6070;
+  --color-discount: #ff6070;
   --color-discount-tint: #3a1d22;
 
-  --color-bg: #17171c;
-  --color-bg-secondary: #202027;
-  --color-bg-tertiary: #2c2c35;
-  --color-surface: #202027;
+  --color-bg: #121212;
+  --color-bg-secondary: #1f1f1f;
+  --color-bg-tertiary: #2e2e2e;
+  --color-surface: #1f1f1f;
 
-  --color-text: #f9fafb;
-  --color-text-light: #b0b8c1;
-  --color-text-lighter: #6b7684;
+  --color-text: #ffffff;
+  --color-text-light: #c4c4c4;
+  --color-text-lighter: #9c9c9c;
 
-  --color-dark: #f9fafb;
-  --color-dark-light: #d1d6db;
+  --color-dark: #ffffff;
+  --color-dark-light: #d6d6d6;
 
-  --color-border: #2c2c35;
-  --color-rule-strong: #2c2c35;
+  --color-border: #333333;
+  --color-rule-strong: #333333;
 
   --shadow-card: none;
   --shadow-fab: 0 4px 16px rgba(0, 0, 0, 0.5);
@@ -161,8 +170,8 @@
   --shadow-xl: 0 8px 24px rgba(0, 0, 0, 0.5);
   --shadow-2xl: 0 16px 40px rgba(0, 0, 0, 0.55);
 
-  --shimmer-from: #202027;
-  --shimmer-to: #2c2c35;
+  --shimmer-from: #1f1f1f;
+  --shimmer-to: #2e2e2e;
 }
 
 /* ── 기본 리셋 ── */
@@ -172,11 +181,6 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  /* 다크모드 전환 시 부드러운 색상 변화 */
-  transition:
-    background-color var(--duration-slow) var(--ease-smooth),
-    border-color     var(--duration-slow) var(--ease-smooth),
-    color            var(--duration-slow) var(--ease-smooth);
 }
 
 html {
@@ -185,6 +189,22 @@ html {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   letter-spacing: -0.01em;
+  /* Tab으로 옮겨 다닐 때 포커스된 상품이 고정 머리글이나 하단 탭바 밑에 가려지지 않게 합니다. */
+  scroll-padding-top: 120px;
+  scroll-padding-bottom: calc(var(--tabbar-height) + var(--bottom-bar) + 8px);
+}
+
+/* 창(비교 표, 모바일 필터)이 떠 있는 동안 뒤 화면이 같이 스크롤되지 않게 합니다.
+   사라진 스크롤바만큼 비워 두어 내용이 옆으로 밀리지 않습니다. */
+html:has(dialog:modal) {
+  overflow: hidden;
+  padding-right: var(--scrollbar);
+}
+
+/* Firefox는 아래 ::-webkit-scrollbar를 쓰지 않아 폭이 기기마다 다릅니다. 브라우저가 자리를 비워 두게 합니다. */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-gutter: stable; }
+  html:has(dialog:modal) { padding-right: 0; }
 }
 
 body {
@@ -192,7 +212,8 @@ body {
   line-height: 1.6;
   color: var(--color-text);
   background: var(--color-bg);
-  overflow-x: hidden;
+  /* hidden으로 두면 창이 떠 있는 동안 위에 고정된 머리글이 풀립니다. */
+  overflow-x: clip;
 }
 
 /* ── 타이포그래피 ──
@@ -283,20 +304,33 @@ img {
 :focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
-  border-radius: 8px;
 }
 
 /* 숫자는 어디서나 자릿수 폭을 맞춥니다(가격 비교용). */
 body { font-variant-numeric: tabular-nums; }
 
-/* 누르는 요소는 눌렀을 때 살짝 작아집니다(토스식 눌림 피드백). */
+/* 누르는 요소는 눌린 동안 옅어집니다. */
 button:active:not(:disabled),
-a[role='button']:active { transform: scale(0.98); }
+a[role='button']:active { opacity: 0.7; }
 
 /* 하단 탭바가 보이는 모바일에서는 본문 아래를 탭바 높이만큼 비웁니다. */
+@media (max-width: 960px) {
+  :root { --page-gutter: 20px; }
+}
+
 @media (max-width: 768px) {
   :root { --tabbar-height: calc(60px + env(safe-area-inset-bottom)); }
+  html:has([data-bottom-bar='buy']) { --bottom-bar: 81px; }
   body { padding-bottom: var(--tabbar-height); }
+}
+
+/*
+ * 윈도우 고대비 모드에서는 배경색이 모두 지워집니다.
+ * 배경색으로만 표시하던 "선택됨"을 테두리로 대신 알려 줍니다.
+ */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  [aria-current='page'] { outline: 2px solid Highlight; }
 }
 
 /* ── 유틸리티 ── */
@@ -318,73 +352,6 @@ a[role='button']:active { transform: scale(0.98); }
 /* ── 가로 스크롤 숨김 유틸리티 ── */
 .scroll-hide { scrollbar-width: none; }
 .scroll-hide::-webkit-scrollbar { display: none; }
-
-/* ── 키프레임 애니메이션 ── */
-
-/* 페이지/카드 진입 */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* 슬라이드 인 (레거시 호환) */
-@keyframes slideInLeft {
-  from { opacity: 0; transform: translateX(-24px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(24px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to   { opacity: 1; transform: scale(1); }
-}
-
-/* Shimmer — 스켈레톤 로딩 */
-@keyframes shimmer {
-  from { background-position: 200% 0; }
-  to   { background-position: -200% 0; }
-}
-
-/* Pop — 찜 버튼 클릭 */
-@keyframes pop {
-  0%, 100% { transform: scale(1); }
-  35%      { transform: scale(1.30); }
-  70%      { transform: scale(0.94); }
-}
-
-/* Heart burst — 찜 활성화 후광 */
-@keyframes heartBurst {
-  0%   { opacity: 0.8; transform: scale(0.4); }
-  100% { opacity: 0;   transform: scale(2.2); }
-}
-
-/* Toast 진입 */
-@keyframes toastIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(100%); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-/* Toast 퇴장 */
-@keyframes toastOut {
-  from { opacity: 1; transform: translateX(-50%) translateY(0); }
-  to   { opacity: 0; transform: translateX(-50%) translateY(8px); }
-}
-
-/* 로고 텍스트 페이드인 */
-@keyframes logoFade {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* 카드 Stagger 진입 */
-@keyframes cardFadeUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
 
 /* ── 접근성: 애니메이션 축소 설정 ── */
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,54 @@
+/* FacetFilter.module.css - 성별·종류 선택 (GenderFilter, CategoryFilter 공용) */
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.button {
+  min-height: 34px;
+  padding: 5px 0;
+  font-size: 15px;
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+.button:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.button[aria-pressed='true'] {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+@media (max-width: 960px) {
+  .group {
+    flex: none;
+    flex-direction: row;
+    gap: var(--space-4);
+  }
+
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .button { min-height: 44px; }
+  .button:focus-visible { outline-offset: -2px; }
+}

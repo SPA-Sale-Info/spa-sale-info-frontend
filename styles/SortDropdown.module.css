@@ -1,10 +1,10 @@
 /*
- * SortDropdown.module.css — 정렬 선택 pill (토스식)
- *
- * 네이티브 <select>를 그대로 쓰되 외형만 다른 칩과 같은 회색 pill로 맞춥니다.
- * 모바일에서는 OS 기본 선택 시트(iOS 휠, Android 목록)가 열려 별도 바텀시트가 필요 없습니다.
+ * SortDropdown.module.css - 정렬 선택. 옆의 조건 버튼(.toolbarButton)과 같은 모양입니다.
+ * 네이티브 <select>라 모바일에서는 OS 기본 선택 창이 열립니다.
  */
 .container {
+  /* 숨긴 라벨(absolute)이 가로 스크롤 영역 밖으로 나가 화면을 넓히지 않게 합니다. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -31,21 +31,20 @@
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
-  height: 36px;
-  padding: 0 32px 0 14px;
+  height: 40px;
+  padding: 0 30px 0 12px;
   font-size: 14px;
   font-weight: 600;
   font-family: var(--font-body);
   color: var(--color-text);
-  background: var(--color-bg-secondary);
-  border: none;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-chip);
   cursor: pointer;
-  transition: background var(--duration-fast) var(--ease-smooth);
 }
 
 .select:hover {
-  background: var(--color-bg-tertiary);
+  border-color: var(--color-text);
 }
 
 .select:focus-visible {
@@ -56,8 +55,6 @@
 /* 커스텀 드롭다운 화살표 — 클릭은 select가 받도록 pointer-events 차단 */
 .arrow {
   position: absolute;
-  right: 12px;
-  font-size: 12px;
-  color: var(--color-text-light);
+  right: 11px;
   pointer-events: none;
 }
