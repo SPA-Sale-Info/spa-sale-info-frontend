@@ -227,21 +227,24 @@ function ProductCard({
       {/* 이미지 영역 */}
       <div className={styles.imageContainer}>
         <Image
-          // 상품 CDN이 제공하는 이미지는 최적화 서비스의 한도와 무관하게 표시합니다.
-          unoptimized={imageUrl.startsWith('https://')}
           loading={eager ? 'eager' : 'lazy'}
           fetchPriority={eager ? 'high' : 'auto'}
           src={imageUrl}
           referrerPolicy="no-referrer"
           onError={({ currentTarget }) => {
-            // CDN 직접 로드 실패 시 허용된 공개 사진만 한 번 더 요청합니다.
-            const fallback = catalogPhotoPath(imageUrl);
-            if (fallback && currentTarget.getAttribute('src') !== fallback) currentTarget.src = fallback;
+            // CDN 직접 로드 실패 시 허용된 공개 사진만 한 번 더 요청하고, 그것도 안 되면 대체 그림을 보여 줍니다.
+            const current = currentTarget.getAttribute('src');
+            const placeholder = '/placeholder-product.jpg';
+            if (current === placeholder) return;
+            const proxied = catalogPhotoPath(imageUrl);
+            // srcset이 남아 있으면 브라우저가 src를 쓰지 않으므로 함께 비웁니다.
+            currentTarget.srcset = '';
+            currentTarget.src = proxied && current !== proxied ? proxied : placeholder;
           }}
           alt={`${displayBrand} - ${name}`}
           fill
           className={styles.image}
-          sizes="(max-width: 768px) 90vw, 320px"
+          sizes="(max-width: 768px) 50vw, 280px"
         />
 
 
