@@ -1,5 +1,22 @@
 # Repository Guidelines
 
+## 위키: 먼저 읽고, 끝나면 쓴다 (필수)
+
+프로젝트의 현재 상태와 지식은 저장소 밖 위키 `~/Documents/llm wiki/spa-sales-info/`에 있다. 폴더가 없는 환경에서만 건너뛴다.
+
+**시작할 때 (코드를 읽거나 고치기 전)**
+1. `status.md` — 운영 중인 것, 승인 대기, 지켜야 할 선, 다음 일
+2. `frontend/index.md` — 화면 구조, 데이터 흐름, 디자인 규칙, 확인 방법. API를 쓰면 `backend/api/endpoints.md`도 읽는다
+
+**끝낼 때 (커밋·PR·배포·설정 변경을 했다면 반드시)**
+1. 동작이 바뀐 화면 페이지를 고친다
+2. `backend/log.md`에 한 항목을 추가한다(화면 작업도 여기에 쓴다)
+3. `status.md`를 지금 상태로 고친다. 끝난 일은 지운다
+
+- 작업 기록, 결정, 조사 결과는 이 파일이나 저장소의 새 문서가 아니라 위키에 쓴다. 이 파일에는 거의 바뀌지 않는 규칙만 둔다
+- 문서와 코드가 다르면 코드가 맞다. 위키를 고친다
+- 비밀값과 개인 이메일은 위키에 적지 않는다. 위키를 공개 원격 저장소에 올리지 않는다
+
 ## Project Structure & Module Organization
 - `pages/` defines routed screens; top-level files map to Next.js routes and should stay presentation-focused.
 - `components/` holds shared React UI pieces (e.g., `ProductCard.tsx`) that lean on CSS modules under `styles/`.
@@ -12,19 +29,20 @@
 - `npm run dev` launches the Next.js dev server with hot reload at `http://localhost:3000`.
 - `npm run build` creates the production bundle; run it before deploying to catch SSR or TypeScript-adjacent issues.
 - `npm run start` serves the optimized build—use for pre-deploy smoke tests.
-- `npm run lint` runs `next lint` with the committed `.eslintrc.json`. In the uncommitted upgrade working tree (ESLint config transition) it does not run yet.
+- `npm run lint` runs ESLint with `eslint.config.mjs`.
 - `npx tsc --noEmit` (or `npm run type-check`) must pass before pushing. There is no CI workflow in this repository.
 
 ## Coding Style & Naming Conventions
-- TypeScript (`.ts` / `.tsx`), React 18 functional components (committed state), 2-space indentation, and single quotes are the baseline.
+- TypeScript (`.ts` / `.tsx`), React 19 functional components, 2-space indentation, and single quotes are the baseline.
 - Favor hooks and declarative state; avoid class components.
 - Component files use PascalCase (`ProductCard.tsx`), hooks and utilities use camelCase (`useFavorites.ts`, `targetPrice.ts`).
 - Lean on CSS modules with matching filenames (`ProductCard.module.css`); keep selectors scoped.
 
 ## Testing Guidelines
 - Pure-function tests live in `tests/*.test.mjs` and run with Node's test runner, which takes a file glob (not a directory):
-  `node --experimental-strip-types --test 'tests/*.test.mjs'` (40 tests as of 2026-11).
-- The test runner only strips type syntax, so test targets should use only erasable TypeScript (no `enum`, no `namespace`) and avoid importing other project modules (see the header comment in `utils/clientId.ts`).
+  `node --experimental-strip-types --test 'tests/*.test.mjs'`.
+- The test runner only strips type syntax, so test targets should use only erasable TypeScript (no `enum`, no `namespace`) and should import other project modules only with an explicit `.ts` extension (see `utils/parseSearchQuery.ts`).
+- `tests/*.smoke.mjs` check a running server: `SMOKE_URL=http://localhost:3000 node tests/seo.smoke.mjs`.
 - No component or browser test harness exists. Linting plus manual cross-browser checks are required for UI changes.
 - Document manual verification steps in pull requests (device, browser, screen resolution).
 
