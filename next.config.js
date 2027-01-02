@@ -309,7 +309,9 @@ const nextConfig = {
    */
   // 등록기관의 도메인 보류가 해제될 때까지 Vercel 기본 주소를 유지합니다.
   async redirects() {
-    return []
+    // 세일 목록이 "/"에서 "/sale"로 옮겨졌습니다. 조건이 붙은 옛 주소(/?brand=ZARA)를 그대로 넘깁니다.
+    return ['brand', 'gender', 'category', 'q', 'minDiscount', 'maxPrice', 'sort']
+      .map(key => ({ source: '/', has: [{ type: 'query', key }], destination: '/sale', permanent: false }))
   },
 
   /**

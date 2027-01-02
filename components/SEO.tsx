@@ -134,7 +134,7 @@ export default function SEO({
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: 'https://spa-sale-info.com/?q={search_term_string}',
+        urlTemplate: 'https://spa-sale-info.com/sale?q={search_term_string}',
       },
       'query-input': 'required name=search_term_string',
     },
@@ -250,7 +250,8 @@ export default function SEO({
       <meta key="og:type" property="og:type" content={ogType} />
       <meta key="og:title" property="og:title" content={title} />
       <meta key="og:description" property="og:description" content={description} />
-      <meta key="og:url" property="og:url" content={canonical} />
+      {/* 미리보기를 만드는 앱이 이 주소로 다시 접속합니다. 등록기관이 도메인을 정지한 동안에는 열리는 주소를 알려 줍니다. */}
+      <meta key="og:url" property="og:url" content={canonical.replace('https://spa-sale-info.com', 'https://dupe-spa-sale-info.vercel.app')} />
       <meta key="og:image" property="og:image" content={ogImage} />
       <meta key="og:site_name" property="og:site_name" content="DUPE" />
       <meta key="og:locale" property="og:locale" content="ko_KR" />

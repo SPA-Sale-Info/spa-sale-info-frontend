@@ -62,7 +62,7 @@ export function foldSearch(text: string): string {
 const WORDS: Record<WordCategory, string> = {
   OUTER: '코트 자켓 점퍼 패딩 블루종 파카 아노락 윈드브레이커 셔켓 트렌치 블레이저 아우터 jacket coat parka blazer',
   BOTTOM: '팬츠 바지 진 데님 쇼츠 숏츠 스커트 레깅스 슬랙스 조거 트라우저 스코트 스코츠 큐롯 하의 pants trousers jeans shorts skirt leggings',
-  SHOES: '슈즈 스니커즈 부츠 로퍼 샌들 힐 구두 뮬 슬리퍼 펌프스 클로그 발레리나 메리제인 플립플랍 신발 shoes sneakers boots loafers sandals',
+  SHOES: '슈즈 스니커즈 부츠 로퍼 샌들 힐 구두 뮬 슬리퍼 펌프스 클로그 발레리나 메리제인 플립플랍 플랫 신발 shoes sneakers boots loafers sandals',
   TOP: '셔츠 티 니트 스웨터 블라우스 탑 톱 후디 후드 집업 폴로 드레스 가디건 베스트 풀오버 터틀넥 튜닉 점프수트 바디수트 뷔스티에 상의 shirt t-shirt overshirt sweater jumper dress top hoodie cardigan blouse vest',
   ETC: '백 백팩 벨트 모자 캡 비니 햇 머플러 스카프 장갑 양말 삭스 타이 목걸이 네크리스 귀걸이 이어링 반지 팔찌 브레이슬릿 뱅글 헤어핀 반다나 글러브 클러치 선글라스 지갑 팬티 브라 브라렛 브리프 복서 박서 트렁크 트렁크스 타이츠 타이즈 스타킹 비키니 수영복 파자마 파우치 케이스 bag belt cap hat scarf socks',
 };
@@ -82,7 +82,8 @@ const ENTRIES = (Object.keys(WORDS) as WordCategory[])
  * "팬츠 레귤러핏"처럼 뒤에 핏 이름이 붙어도 그 앞 단어로 넘어가므로 찾을 수 있습니다.
  */
 export function categoryFromName(name: string): WordCategory | null {
-  const tokens = foldSpelling(name.replace(/([가-힣])T(?![a-z])/g, '$1티'))
+  // '플랫'으로 끝나면 신발이지만 '플랫 프론트'는 바지 앞면 모양입니다.
+  const tokens = foldSpelling(name.replace('플랫 프론트', '').replace(/([가-힣])T(?![a-z])/g, '$1티'))
     .split(/[\s()[\]/,·+]+/).filter(Boolean).reverse();
   for (const token of tokens) {
     // 영어는 통째로 같을 때만 봅니다("fit"이 한글 규칙처럼 꼬리만 맞아 걸리지 않게).

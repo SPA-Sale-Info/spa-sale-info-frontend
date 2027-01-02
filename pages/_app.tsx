@@ -37,9 +37,6 @@
 // (CSS 변수, 리셋, 폰트, 다크모드 변수 등)
 import '../styles/globals.css';
 
-// 숫자 전용 서체: 매장 가격표처럼 폭이 좁고 굵은 숫자를 씁니다. 빌드할 때 내려받아 함께 배포됩니다.
-import { Barlow_Semi_Condensed } from 'next/font/google';
-
 // next-themes: 다크/라이트 테마를 관리하는 라이브러리
 // ThemeProvider는 하위 컴포넌트 전체에 테마 컨텍스트(Context)를 제공합니다.
 // 컨텍스트(Context): React에서 props를 일일이 내려주지 않고 전역으로 값을 공유하는 메커니즘
@@ -53,7 +50,7 @@ import { useEffect } from 'react';
 // Footer: 모든 페이지 하단에 공통으로 표시할 푸터 컴포넌트
 import Footer from '../components/Footer';
 
-// BottomTabBar: 모바일(768px 이하)에서만 보이는 하단 탭바 (홈 / 사진 검색 / 찜 / 알림)
+// BottomTabBar: 모바일(768px 이하)에서만 보이는 하단 탭바 (홈 / 세일 / 사진 검색 / 찜 / 알림)
 import BottomTabBar from '../components/BottomTabBar';
 import { trackNavigation } from '../utils/navigation';
 
@@ -64,8 +61,6 @@ import type { AppProps } from 'next/app';
 // @vercel/analytics: Vercel 플랫폼에서 제공하는 방문자 분석 컴포넌트
 // 화면에 아무것도 표시하지 않고, 백그라운드에서 방문 데이터를 수집합니다.
 import { Analytics } from '@vercel/analytics/next';
-
-const numberFont = Barlow_Semi_Condensed({ weight: ['600', '700'], subsets: ['latin'], display: 'swap' });
 
 /**
  * MyApp 컴포넌트
@@ -157,8 +152,6 @@ function MyApp({ Component, pageProps }: AppProps) {
    */
   return (
     <ThemeProvider attribute="data-theme">
-      {/* 모달·토스트를 포함한 모든 요소가 쓰도록 :root에 변수로 등록합니다. */}
-      <style jsx global>{`:root { --font-number: ${numberFont.style.fontFamily}, var(--font-body); }`}</style>
       <Component {...pageProps} />
       <Analytics />
       <Footer />

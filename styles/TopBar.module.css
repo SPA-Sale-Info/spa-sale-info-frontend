@@ -1,12 +1,12 @@
 /*
  * TopBar — 하위 화면 공통 상단 바
  *
- * 화면마다 본문 폭이 달라도(720~1520px) 로고는 홈과 같은 자리에 있도록, 바는 본문 밖으로 화면 끝까지 넓히고
- * 안쪽 여백으로 홈의 폭(1520px)에 맞춥니다. 뒤로 가기 버튼은 그 왼쪽 여백에 들어갑니다.
+ * 화면마다 본문 폭이 달라도(720~var(--site-width)) 로고는 홈과 같은 자리에 있도록, 바는 본문 밖으로 화면 끝까지 넓히고
+ * 안쪽 여백으로 홈의 폭(var(--site-width))에 맞춥니다. 뒤로 가기 버튼은 그 왼쪽 여백에 들어갑니다.
  */
 .bar {
   --screen: calc(100vw - var(--scrollbar));
-  --edge: max(var(--page-gutter), calc((var(--screen) - 1520px) / 2 + var(--page-gutter)));
+  --edge: max(var(--page-gutter), calc((var(--screen) - var(--site-width)) / 2 + var(--page-gutter)));
   position: sticky;
   top: 0;
   z-index: 50;
@@ -34,7 +34,7 @@
 .logo {
   flex-shrink: 0;
   margin-right: var(--space-3);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;

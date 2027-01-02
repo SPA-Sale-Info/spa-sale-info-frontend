@@ -45,7 +45,7 @@ import type {
   ApiResponse,         // 백엔드 표준 응답 구조 { success, data, message }
   PagedResponse,       // 페이지네이션 응답 구조 (Spring Page<T>)
 } from '../types';
-import { mixBrands, type BrandSaleRow } from './brandSale';
+import { countByBrand, mixBrands, type BrandSaleRow } from './brandSale';
 import { foldSearch } from './productWords';
 import { BRAND_METADATA } from '../types';
 import { normalizeProduct } from './productNormalization';
@@ -380,6 +380,19 @@ export function getBrandSales(): Promise<BrandSale[]> {
 }
 
 /**
+ * 첫 화면과 세일 목록에 쓰는 브랜드별 현황.
+ * 세일 여부와 확인 시각은 서버가, 개수와 최대 할인율은 화면에 나오는 목록이 기준입니다.
+ */
+export async function loadBrandSales(catalog: CatalogEntry[]): Promise<BrandSale[]> {
+  const counts = countByBrand(catalog);
+  return (await getBrandSales())
+    .filter(row => Object.hasOwn(BRAND_METADATA, row.brandType))
+    .map(({ brandType, saleStatus = null, saleCheckedAt = null }) => ({
+      brandType, saleCheckedAt, ...(saleStatus && { saleStatus }), ...(counts[brandType] ?? { saleCount: 0, maxDiscount: null }),
+    }));
+}
+
+/**
  * getBrands - 브랜드 목록을 조회하는 함수
  *
  * @returns Brand 타입의 배열 (실패 시 빈 배열)
@@ -463,7 +476,7 @@ interface CatalogEntry {
 
 // 모듈 스코프 캐시 — 페이지를 새로고침하기 전까지 유지됩니다.
 // (React 상태가 아닌 모듈 변수인 이유: 어떤 컴포넌트에서 호출해도 공유되어야 하기 때문)
-let catalogCache: { entries: CatalogEntry[]; fetchedAt: number } | null = null;
+let catalogCache: { entries: CatalogEntry[]; all: CatalogEntry[]; fetchedAt: number } | null = null;
 
 // 진행 중인 카탈로그 요청 — 동시에 여러 컴포넌트가 요청해도 실제 네트워크는 1번만 발생합니다.
 // (예: 필터 변경 + 무한 스크롤이 겹쳐도 중복 다운로드 없음)
@@ -527,7 +540,7 @@ export async function fetchSaleCatalog(): Promise<CatalogEntry[]> {
       return true;
     });
 
-    catalogCache = { entries, fetchedAt: Date.now() };
+    catalogCache = { entries, all: normalized, fetchedAt: Date.now() };
     return entries;
   })().finally(() => {
     // 성공/실패와 무관하게 in-flight 표시를 해제해, 실패 시 다음 호출이 재시도할 수 있게 합니다.
@@ -535,6 +548,16 @@ export async function fetchSaleCatalog(): Promise<CatalogEntry[]> {
   });
 
   return catalogInFlight;
+}
+
+/**
+ * 정해 둔 상품만 세일 목록에서 꺼냅니다(첫 화면의 짝).
+ * 목록은 이름과 가격이 같은 색상별 상품을 하나로 합치므로, 합치기 전 상품에서 찾습니다.
+ */
+export async function fetchSaleProductsByIds(ids: string[]): Promise<NormalizedProduct[]> {
+  await fetchSaleCatalog();
+  const wanted = new Set(ids);
+  return (catalogCache?.all ?? []).filter(({ norm }) => wanted.has(norm.id)).map(({ norm }) => norm);
 }
 
 /**

@@ -16,6 +16,8 @@ test('이름 뒤쪽 단어로 종류를 정한다', () => {
     '오브리엘 벨티드 토트백': 'ETC',
     '쉐이핑 팬티 2피스': 'ETC',
     '코튼 티': 'TOP',
+    '니트 보우 발레 플랫': 'SHOES',
+    '캐럿 팬츠 플랫 프론트': 'BOTTOM',
   }
   for (const [name, category] of Object.entries(cases)) assert.equal(categoryFromName(name), category, name)
   assert.equal(categoryFromName('이름 미정'), null)

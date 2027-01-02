@@ -5,11 +5,11 @@
  * - 세일 중: 상품 수와 최대 할인율
  * - 세일 종료: 이름을 흐리게 하고 "할인 종료"를 항상 표시.
  *   마우스를 올리거나 키보드로 이동하면 "현재 할인 중이지 않습니다"와 확인 날짜가 나옵니다.
- * - 터치 기기: 누르면 상품 목록 자리에 같은 문장이 나옵니다(pages/index.tsx의 빈 상태).
+ * - 터치 기기: 누르면 상품 목록 자리에 같은 문장이 나옵니다(pages/sale.tsx의 빈 상태).
  *
- * 상태는 부모(index.tsx)가 관리하고 props로 받습니다.
+ * 상태는 부모(sale.tsx)가 관리하고 props로 받습니다.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import styles from '../styles/BrandFilter.module.css';
 import { ACTIVE_BRAND_CODES, BRAND_METADATA, PLANNED_BRAND_CODES, type Brand } from '../types';
 import type { BrandSale } from '../utils/api';
@@ -30,14 +30,6 @@ export default function BrandFilter({ sales, total, selectedBrand, onBrandChange
   const notCollected = sales.length
     ? [...ACTIVE_BRAND_CODES, ...PLANNED_BRAND_CODES].filter(code => !sales.some(row => row.brandType === code))
     : [...PLANNED_BRAND_CODES];
-
-  // 모바일 가로 목록에서 고른 브랜드가 화면 밖에 있으면 보이는 곳으로 옮깁니다. 세로 위치는 건드리지 않습니다.
-  const listRef = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    const list = listRef.current;
-    const item = list?.querySelector('[aria-pressed="true"]')?.parentElement;
-    if (list && item) list.scrollTo({ left: item.offsetLeft - list.clientWidth / 2 + item.offsetWidth / 2 });
-  }, [selectedBrand]);
 
   /**
    * 세일이 끝났거나 확인하지 못한 브랜드의 안내 상자
@@ -71,7 +63,7 @@ export default function BrandFilter({ sales, total, selectedBrand, onBrandChange
   return (
     <section className={styles.board} aria-labelledby="brand-board">
       <h2 id="brand-board" className={styles.title}>브랜드</h2>
-      <ul className={styles.list} ref={listRef}>
+      <ul className={styles.list}>
         <li className={styles.item}>
           <button
             type="button"

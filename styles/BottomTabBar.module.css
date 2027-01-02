@@ -9,7 +9,7 @@
     bottom: 0;
     z-index: 90;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     height: var(--tabbar-height);
     padding-bottom: env(safe-area-inset-bottom);
     /* 불투명 배경 — 위에 고정 구매 바가 붙는 화면에서 본문이 비치지 않게 합니다. */
@@ -35,7 +35,7 @@
 
 .iconWrap { position: relative; display: inline-flex; }
 
-/* 안 읽은 알림 수. 빨강은 할인 전용이라 검정 잉크 배지로 표시합니다. */
+/* 안 읽은 알림 수. 빨강은 할인 전용이라 파란 배지로 표시합니다. */
 .badge {
   position: absolute;
   top: -4px;

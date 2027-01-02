@@ -7,7 +7,7 @@ async function page(query) {
   return (await res.json()).data
 }
 const first = await page('page=0')
-const html = await (await fetch(base)).text()
+const html = await (await fetch(base + '/sale')).text()
 assert.ok(html.includes(first.totalElements.toLocaleString('ko-KR') + '</strong>개 상품'))
 assert.equal(first.catalogTotal, first.totalElements)
 assert.equal(first.products.length, 12)

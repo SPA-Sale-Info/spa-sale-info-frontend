@@ -146,7 +146,7 @@ export function describeWebOutcome(result: WebImageSearchResult): WebView {
     case 'SEARCH_ERROR':
       return { kind: 'note', message: WEB_FAILURE };
     default:
-      return { kind: 'note', message: '이 사진은 Google 이미지에서 판매 중인 상품이 나오지 않았어요.' };
+      return { kind: 'note', message: 'Google 이미지에는 이 옷을 파는 국내 쇼핑몰이 나오지 않았어요.' };
   }
 }
 
@@ -254,3 +254,6 @@ export function purchasableColor(item: ImageSearchResult['items'][number]): bool
     && !!offer.pageUrl?.startsWith('https://www.uniqlo.com/kr/ko/products/' + code.slice(7) + '/')
     && /\/\d{2}\?colorDisplayCode=\d{2}$/.test(offer.pageUrl);
 }
+
+/** 첫 화면에서 고른 사진을 사진 검색 화면에 넘기는 자리. 이 탭의 메모리에만 있고 저장하지 않습니다. */
+export const photoHandoff: { current: File | null } = { current: null };

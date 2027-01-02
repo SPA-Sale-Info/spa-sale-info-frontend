@@ -1,0 +1,488 @@
+/*
+ * Sale.module.css - 세일 목록, 브랜드·종류별 목록, 404
+ *
+ *   masthead  로고 / 검색 / 메뉴 (위에 고정)
+ *   chips     좁은 화면의 조건 칩. 누르면 아래에서 시트가 올라옵니다
+ *   shop      넓은 화면은 왼쪽에 조건(rail), 오른쪽에 상품
+ *
+ * 960px 이하에서 rail이 시트가 됩니다(showModal로 열렸을 때만 :modal). 색·간격·모서리는 globals.css 토큰만 씁니다.
+ */
+
+/* ── 골격 ── */
+.container { min-height: 100vh; background: var(--color-bg); }
+
+/* 좌우 여백은 여기서 한 번만 줍니다. */
+.mainContent {
+  width: 100%;
+  max-width: var(--site-width);
+  margin: 0 auto;
+  padding: 0 var(--page-gutter) var(--space-16);
+}
+
+/* 화면에는 안 보이고 스크린리더만 읽는 글 */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Tab을 눌렀을 때만 나타나는 "상품 목록으로 건너뛰기" */
+.skipLink {
+  position: absolute;
+  left: var(--page-gutter);
+  top: 8px;
+  z-index: 1;
+  padding: 12px 16px;
+  font-weight: 600;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-md);
+}
+
+.skipLink:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ── 머리글 ── */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: auto minmax(0, 480px) 1fr;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--topbar-height);
+  margin: 0 calc(var(--page-gutter) * -1);
+  padding: 0 var(--page-gutter);
+  background: var(--color-bg);
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.searchForm {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding-left: 14px;
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+.searchForm:focus-within { box-shadow: 0 0 0 2px var(--color-primary); }
+.searchIcon { flex: none; color: var(--color-text-lighter); }
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+  appearance: none;
+}
+
+.searchInput::placeholder { color: var(--color-text-lighter); opacity: 1; }
+.searchInput::-webkit-search-cancel-button { display: none; }
+
+.searchClear {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 100%;
+  color: var(--color-text-lighter);
+}
+
+.mastheadActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-right: -8px;
+}
+
+/* ── 조건 칩 (좁은 화면) ── */
+.chips { display: none; }
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 12px 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-light);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-chip);
+}
+
+.chipOn { color: var(--color-primary-text); background: var(--color-primary-weak); }
+
+/* ── 조건 + 상품 ── */
+.shop {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  column-gap: 48px;
+  align-items: start;
+  scroll-margin-top: var(--topbar-height);
+}
+
+/* <dialog>지만 넓은 화면에서는 늘 펼쳐 둔 옆 칸입니다. display를 주어 닫힌 상태에서도 보이게 합니다. */
+.rail {
+  position: sticky;
+  top: var(--topbar-height);
+  display: block;
+  width: auto;
+  max-width: none;
+  max-height: calc(100vh - var(--topbar-height));
+  /* 고른 줄의 파란 바탕이 글자 밖으로 12px 나가므로 그만큼 넓힙니다. */
+  margin: 0 -12px;
+  padding: var(--space-6) 12px 104px;
+  overflow-y: auto;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar { display: none; }
+.railInner { display: grid; gap: var(--space-8); }
+.sheetFooter { display: none; }
+
+.index {
+  min-width: 0;
+  padding-top: var(--space-6);
+  outline: none;
+}
+
+.title,
+.introTitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+}
+
+.introTitle { padding-top: var(--space-6); }
+
+.introText {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--color-text-light);
+}
+
+.resultsToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  margin-top: 4px;
+}
+
+.resultsCount {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-light);
+  white-space: nowrap;
+  outline: none;
+}
+
+.resultsCount strong { font-weight: 600; }
+
+.toolbarActions { display: flex; align-items: center; gap: var(--space-4); }
+
+.textButton {
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+.textButton:hover { color: var(--color-text); }
+.textButton[aria-pressed='true'] { color: var(--color-primary-text); }
+
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 4px 0 var(--space-4);
+}
+
+.activeFiltersList { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
+
+.activeFilterChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  background: var(--color-primary-weak);
+  border-radius: var(--radius-chip);
+}
+
+.listNotice {
+  margin: 0 0 var(--space-4);
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  word-break: keep-all;
+  color: var(--color-text-light);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+/* ── 상품 그리드 ── */
+.productsGrid,
+.collectionGrid,
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 36px 16px;
+}
+
+.collectionGrid { padding-top: var(--space-5); }
+
+/* 자리 표시. 실제 카드와 같은 비율이라야 목록이 뜰 때 화면이 튀지 않습니다. */
+.skeletonCard { display: grid; gap: var(--space-3); align-content: start; }
+.skeletonBody { display: grid; gap: 6px; }
+
+.skeletonImage,
+.skeletonLine {
+  background: linear-gradient(90deg, var(--shimmer-from) 25%, var(--shimmer-to) 50%, var(--shimmer-from) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+.skeletonImage { aspect-ratio: 3 / 4; border-radius: var(--radius-lg); }
+.skeletonLine { height: 12px; border-radius: var(--radius-sm); }
+
+/* CSS Modules는 애니메이션 이름도 파일마다 따로라서 쓰는 파일에 적습니다. */
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* ── 비었을 때, 실패했을 때 ── */
+.emptyState,
+.errorState {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-20) var(--space-4);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.emptyTitle,
+.errorTitle { margin: 0; font-size: 20px; line-height: 1.4; }
+
+.emptyDescription,
+.errorDescription {
+  max-width: 36em;
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-light);
+}
+
+.emptyActionButton,
+.errorRetryButton,
+.loadMoreButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 var(--space-6);
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+}
+
+.emptyActionButton,
+.errorRetryButton { margin-top: var(--space-4); color: var(--color-on-primary); background: var(--color-primary); }
+
+.loadMoreError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+  padding: var(--space-5);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-card);
+}
+
+.loadMoreError .errorRetryButton { height: 44px; margin: 0; }
+.loadMoreErrorText { margin: 0; font-size: 15px; }
+
+.listEnd,
+.loadMore {
+  margin: var(--space-12) 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-text-lighter);
+}
+
+.loadMoreSentinel { height: 1px; }
+.loadMore p { margin: 0 0 var(--space-3); }
+
+.loadMoreButton {
+  width: min(100%, 320px);
+  color: var(--color-primary-text);
+  background: var(--color-primary-weak);
+}
+
+/* ── 맨 위로 ── */
+.scrollTopButton {
+  position: fixed;
+  right: var(--space-5);
+  bottom: calc(var(--space-5) + var(--tabbar-height));
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--color-text-light);
+  background: var(--color-surface);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-fab);
+}
+
+/* ── 브랜드·종류별 목록 ── */
+.filterLink { margin: 0; font-size: 15px; font-weight: 600; color: var(--color-primary-text); }
+.filterLink a { display: inline-block; padding: 10px 0; }
+
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-5);
+  padding-top: var(--space-12);
+  font-size: 15px;
+  color: var(--color-text-light);
+}
+
+.pager a {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 var(--space-4);
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+/* ── 좁은 화면 ── */
+@media (max-width: 960px) {
+  .shop { display: block; }
+
+  .chips {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0 calc(var(--page-gutter) * -1);
+    padding: var(--space-2) var(--page-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chips::-webkit-scrollbar { display: none; }
+
+  .rail:not(:modal) { display: none; }
+
+  .rail:modal {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    margin: 0;
+    max-height: 80dvh;
+    padding: 0;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border-radius: 24px 24px 0 0;
+    animation: sheetUp var(--duration-slow) var(--ease-smooth);
+  }
+
+  .rail::backdrop { background: rgba(0, 0, 0, 0.4); }
+  .railInner { gap: var(--space-6); padding: var(--space-6) var(--space-5) 0; }
+
+  /* 누른 칩에 해당하는 조건만 보여 줍니다. */
+  .rail[data-sheet='brand'] [data-group]:not([data-group='brand']),
+  .rail[data-sheet='gender'] [data-group]:not([data-group='gender']),
+  .rail[data-sheet='category'] [data-group]:not([data-group='category']),
+  .rail[data-sheet='detail'] [data-group]:not([data-group='detail']) { display: none; }
+
+  .sheetFooter {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    margin: 0 calc(var(--space-5) * -1);
+    padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+    background: var(--color-surface);
+  }
+
+  .sheetDone {
+    width: 100%;
+    height: 54px;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border-radius: var(--radius-md);
+  }
+
+  .index { padding-top: var(--space-3); }
+  .title, .introTitle { font-size: 24px; }
+}
+
+@media (max-width: 768px) {
+  /* 두 줄 머리글. 내리면 로고 줄만 올라가고 검색 줄이 남습니다. */
+  .masthead {
+    top: -52px;
+    grid-template: 52px 56px / 1fr auto;
+    gap: 0 var(--space-3);
+    height: auto;
+  }
+
+  .searchForm { grid-row: 2; grid-column: 1 / -1; }
+  .scrollTopButton { bottom: calc(var(--space-5) + var(--tabbar-height) + var(--bottom-bar)); }
+  .emptyState, .errorState { padding-block: var(--space-10); }
+}
+
+@media (max-width: 640px) {
+  .productsGrid,
+  .collectionGrid,
+  .skeletonGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}

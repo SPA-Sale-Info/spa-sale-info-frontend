@@ -1,51 +1,18 @@
-/**
- * FavoriteButton.module.css — 찜 하트 버튼
+/*
+ * FavoriteButton.module.css - 찜 하트
  *
- * - small/medium: 상품 사진 위의 하트. 흰 속과 검은 테두리라 밝은 사진과 어두운 사진 모두에서 보입니다.
- *   사진은 화면 모드와 상관없이 그대로이므로 이 두 색은 토큰이 아닌 고정값입니다.
- * - large: 상품 상세의 상단 바(TopBar)에 들어가는 아이콘. 글자색을 따릅니다.
- * - 찜하면 속이 채워집니다. 빨강은 할인율에만 쓰므로 여기서는 쓰지 않습니다.
+ * small/medium은 상품 사진 위에, large는 상품 상세의 상단 바에 놓입니다.
+ * 사진은 화면 모드와 상관없이 그대로라서 사진 위 하트의 색은 토큰이 아닌 고정값입니다.
  */
+.favoriteButton { display: grid; place-items: center; width: 44px; height: 44px; }
 
-.favoriteButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  cursor: pointer;
-}
-
-.heartIcon {
-  width: 24px;
-  height: 24px;
-  color: #000;
-  fill: #fff;
-  stroke-width: 1.6;
-}
-
-.active .heartIcon {
-  color: #fff;
-  fill: #000;
-}
+.heartIcon { width: 24px; height: 24px; color: #ffffff; fill: rgba(25, 31, 40, 0.28); stroke-width: 1.8; }
+.active .heartIcon { color: #ffffff; fill: #f04452; }
 
 .small { width: 32px; height: 32px; }
 .small .heartIcon { width: 20px; height: 20px; }
 
 .large { border-radius: var(--radius-md); }
 .large:hover { background: var(--color-bg-secondary); }
-
-.large .heartIcon {
-  color: var(--color-text);
-  fill: none;
-  stroke-width: 2;
-}
-
-.large.active .heartIcon { fill: var(--color-text); }
-
-/* 누른 순간에만 살짝 커졌다 돌아옵니다. */
-.active { animation: pop 0.3s var(--ease-smooth); }
-
-@keyframes pop {
-  40% { transform: scale(1.2); }
-}
+.large .heartIcon { color: var(--color-text); fill: none; stroke-width: 2; }
+.large.active .heartIcon { color: #f04452; fill: #f04452; }

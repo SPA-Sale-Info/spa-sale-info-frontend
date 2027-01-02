@@ -5,7 +5,7 @@ import { visibleCollections } from '../utils/collections'
 // 임의 검색어와 빈 분류는 제외하고 실제 상품 갱신일만 사용합니다.
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const entries = await fetchSaleCatalog()
-  const urls = ['/', '/about', '/contact', '/privacy', '/terms', '/search-by-image',
+  const urls = ['/', '/sale', '/about', '/contact', '/privacy', '/terms', '/search-by-image',
     ...visibleCollections(entries).map(item => item.path)]
   const locations = urls.map(path => `<url><loc>https://spa-sale-info.com${path}</loc></url>`)
   for (const { norm } of entries) {

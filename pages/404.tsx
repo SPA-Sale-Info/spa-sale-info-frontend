@@ -7,7 +7,7 @@
 import Link from 'next/link';
 import SEO from '../components/SEO';
 import TopBar from '../components/TopBar';
-import styles from '../styles/Home.module.css';
+import styles from '../styles/Sale.module.css';
 
 export default function NotFound() {
   return (
@@ -17,7 +17,7 @@ export default function NotFound() {
       <main className={styles.emptyState}>
         <h1 className={styles.emptyTitle}>페이지를 찾을 수 없어요</h1>
         <p className={styles.emptyDescription}>판매가 끝난 상품이거나 주소가 바뀌었을 수 있어요.</p>
-        <Link href="/" className={styles.emptyActionButton}>세일 상품 보러 가기</Link>
+        <Link href="/sale" className={styles.emptyActionButton}>세일 상품 보러 가기</Link>
       </main>
     </div>
   );

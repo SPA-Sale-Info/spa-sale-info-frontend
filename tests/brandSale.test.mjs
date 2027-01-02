@@ -1,7 +1,7 @@
 // 세일 종료와 확인 실패를 섞지 않는지 확인합니다.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkedLabel, countByBrand, describeBrandSale, emptyBrandCopy, mixBrands, sortBrandSales, isSaleEnded } from '../utils/brandSale.ts'
+import { brandPhotos, checkedLabel, countByBrand, describeBrandSale, emptyBrandCopy, mixBrands, sortBrandSales, isSaleEnded } from '../utils/brandSale.ts'
 
 test('서버가 종료를 확인한 브랜드만 할인 종료로 안내한다', () => {
   assert.equal(describeBrandSale({ brandType: 'MUJI', saleStatus: 'ENDED' }).message, '현재 할인 중이지 않습니다')
@@ -52,6 +52,14 @@ test('브랜드별 개수와 최대 할인율을 목록에서 센다', () => {
     HM: { saleCount: 2, maxDiscount: 50 },
     ZARA: { saleCount: 1, maxDiscount: 20 },
   })
+})
+
+test('브랜드 사진은 겉옷, 상의, 가방 순서로 그중 가장 많이 내린 상품으로 고른다', () => {
+  const row = (id, brand, category, discountRate, imageUrl = `https://img.example/${id}.jpg`) => ({ norm: { id, name: id, brand, category, discountRate, imageUrl } })
+  assert.deepEqual(brandPhotos([
+    row('a', 'ZARA', 'TOP', 80), row('b', 'ZARA', 'OUTER', 30), row('c', 'ZARA', 'OUTER', 50), row('d', 'ZARA', 'OUTER', 70, '/placeholder.jpg'),
+    row('e', 'CHARLESKEITH', 'SHOES', 50), row('토트백', 'CHARLESKEITH', 'ETC', 40),
+  ]), { ZARA: 'https://img.example/c.jpg', CHARLESKEITH: 'https://img.example/토트백.jpg' })
 })
 
 test('세일이 끝나 마지막 할인 가격만 남은 상품을 안다', () => {

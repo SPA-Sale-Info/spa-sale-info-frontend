@@ -388,8 +388,8 @@
   color: var(--color-text-light);
 }
 
-/* 결과가 없어 안내 문장만 있을 때는 아래 여백을 남기지 않습니다. */
 .webNote:last-child { margin-bottom: 0; }
+.webEmpty { margin-top: var(--space-8); }
 
 .webList {
   display: grid;
@@ -496,7 +496,7 @@
   margin: auto;
   background: var(--color-bg);
   color: var(--color-text);
-  box-shadow: var(--shadow-2xl);
+  box-shadow: var(--shadow-toast);
 }
 .comparison::backdrop { background: rgb(0 0 0 / 45%); }
 .comparison > div {
