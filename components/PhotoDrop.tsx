@@ -48,7 +48,6 @@ export default function PhotoDrop({ pairs }: { pairs: Pair[] }) {
           <input
             type="file"
             accept="image/*"
-            aria-describedby="photo-help"
             // 사진을 고르는 동안 추론 서버를 미리 깨워 첫 검색을 기다리는 시간을 줄입니다.
             onClick={() => { fetch('/api/v1/products/search/by-image/warmup').catch(() => undefined); }}
             onChange={event => send(event.target.files?.[0])}
@@ -56,7 +55,6 @@ export default function PhotoDrop({ pairs }: { pairs: Pair[] }) {
           사진 올리기
         </label>
         {error && <p className={styles.dropError} role="alert">{error}</p>}
-        <p id="photo-help" className={styles.dropHelp}>사진은 저장하지 않아요. Google Cloud Vision에는 분리한 옷 사진이나 공개 상품 사진을 보내요.</p>
       </div>
     </section>
   );

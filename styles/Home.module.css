@@ -65,7 +65,6 @@
   .more:hover { background: var(--color-bg-tertiary); }
 }
 
-.dropHelp { margin: var(--space-3) 0 0; font-size: 13px; line-height: 1.55; color: var(--color-text-lighter); word-break: keep-all; }
 .dropError { margin: var(--space-3) 0 0; font-size: 15px; color: var(--color-danger); }
 
 /* ── 움직이는 예시 ──
