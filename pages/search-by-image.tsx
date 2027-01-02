@@ -104,6 +104,7 @@ export default function SearchByImagePage() {
   const [categoryIndex, setCategoryIndex] = useState(0);
   const [genderIndex, setGenderIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [kind, setKind] = useState('');
   // 웹에서 찾은 SPA 브랜드 상품. 자동 분리 영역이 변경될 때 갱신합니다.
   const [webView, setWebView] = useState<WebView | null>(null);
   const [webItems, setWebItems] = useState<WebImageSearchResult['items']>([]);
@@ -144,6 +145,8 @@ export default function SearchByImagePage() {
           && (product.brandType !== item.product.brandType || product.name !== item.product.name))].slice(0, 12);
       }
       setProducts(result.items.map((item) => ({ ...normalizeProduct(item.product), catalogImageUrl: item.catalogImageUrl })).filter((product) => product.id));
+      // 사진에서 읽은 옷 종류가 있으면 "상의"보다 정확한 이름으로 알려 줍니다.
+      setKind(result.detectedDetails?.find(detail => ['가디건', '트렌치', '패딩'].includes(detail)) ?? '');
       setView(describeSearchOutcome(result));
     } catch (error) {
       if (requestId !== requestIdRef.current) {
@@ -339,8 +342,8 @@ export default function SearchByImagePage() {
     }
   };
 
-  const showGoogle = webSearching
-    || (webView && webView.kind !== 'hidden');
+  // 판매처를 찾았을 때만 제목 있는 칸을 만들고, 없으면 한 줄로만 알립니다.
+  const showGoogle = webSearching || (webView?.kind === 'results' && webItems.length > 0);
   const busy = phase === 'preparing' || phase === 'searching';
 
   return (
@@ -516,7 +519,7 @@ export default function SearchByImagePage() {
             {phase === 'done' && view?.kind === 'results' && (
               <>
                 <h2 className={styles.resultsTitle}>
-                  {selected && selected.name + ' · '}지금 구매 가능한 SPA 상품 <span className={styles.resultsCount}>{products.length}</span>
+                  {selected && (kind || selected.name) + ' · '}지금 구매 가능한 SPA 상품 <span className={styles.resultsCount}>{products.length}</span>
                 </h2>
                 <div className={styles.grid}>
                   {products.map((product) => {
@@ -565,7 +568,6 @@ export default function SearchByImagePage() {
                 Google 이미지로 찾은 판매 상품
               </h2>
               {webSearching && <p className={styles.webNote}>판매가와 재고를 확인하고 있어요…</p>}
-              {webView?.kind === 'note' && <p className={styles.webNote}>{webView.message}</p>}
               {webView?.kind === 'results' && webItems.length > 0 && (
                 <>
                   <p className={styles.webNote}>정가와 할인가를 모두 포함해요. 검색 후 가격과 재고가 달라질 수 있어요.</p>
@@ -606,6 +608,7 @@ export default function SearchByImagePage() {
               )}
             </section>
           )}
+          {!webSearching && webView?.kind === 'note' && <p className={`${styles.webNote} ${styles.webEmpty}`} role="status">{webView.message}</p>}
           <dialog className={styles.comparison} ref={dialog} onClose={() => setComparison('')} aria-label="사진 비교">
             {comparison && (
               <>

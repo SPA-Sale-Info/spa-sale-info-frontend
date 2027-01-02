@@ -12,9 +12,10 @@ import SiteNav from '../components/SiteNav'
 import NotificationBell from '../components/NotificationBell'
 import ThemeToggle from '../components/ThemeToggle'
 import PhotoDrop from '../components/PhotoDrop'
+import ProductPhoto from '../components/ProductPhoto'
 import { fetchSaleCatalog, fetchSaleProductsByIds, loadBrandSales, type BrandSale } from '../utils/api'
 import { visibleCollections } from '../utils/collections'
-import { describeBrandSale } from '../utils/brandSale'
+import { brandPhotos, describeBrandSale } from '../utils/brandSale'
 import { NO_FILTERS, readFilters, readSearch, searchHandoff, toQuery } from '../utils/listFilters'
 import { livePairs, PICKS, startFrom, type Pair } from '../utils/pairs'
 import { BRAND_METADATA } from '../types'
@@ -23,6 +24,7 @@ import styles from '../styles/Home.module.css'
 interface HomeProps {
   pairs: Pair[]
   sales: BrandSale[]
+  photos: Record<string, string>
   total: number
   links: { path: string; label: string }[]
 }
@@ -34,13 +36,14 @@ export async function getStaticProps() {
   const props: HomeProps = {
     pairs: startFrom(livePairs(PICKS, await fetchSaleProductsByIds(PICKS.flatMap(pick => pick.to))), today),
     sales: await loadBrandSales(catalog),
+    photos: brandPhotos(catalog),
     total: catalog.length,
     links: visibleCollections(catalog).map(({ path, label }) => ({ path, label })),
   }
   return { props, revalidate: 300 }
 }
 
-export default function Home({ pairs, sales, total, links }: HomeProps) {
+export default function Home({ pairs, sales, photos, total, links }: HomeProps) {
   const router = useRouter()
   const [input, setInput] = useState('')
 
@@ -87,7 +90,36 @@ export default function Home({ pairs, sales, total, links }: HomeProps) {
           <PhotoDrop pairs={pairs} />
 
           <section className={styles.card} aria-labelledby="sale-title">
-            <h2 id="sale-title" className={styles.cardTitle}>브랜드 세일도 모아 봤어요</h2>
+            <h2 id="sale-title" className={styles.cardTitle}>지금 세일하는 브랜드</h2>
+            <ul className={styles.brands}>
+              {sales.map((row) => {
+                const view = describeBrandSale(row)
+                const photo = photos[row.brandType]
+                return (
+                  <li key={row.brandType}>
+                    <Link href={`/sale?brand=${row.brandType}`} className={styles.brand}>
+                      <span className={styles.brandPhoto}>
+                        {photo && <ProductPhoto src={photo} alt="" className={styles.photoImage} sizes="(max-width: 768px) 45vw, 240px" />}
+                      </span>
+                      <span className={styles.brandName}>{BRAND_METADATA[row.brandType].name}</span>
+                      {view.state === 'sale'
+                        ? <>
+                            {!!row.maxDiscount && <span className={styles.brandDiscount}>최대 {row.maxDiscount}%</span>}
+                            {row.saleCount != null && <span className={styles.brandCount}>{row.saleCount.toLocaleString('ko-KR')}개 세일 중</span>}
+                          </>
+                        : <span className={styles.brandCount}>{view.label}</span>}
+                    </Link>
+                  </li>
+                )
+              })}
+              <li>
+                <Link href="/sale" className={styles.all}>
+                  <span>세일 상품</span>
+                  <strong>{total.toLocaleString('ko-KR')}개</strong>
+                  <span>모두 보기</span>
+                </Link>
+              </li>
+            </ul>
             <form action="/sale" onSubmit={handleSearch} role="search" className={styles.search}>
               <input
                 type="search"
@@ -100,25 +132,6 @@ export default function Home({ pairs, sales, total, links }: HomeProps) {
               />
               <button type="submit">찾기</button>
             </form>
-            <ul className={styles.brands}>
-              {sales.map((row) => {
-                const view = describeBrandSale(row)
-                return (
-                  <li key={row.brandType}>
-                    <Link href={`/sale?brand=${row.brandType}`} className={styles.brand}>
-                      <span className={styles.brandName}>{BRAND_METADATA[row.brandType].name}</span>
-                      {view.state === 'sale'
-                        ? <>
-                            {!!row.maxDiscount && <span className={styles.brandDiscount}>최대 {row.maxDiscount}%</span>}
-                            {row.saleCount != null && <span className={styles.brandCount}>{row.saleCount.toLocaleString('ko-KR')}개</span>}
-                          </>
-                        : <span className={styles.brandCount}>{view.label}</span>}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-            <Link href="/sale" className={styles.more}>세일 상품 {total.toLocaleString('ko-KR')}개 모두 보기</Link>
           </section>
 
           {/* 검색엔진이 브랜드·종류별 목록으로 따라갈 수 있는 링크 */}

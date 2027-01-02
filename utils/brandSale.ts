@@ -112,6 +112,24 @@ export function countByBrand(entries: CatalogRow[]): Record<string, { saleCount:
   return counts;
 }
 
+type PhotoRow = CatalogRow['norm'] & { name: string; imageUrl?: string };
+
+/**
+ * 첫 화면 브랜드 칸에 놓을 사진을 브랜드마다 하나씩 고릅니다.
+ * 무엇을 파는 곳인지 한눈에 보이도록 겉옷, 상의, 가방 순으로 고르고 그중 할인율이 가장 높은 상품을 씁니다.
+ */
+export function brandPhotos(entries: { norm: PhotoRow }[]): Record<string, string> {
+  const order = ({ category, name }: PhotoRow) => category === 'OUTER' ? 0 : category === 'TOP' ? 1 : name.endsWith('백') ? 2 : 3;
+  const best: Record<string, PhotoRow> = {};
+  for (const { norm } of entries) {
+    if (!norm.imageUrl?.startsWith('https://')) continue;
+    const now = best[norm.brand];
+    if (!now || (order(norm) - order(now) || now.discountRate - norm.discountRate
+      || norm.id.localeCompare(now.id)) < 0) best[norm.brand] = norm;
+  }
+  return Object.fromEntries(Object.entries(best).map(([brand, norm]) => [brand, norm.imageUrl!]));
+}
+
 /**
  * 상품의 세일이 끝나 마지막 할인 가격만 남아 있는지.
  *

@@ -79,7 +79,7 @@ test('웹 결과가 있으면 목록, 기능이 꺼져 있으면 영역을 숨�
 
 test('웹 결과가 없을 때의 사유별 안내', () => {
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'NO_MATCH' }),
-    { kind: 'note', message: '이 사진은 Google 이미지에서 판매 중인 상품이 나오지 않았어요.' });
+    { kind: 'note', message: 'Google 이미지에는 이 옷을 파는 국내 쇼핑몰이 나오지 않았어요.' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'QUOTA_EXCEEDED' }),
     { kind: 'note', message: '이번 달 웹 검색 한도를 모두 썼어요.' });
   assert.deepEqual(describeWebOutcome({ items: [], unavailableReason: 'SEARCH_ERROR' }),

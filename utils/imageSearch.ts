@@ -146,7 +146,7 @@ export function describeWebOutcome(result: WebImageSearchResult): WebView {
     case 'SEARCH_ERROR':
       return { kind: 'note', message: WEB_FAILURE };
     default:
-      return { kind: 'note', message: '이 사진은 Google 이미지에서 판매 중인 상품이 나오지 않았어요.' };
+      return { kind: 'note', message: 'Google 이미지에는 이 옷을 파는 국내 쇼핑몰이 나오지 않았어요.' };
   }
 }
 
