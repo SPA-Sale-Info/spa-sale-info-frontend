@@ -436,6 +436,17 @@
   object-fit: cover;
 }
 
+.shopThumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-light);
+}
+
+.shopThumb img { position: absolute; inset: 0; }
+
 .webBrand {
   font-size: 13px;
   font-weight: 700;

@@ -186,6 +186,19 @@ export function garmentRegion(filter: CategoryFilter): string {
   return filter.mainCategory || filter.garment ? 'UPPER' : 'AUTO';
 }
 
+/** 패션 플랫폼 검색에 보낼 값. 사진은 보내지 않습니다. 사진에서 읽은 특징이 없으면 null입니다. */
+export function shopQuery(result: Pick<ImageSearchResult, 'detectedDetails' | 'detectedCategory'>,
+  filter: CategoryFilter, gender?: string): URLSearchParams | null {
+  const details = result.detectedDetails ?? [];
+  if (!details.length) return null;
+  const query = new URLSearchParams();
+  for (const detail of new Set(filter.garment ? [filter.label.replace('코트', ''), ...details] : details)) query.append('details', detail);
+  const category = result.detectedCategory ?? filter.subCategory;
+  if (category) query.set('category', category);
+  if (gender) query.set('gender', gender);
+  return query;
+}
+
 /** 구버전 서버의 광고·이미지 단독 응답에는 검증된 판매가가 없습니다. */
 export function purchasable(item: WebImageSearchResult['items'][number]): boolean {
   return Number.isInteger(item.priceKrw) && (item.priceKrw ?? 0) > 0

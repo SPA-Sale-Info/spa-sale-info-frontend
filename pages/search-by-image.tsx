@@ -22,17 +22,17 @@ import TopBar from '../components/TopBar';
 import NotificationBell from '../components/NotificationBell';
 import NotificationToast from '../components/NotificationToast';
 import useFavorites from '../hooks/useFavorites';
-import type { NormalizedProduct, WebImageSearchResult } from '../types';
+import type { NormalizedProduct, ShopSearchResult, WebImageSearchResult } from '../types';
 import { ApiRequestError } from '../utils/api';
 import {
   CATEGORY_FILTERS, GENDER_FILTERS, MAX_IMAGE_EDGE,
   describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
-  purchasableColor, catalogPhotoPath, catalogTarget, samePhoto, matchingPart, purchasable, fitWithin, photoHandoff, safeHttpUrl, validateImageFile,
+  purchasableColor, catalogPhotoPath, catalogTarget, samePhoto, matchingPart, purchasable, fitWithin, photoHandoff, safeHttpUrl, shopQuery, validateImageFile,
 } from '../utils/imageSearch';
 import type { SearchView, WebView } from '../utils/imageSearch';
 import { normalizeProduct } from '../utils/productNormalization';
 import { splitGarments, type GarmentPart } from '../utils/garmentParts';
-import { garmentMask, searchByImage, searchWebByImage } from '../utils/userApi';
+import { garmentMask, searchByImage, searchShops, searchWebByImage } from '../utils/userApi';
 
 /** 서버가 받는 최대 크기(5MB)보다 여유 있게 작은 값. 줄이지 못한 원본을 그대로 보낼 때의 상한입니다. */
 const MAX_SEND_BYTES = 4 * 1024 * 1024;
@@ -108,6 +108,8 @@ export default function SearchByImagePage() {
   // 웹에서 찾은 SPA 브랜드 상품. 자동 분리 영역이 변경될 때 갱신합니다.
   const [webView, setWebView] = useState<WebView | null>(null);
   const [webItems, setWebItems] = useState<WebImageSearchResult['items']>([]);
+  // 패션 플랫폼(무신사, 지그재그, 에이블리 등) 상품. 찾는 중이면 null입니다.
+  const [shopItems, setShopItems] = useState<ShopSearchResult['items'] | null>([]);
   const [comparison, setComparison] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (comparison) dialog.current?.showModal(); }, [comparison]);
@@ -125,6 +127,7 @@ export default function SearchByImagePage() {
     const requestId = ++requestIdRef.current;
     setPhase('searching');
     setView(null);
+    setShopItems([]);
     try {
       const result = await searchByImage(part.image, {
         garment: CATEGORY_FILTERS[category].garment,
@@ -148,6 +151,13 @@ export default function SearchByImagePage() {
       // 사진에서 읽은 옷 종류가 있으면 "상의"보다 정확한 이름으로 알려 줍니다.
       setKind(result.detectedDetails?.find(detail => ['가디건', '트렌치', '패딩'].includes(detail)) ?? '');
       setView(describeSearchOutcome(result));
+      const query = shopQuery(result, CATEGORY_FILTERS[category], filter);
+      if (query) {
+        setShopItems(null);
+        // 이 기능이 없거나 실패해도 위의 검색 결과는 그대로 보여 줍니다.
+        void searchShops(query).then(shops => shops.items.filter(shop => safeHttpUrl(shop.pageUrl))).catch(() => [])
+          .then(items => { if (requestId === requestIdRef.current) setShopItems(items); });
+      }
     } catch (error) {
       if (requestId !== requestIdRef.current) {
         return;
@@ -228,6 +238,7 @@ export default function SearchByImagePage() {
     setWebView(null);
     setPhase('preparing');
     setView(null);
+    setShopItems([]);
     setProducts([]);
 
     const preferred = selected ? 0 : categoryIndex;
@@ -561,6 +572,39 @@ export default function SearchByImagePage() {
               </div>
             )}
           </section>
+          {phase === 'done' && !!shopItems?.length && (
+            <section className={styles.webSection} aria-labelledby="shop-results">
+              <h2 id="shop-results" className={styles.resultsTitle}>패션 플랫폼에서 찾은 비슷한 옷</h2>
+              <p className={styles.webNote}>가격과 재고는 쇼핑몰에서 확인해 주세요.</p>
+              <ul className={styles.webList}>
+                {shopItems.map((item) => {
+                  const thumbnail = safeHttpUrl(item.imageUrl);
+                  return (
+                    <li key={item.pageUrl}>
+                      <a href={item.pageUrl} target="_blank" rel="noopener noreferrer" className={styles.webCard}>
+                        <span className={`${styles.webThumb} ${styles.shopThumb}`}>
+                          {/* 사진이 없거나 열리지 않으면 쇼핑몰 이름이 보입니다. */}
+                          <span aria-hidden="true">{item.storeName}</span>
+                          {thumbnail && (
+                            // eslint-disable-next-line @next/next/no-img-element -- 임의의 외부 호스트라 next/image를 쓸 수 없음
+                            <img
+                              src={thumbnail}
+                              alt=""
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                              onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                            />
+                          )}
+                        </span>
+                        <span className={styles.webBrand}>{item.storeName}</span>
+                        <span className={styles.webTitle}>{item.title}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           {/* 공식몰이 재고와 판매가를 제공하는 상품에만 연결합니다. */}
           {showGoogle && (
             <section id="google-results" className={styles.webSection} aria-live="polite" aria-busy={webSearching}>
@@ -608,7 +652,7 @@ export default function SearchByImagePage() {
               )}
             </section>
           )}
-          {!webSearching && webView?.kind === 'note' && <p className={`${styles.webNote} ${styles.webEmpty}`} role="status">{webView.message}</p>}
+          {phase === 'done' && !webSearching && shopItems?.length === 0 && webView?.kind === 'note' && <p className={`${styles.webNote} ${styles.webEmpty}`} role="status">{webView.message}</p>}
           <dialog className={styles.comparison} ref={dialog} onClose={() => setComparison('')} aria-label="사진 비교">
             {comparison && (
               <>

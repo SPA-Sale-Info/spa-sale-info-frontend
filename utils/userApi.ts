@@ -17,6 +17,7 @@ import type {
   PagedResponse,
   PriceForecast,
   PriceInsight,
+  ShopSearchResult,
   SimilarProducts,
   WatchlistItem,
 } from '../types';
@@ -186,6 +187,11 @@ export async function searchWebByImage(image: Blob): Promise<WebImageSearchResul
   const form = new FormData();
   form.append('image', image, 'photo.jpg');
   return postForm<WebImageSearchResult>('/api/v1/products/search/by-image/web', form);
+}
+
+/** 사진에서 읽은 특징으로 패션 플랫폼(무신사, 지그재그, 에이블리 등)의 상품을 받습니다. 사진은 보내지 않습니다. */
+export async function searchShops(query: URLSearchParams): Promise<ShopSearchResult> {
+  return fetchAPI<ShopSearchResult>(`/api/v1/products/search/by-image/shops?${query}`);
 }
 
 /** multipart 요청을 보내고 표준 응답({ success, data, message })을 풉니다. */
