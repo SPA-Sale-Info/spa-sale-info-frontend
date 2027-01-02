@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  catalogPhotoPath, validateImageFile, fitWithin, describeSearchOutcome, describeSearchFailure, CATEGORY_FILTERS, MAX_UPLOAD_BYTES,
+  catalogPhotoPath, validateImageFile, fitWithin, describeSearchOutcome, describeSearchFailure, CATEGORY_FILTERS, MAX_UPLOAD_BYTES, shopQuery,
 } from '../utils/imageSearch.ts';
 
 test('이미지 파일만, 15MB 이하만 받는다', () => {
@@ -162,4 +162,20 @@ test('다른 옵션이 남아 있어도 품절·미확인 색상의 구매 카�
   }
   assert.equal(purchasableColor({ ...item, product: { productCode: 'UNIQLO-E111111-000' } }), false);
   assert.ok(catalogPhotoPath('https://image.uniqlo.com/UQ/ST3/kr/imagesgoods/123456/sub/krgoods_123456_sub3_3x4.jpg'));
+});
+
+test('패션 플랫폼 검색에는 사진에서 읽은 특징과 고른 필터만 보낸다', () => {
+  const all = CATEGORY_FILTERS[0];
+  const cardigan = CATEGORY_FILTERS.find(filter => filter.garment === 'CARDIGAN');
+  assert.equal(String(shopQuery({ detectedDetails: ['가디건', '케이블', '그레이'], detectedCategory: 'KNIT' }, all, 'WOMEN')),
+    String(new URLSearchParams([['details', '가디건'], ['details', '케이블'], ['details', '그레이'], ['category', 'KNIT'], ['gender', 'WOMEN']])));
+  // 사용자가 고른 종류가 사진에서 읽은 종류보다 먼저입니다.
+  assert.deepEqual(shopQuery({ detectedDetails: ['스웨터', '그레이'] }, cardigan).getAll('details'), ['가디건', '스웨터', '그레이']);
+  assert.equal(shopQuery({ detectedDetails: ['그레이'] }, cardigan).get('category'), 'KNIT');
+  // 서버는 '트렌치코트'가 아니라 '트렌치'로 압니다.
+  const trench = CATEGORY_FILTERS.find(filter => filter.garment === 'TRENCH');
+  assert.deepEqual(shopQuery({ detectedDetails: ['트렌치', '베이지'] }, trench).getAll('details'), ['트렌치', '베이지']);
+  // 읽은 특징이 없으면 아무 옷이나 나오므로 찾지 않습니다.
+  assert.equal(shopQuery({ detectedDetails: [] }, cardigan), null);
+  assert.equal(shopQuery({}, all), null);
 });

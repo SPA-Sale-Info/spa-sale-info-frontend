@@ -672,3 +672,12 @@ export interface WebImageSearchResult {
   items: { brandType: string; brandName: string; title: string; pageUrl: string; imageUrl: string | null; priceKrw?: number }[];
   unavailableReason: 'DISABLED' | 'QUOTA_EXCEEDED' | 'SEARCH_ERROR' | 'NO_MATCH' | null;
 }
+
+/**
+ * 사진에서 읽은 특징으로 패션 플랫폼에서 찾은 상품 (GET /api/v1/products/search/by-image/shops).
+ * 가격과 재고는 확인하지 않은 값이라 받지 않습니다.
+ */
+export interface ShopSearchResult {
+  items: { store: string; storeName: string; title: string; pageUrl: string; imageUrl: string | null }[];
+  unavailableReason: 'DISABLED' | 'QUOTA_EXCEEDED' | 'SEARCH_ERROR' | 'NO_MATCH' | null;
+}
