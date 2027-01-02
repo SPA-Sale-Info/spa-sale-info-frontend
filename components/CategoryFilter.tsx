@@ -1,7 +1,7 @@
 /**
  * CategoryFilter.tsx - 옷 종류 선택
  *
- * 선택 상태는 부모(index.tsx)가 관리합니다. 모양은 성별 필터와 같아 스타일을 함께 씁니다.
+ * 선택 상태는 부모(sale.tsx)가 관리합니다. 모양은 성별 필터와 같아 스타일을 함께 씁니다.
  */
 import styles from '../styles/FacetFilter.module.css';
 import type { Category } from '../types';

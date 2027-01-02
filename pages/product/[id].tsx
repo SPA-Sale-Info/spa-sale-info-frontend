@@ -363,7 +363,7 @@ export default function ProductDetail({ product }: { product: ProductDetail }) {
             </div>
 
             <p className={styles.moreLink}>
-              <Link href={`/?brand=${product.brand}`} prefetch={false}>{brandName} 세일 상품 더 보기</Link>
+              <Link href={`/sale?brand=${product.brand}`} prefetch={false}>{brandName} 세일 상품 더 보기</Link>
             </p>
 
             {/* 조회수 & 좋아요 */}

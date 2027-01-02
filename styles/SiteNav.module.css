@@ -1,0 +1,25 @@
+/* SiteNav.module.css - 넓은 화면의 상단 메뉴 */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-text-light);
+}
+
+.nav a:hover { background: var(--color-bg-secondary); }
+.nav a[aria-current='page'] { color: var(--color-text); font-weight: 700; }
+
+@media (max-width: 768px) {
+  .nav { display: none; }
+}

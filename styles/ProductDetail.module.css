@@ -1,16 +1,15 @@
 /*
  * ProductDetail.module.css - 상품 상세
  *
- * 왼쪽 사진, 오른쪽 정보. 정보는 상자에 담지 않고 가는 선과 간격으로만 나눕니다.
- * 가격 숫자는 목록 카드와 같은 가격표 서체이고, 빨강은 할인율에만 씁니다.
+ * 왼쪽 사진, 오른쪽 정보. 정보 묶음은 선으로 나누고, 휴대폰에서는 굵은 회색 띠로 나눕니다.
  * 모바일에서는 구매 버튼이 하단 탭바 위에 고정됩니다.
  */
 
 .container {
-  max-width: 1200px;
+  max-width: var(--site-width);
   min-height: 100vh;
   margin: 0 auto;
-  padding: 0 var(--space-6) var(--space-16);
+  padding: 0 var(--page-gutter) var(--space-16);
   background: var(--color-bg);
 }
 
@@ -35,8 +34,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
-  /* 비율이 다른 사진의 양옆 빈 곳이 띠처럼 보이지 않게 바탕색을 씁니다. */
-  background: var(--color-bg);
+  background: var(--color-bg-secondary);
   border-radius: var(--radius-card);
   overflow: hidden;
 }
@@ -44,9 +42,11 @@
 /* 세로로 긴 사진도 잘리지 않게 전체를 보여 줍니다. */
 .productImage {
   object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: brightness(1.06);
 }
 
-:global([data-theme='dark']) .productImage { filter: brightness(0.9); }
+:global([data-theme='dark']) .productImage { mix-blend-mode: normal; filter: brightness(0.9); }
 
 .checkedAt {
   margin: 6px 0 0;
@@ -59,8 +59,7 @@
 .moreLink a {
   display: inline-block;
   padding: 10px 0;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--color-primary-text);
 }
 
 /* ── 정보 섹션 ── */
@@ -101,8 +100,8 @@
 
 /* 상품명 — 20–24px 굵게 */
 .productName {
-  font-size: clamp(20px, 2.4vw, 24px);
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.35;
   color: var(--color-text);
@@ -127,7 +126,7 @@
   color: var(--color-text-lighter);
 }
 
-.originalPrice b { font-size: 19px; font-weight: 600; }
+.originalPrice b { font-weight: inherit; }
 
 .priceRow {
   display: flex;
@@ -141,13 +140,10 @@
 
 .priceRow b,
 .discountRate {
-  font-size: clamp(34px, 3.4vw, 42px);
+  font-size: 28px;
   font-weight: 700;
 }
 
-.originalPrice b,
-.priceRow b,
-.discountRate { font-family: var(--font-number); }
 
 .discountRate { color: var(--color-discount); }
 
@@ -166,7 +162,7 @@
   display: flex;
 }
 
-/* 꽉 찬 검정 주요 버튼 (다크 모드에서는 흰 버튼) */
+/* 이 화면에서 누를 것은 이 파란 버튼 하나입니다. */
 .purchaseButton {
   flex: 1;
   display: flex;
@@ -177,14 +173,14 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 17px;
-  border-radius: var(--radius-md);
+  border-radius: 16px;
 }
 
 .purchaseButton:hover {
   color: var(--color-on-primary);
-  opacity: 0.9;
+  background: var(--color-primary-dark);
 }
 
 /* ── 상품 정보·설명·구매 안내·통계: 가는 선으로 나눕니다 ── */
@@ -307,7 +303,7 @@
   margin-bottom: var(--space-6);
 }
 
-/* 홈으로 돌아가기 — 검정 주요 버튼 */
+/* 홈으로 돌아가기 */
 .backButton {
   display: inline-flex;
   align-items: center;
@@ -323,7 +319,7 @@
 
 .backButton:hover {
   color: var(--color-on-primary);
-  opacity: 0.9;
+  background: var(--color-primary-dark);
 }
 
 /* ── 반응형 ── */
@@ -377,5 +373,10 @@
     background: var(--color-bg);
   }
 
-  .actions { border-top: 1px solid var(--color-border); }
+
+  .card {
+    margin: 0 calc(var(--space-4) * -1);
+    padding: var(--space-6) var(--space-4) var(--space-4);
+    border-top: 10px solid var(--color-page);
+  }
 }

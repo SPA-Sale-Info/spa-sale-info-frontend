@@ -496,7 +496,7 @@
   margin: auto;
   background: var(--color-bg);
   color: var(--color-text);
-  box-shadow: var(--shadow-2xl);
+  box-shadow: var(--shadow-toast);
 }
 .comparison::backdrop { background: rgb(0 0 0 / 45%); }
 .comparison > div {

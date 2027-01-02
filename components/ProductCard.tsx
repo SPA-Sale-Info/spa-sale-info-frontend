@@ -5,18 +5,9 @@
  * 📌 이 파일이 하는 일
  * ═══════════════════════════════════════════════════════════════
  * 상품 목록 화면에서 각 상품을 "카드" 형태로 보여주는 UI 컴포넌트입니다.
- * 상품 이미지, 브랜드명, 상품명, 원가(취소선), 할인가, 할인율, 품절 여부,
- * 업데이트 시각, 찜 버튼, 외부 브랜드 사이트 이동 버튼을 포함합니다.
+ * 상품 사진, 브랜드명, 상품명, 할인율과 할인가, 정가(취소선), 품절 여부, 찜 버튼만 보여 줍니다.
+ * 가격을 확인한 시각과 공식몰 링크는 상세 화면에 있습니다. 카드에는 고르는 데 필요한 것만 둡니다.
  * 카드를 클릭하면 해당 상품의 상세 페이지(/product/[id])로 이동합니다.
- *
- * ═══════════════════════════════════════════════════════════════
- * 왜 이렇게 많은 정보를 보여주나요? (이커머스 UX 관점)
- * ═══════════════════════════════════════════════════════════════
- * "여러 브랜드 세일을 한 곳에서 비교"하는 서비스이므로,
- * 사용자가 카드만 보고 "이건 어느 브랜드 / 원래 얼마였고 / 지금 얼마인지 /
- * 품절은 아닌지"를 판단할 수 있어야 클릭으로 이어집니다.
- * 데이터(brandName, originalPrice, inStock, updatedAt)는 이미 정규화 단계
- * (utils/productNormalization.ts)에서 채워지므로, 여기서는 "표시"만 합니다.
  *
  * ═══════════════════════════════════════════════════════════════
  * 접근성/SEO 개선 포인트 (이번 리팩터링)
@@ -24,13 +15,11 @@
  * - 상품명을 next/link <Link>로 감싸 실제 href(<a>)를 갖게 했습니다.
  *   → 검색엔진이 링크를 인식하고, 사용자는 "새 탭으로 열기"가 가능합니다.
  * - 카드 전체 클릭(onClick)도 유지해 큰 터치 영역을 제공합니다(모바일 편의).
- * - 찜 버튼/외부링크 버튼은 stopPropagation으로 카드 클릭과 분리합니다.
  */
 
 import Link from 'next/link';
-import { catalogPhotoPath } from '../utils/imageSearch';
 import { useSyncExternalStore } from 'react';
-import Image from 'next/image';
+import ProductPhoto from './ProductPhoto';
 
 import styles from '../styles/ProductCard.module.css';
 import FavoriteButton from './FavoriteButton';
@@ -41,7 +30,7 @@ import type { Product, Brand, Gender } from '../types';
 /**
  * ProductCardProps - 이 컴포넌트가 부모로부터 받는 props의 구조
  *
- * 부모(index.tsx)는 정규화된 상품 객체를 `{...product}`로 펼쳐 전달하므로,
+ * 부모(sale.tsx)는 정규화된 상품 객체를 `{...product}`로 펼쳐 전달하므로,
  * 여기 선언한 필드들은 그 스프레드로 자동 채워집니다.
  */
 interface ProductCardProps {
@@ -55,8 +44,6 @@ interface ProductCardProps {
   brandName?: string;            // 표시용 브랜드명 (선택 — 없으면 코드로 변환)
   gender?: Gender;               // 성별 (선택 — 카드 상단 배지)
   inStock?: boolean;             // 재고 여부 (false면 품절 처리)
-  productUrl?: string;           // 외부 브랜드 사이트 상품 링크 (CTA 버튼)
-  updatedAt?: string;            // 데이터 갱신 시각 (신선도 표시)
   isFavorite?: boolean;          // 현재 찜 상태 (선택, 기본값: false)
   onFavoriteToggle?: (product: Product) => void; // 찜 토글 콜백 (선택)
   isComparing?: boolean;         // 비교함에 담겨 있는지 (선택)
@@ -65,7 +52,7 @@ interface ProductCardProps {
   eager?: boolean;               // 첫 화면에 보이는 사진이면 true (나머지는 스크롤할 때 받음)
 }
 
-/** 숫자만 가격표 서체(<b>)로, "원"은 본문 서체로 씁니다. */
+/** 숫자(<b>)와 "원"을 나눠 두어, 화면마다 숫자만 더 크게 쓸 수 있습니다. */
 export function Price({ value }: { value: number | null | undefined }) {
   if (typeof value !== 'number' || Number.isNaN(value)) return <>가격 정보 없음</>;
   return <><b>{value.toLocaleString('ko-KR')}</b>원</>;
@@ -133,7 +120,7 @@ function formatRelativeTime(iso?: string): string | null {
 }
 
 /**
- * useCheckedAgo - "3시간 전 확인" 문구. 상품 카드와 상세 화면이 함께 씁니다.
+ * useCheckedAgo - "3시간 전 확인" 문구. 상품 상세에서 씁니다.
  * 캐시된 HTML의 생성 시각과 방문 시각이 달라 상대 시간은 hydration 후에만 표시합니다.
  */
 export function useCheckedAgo(updatedAt?: string): string | null {
@@ -154,8 +141,6 @@ function ProductCard({
   brandName,
   gender,
   inStock,
-  productUrl,
-  updatedAt,
   isFavorite = false,
   onFavoriteToggle,
   isComparing = false,
@@ -190,11 +175,6 @@ function ProductCard({
   // 표시용 브랜드명: 정규화된 brandName 우선, 없으면 코드 변환
   const displayBrand = brandName || getBrandDisplayName(brand);
 
-  const updatedLabel = useCheckedAgo(updatedAt);
-
-  // 외부 사이트로 이동 가능한지(유효한 productUrl인지)
-  const hasExternalLink = Boolean(productUrl) && productUrl !== '#';
-
   // 상세 페이지 경로 (Link href와 카드 클릭 모두에서 사용)
   const detailHref = product?.id ? `/product/${product.id}` : '';
 
@@ -226,27 +206,13 @@ function ProductCard({
     >
       {/* 이미지 영역 */}
       <div className={styles.imageContainer}>
-        <Image
-          loading={eager ? 'eager' : 'lazy'}
-          fetchPriority={eager ? 'high' : 'auto'}
+        <ProductPhoto
           src={imageUrl}
-          referrerPolicy="no-referrer"
-          onError={({ currentTarget }) => {
-            // CDN 직접 로드 실패 시 허용된 공개 사진만 한 번 더 요청하고, 그것도 안 되면 대체 그림을 보여 줍니다.
-            const current = currentTarget.getAttribute('src');
-            const placeholder = '/placeholder-product.jpg';
-            if (current === placeholder) return;
-            const proxied = catalogPhotoPath(imageUrl);
-            // srcset이 남아 있으면 브라우저가 src를 쓰지 않으므로 함께 비웁니다.
-            currentTarget.srcset = '';
-            currentTarget.src = proxied && current !== proxied ? proxied : placeholder;
-          }}
           alt={`${displayBrand} - ${name}`}
-          fill
           className={styles.image}
           sizes="(max-width: 768px) 50vw, 280px"
+          eager={eager}
         />
-
 
         {/* 품절 오버레이 — inStock === false일 때 이미지를 흐리게 + "품절" 표시 */}
         {isSoldOut && (
@@ -314,38 +280,19 @@ function ProductCard({
           )}
         </h3>
 
-        {/* 가격: 정가(취소선) 아래에 할인율과 할인가를 크게. 숫자만 가격표 서체를 씁니다. */}
-        {showOriginalPrice && !isSaleEnded && (
-          <s className={styles.originalPrice}><Price value={originalPrice} /></s>
-        )}
-        {/* 정가 자리를 비워 두면 할인 상품이 맞는지 알 수 없어, 정가를 모르거나 세일이 끝났다는 것을 적습니다. */}
-        {isSaleEnded ? <span className={styles.priceNote}>할인 종료, 마지막 할인가</span>
-          : !originalPrice && <span className={styles.priceNote}>{product.onSale ? '공식몰 할인가' : '정가 정보 없음'}</span>}
+        {/* 가격: 할인율과 할인가를 한 줄에 크게, 정가는 그 아래 작게 둡니다. */}
         <div className={styles.priceContainer}>
           {calculatedDiscountRate > 0 && !isSaleEnded && (
             <span className={styles.discountRate}>{calculatedDiscountRate}%</span>
           )}
           <span className={styles.salePrice}><Price value={effectiveSalePrice} /></span>
         </div>
-
-        {/* 하단 행: 업데이트 시각 + 외부 사이트 이동 CTA */}
-        <div className={styles.cardFooter}>
-          {updatedLabel && (
-            <span className={styles.updatedAt}>{updatedLabel}</span>
-          )}
-
-          {hasExternalLink && (
-            <a
-              href={productUrl}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              className={styles.externalCta}
-              aria-label={`공식몰 보기, ${name} (새 창)`}
-            >
-              공식몰 보기
-            </a>
-          )}
-        </div>
+        {showOriginalPrice && !isSaleEnded && (
+          <s className={styles.originalPrice}><Price value={originalPrice} /></s>
+        )}
+        {/* 정가 자리를 비워 두면 할인 상품이 맞는지 알 수 없어, 정가를 모르거나 세일이 끝났다는 것을 적습니다. */}
+        {isSaleEnded ? <span className={styles.priceNote}>할인 종료, 마지막 할인가</span>
+          : !originalPrice && <span className={styles.priceNote}>{product.onSale ? '공식몰 할인가' : '정가 정보 없음'}</span>}
       </div>
     </article>
   );

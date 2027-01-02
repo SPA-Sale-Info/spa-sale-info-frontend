@@ -1,60 +1,24 @@
-/*
- * SortDropdown.module.css - 정렬 선택. 옆의 조건 버튼(.toolbarButton)과 같은 모양입니다.
- * 네이티브 <select>라 모바일에서는 OS 기본 선택 창이 열립니다.
- */
-.container {
-  /* 숨긴 라벨(absolute)이 가로 스크롤 영역 밖으로 나가 화면을 넓히지 않게 합니다. */
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
+/* SortDropdown.module.css - 정렬. 네이티브 <select>라 휴대폰에서는 기본 선택 창이 열립니다. */
+.container { position: relative; display: inline-flex; flex: none; }
 
-/* "정렬" 라벨은 화면에서 숨기고 스크린리더에만 남깁니다(칩 안의 선택값이 곧 라벨). */
-.label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.selectWrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
+/* 글자는 숨기고 스크린리더에만 남깁니다. */
+.label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.selectWrap { position: relative; display: inline-flex; align-items: center; }
 
 .select {
-  /* 네이티브 외형 제거 후 직접 스타일링 */
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
   height: 40px;
-  padding: 0 30px 0 12px;
-  font-size: 14px;
+  padding: 0 18px 0 0;
+  font: inherit;
+  font-size: 15px;
   font-weight: 600;
-  font-family: var(--font-body);
-  color: var(--color-text);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-chip);
+  text-align: right;
+  color: var(--color-text-light);
+  background: transparent;
+  border: 0;
+  appearance: none;
   cursor: pointer;
 }
 
-.select:hover {
-  border-color: var(--color-text);
-}
-
-.select:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-/* 커스텀 드롭다운 화살표 — 클릭은 select가 받도록 pointer-events 차단 */
-.arrow {
-  position: absolute;
-  right: 11px;
-  pointer-events: none;
-}
+.select:hover { color: var(--color-text); }
+.select option { color: var(--color-text); background: var(--color-surface); }
+.arrow { position: absolute; right: 0; color: var(--color-text-lighter); pointer-events: none; }

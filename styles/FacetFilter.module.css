@@ -1,54 +1,31 @@
-/* FacetFilter.module.css - 성별·종류 선택 (GenderFilter, CategoryFilter 공용) */
-.group {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
+/* FacetFilter.module.css - 성별·종류·할인율·가격 칩 (GenderFilter, CategoryFilter, DetailedFilters 공용) */
+.group { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.group + .group { margin-top: var(--space-8); }
 
 .title {
-  margin: 0 0 var(--space-2);
+  width: 100%;
+  margin: 0 0 4px;
   font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  line-height: 1.4;
 }
 
 .button {
-  min-height: 34px;
-  padding: 5px 0;
-  font-size: 15px;
+  height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--color-text-light);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-chip);
   white-space: nowrap;
 }
 
-.button:hover {
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
+.button:hover { background: var(--color-bg-tertiary); }
 
-.button[aria-pressed='true'] {
-  color: var(--color-text);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-}
+.button[aria-pressed='true'] { color: var(--color-primary-text); background: var(--color-primary-weak); }
 
+/* 시트 안에서는 손가락으로 누르기 쉽게 키웁니다. */
 @media (max-width: 960px) {
-  .group {
-    flex: none;
-    flex-direction: row;
-    gap: var(--space-4);
-  }
-
-  .title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .button { min-height: 44px; }
-  .button:focus-visible { outline-offset: -2px; }
+  .title { margin-bottom: var(--space-2); font-size: 20px; }
+  .button { height: 44px; padding: 0 18px; font-size: 16px; }
 }

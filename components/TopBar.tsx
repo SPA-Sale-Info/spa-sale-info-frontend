@@ -18,6 +18,7 @@ import { useRouter } from 'next/router';
 import type { ReactNode } from 'react';
 import styles from '../styles/TopBar.module.css';
 import { navigation } from '../utils/navigation';
+import SiteNav from './SiteNav';
 
 interface TopBarProps {
   title?: string;
@@ -46,7 +47,7 @@ export default function TopBar({ title, backHref, backLabel = '뒤로 가기', c
       </Link>
       <Link href="/" className={styles.logo} aria-label="DUPE 홈">DUPE</Link>
       {title && <h1 className={styles.title}>{title}</h1>}
-      <div className={styles.actions}>{children}</div>
+      <div className={styles.actions}><SiteNav />{children}</div>
     </header>
   );
 }

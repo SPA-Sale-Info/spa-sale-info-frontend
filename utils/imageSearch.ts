@@ -254,3 +254,6 @@ export function purchasableColor(item: ImageSearchResult['items'][number]): bool
     && !!offer.pageUrl?.startsWith('https://www.uniqlo.com/kr/ko/products/' + code.slice(7) + '/')
     && /\/\d{2}\?colorDisplayCode=\d{2}$/.test(offer.pageUrl);
 }
+
+/** 첫 화면에서 고른 사진을 사진 검색 화면에 넘기는 자리. 이 탭의 메모리에만 있고 저장하지 않습니다. */
+export const photoHandoff: { current: File | null } = { current: null };

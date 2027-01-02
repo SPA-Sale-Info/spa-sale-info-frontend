@@ -8,7 +8,7 @@ import useFavorites from '../hooks/useFavorites'
 import SEO from './SEO'
 import ProductCard from './ProductCard'
 import TopBar from './TopBar'
-import styles from '../styles/Home.module.css'
+import styles from '../styles/Sale.module.css'
 
 // 페이지마다 독립 URL을 제공해 스크롤 없이도 다음 상품으로 이동할 수 있습니다.
 export const collectionProps: GetServerSideProps = async ({ resolvedUrl, query, res }) => {
@@ -39,9 +39,9 @@ export default function SaleCollection({ path, label, page, products, total, mor
   const { isFavorite, toggleFavorite } = useFavorites()
   const href = (n: number) => n === 1 ? path : path + '?page=' + n
   const canonical = 'https://spa-sale-info.com' + href(page)
-  // 이 화면에는 조건이 없으므로, 같은 상품을 성별·종류·가격으로 추릴 수 있는 홈 목록으로 이어 줍니다.
+  // 이 화면에는 조건이 없으므로, 같은 상품을 성별·종류·가격으로 추릴 수 있는 세일 목록으로 이어 줍니다.
   const [, kind, code] = path.split('/')
-  const filterHref = `/?${kind === 'brands' ? 'brand' : 'category'}=${code.toUpperCase()}`
+  const filterHref = `/sale?${kind === 'brands' ? 'brand' : 'category'}=${code.toUpperCase()}`
   const title = label + ' 세일 상품' + (page > 1 ? ' ' + page + '페이지' : '')
   return (
     <main className={styles.mainContent}>
@@ -52,13 +52,13 @@ export default function SaleCollection({ path, label, page, products, total, mor
           { '@type': 'ListItem', position: 1, name: 'DUPE', item: 'https://spa-sale-info.com/' },
           { '@type': 'ListItem', position: 2, name: title, item: canonical },
         ] }} />
-      <TopBar backHref="/" backLabel="전체 상품" />
+      <TopBar backHref="/sale" backLabel="전체 상품" />
       <h1 className={styles.introTitle}>{title}</h1>
       {empty ? (
         <div className={styles.emptyState}>
           <h2 className={styles.emptyTitle}>{empty.title}</h2>
           <p className={styles.emptyDescription}>{empty.detail}</p>
-          <Link href="/" className={styles.emptyActionButton}>할인 중인 브랜드 보기</Link>
+          <Link href="/sale" className={styles.emptyActionButton}>할인 중인 브랜드 보기</Link>
         </div>
       ) : (
         <>

@@ -27,7 +27,7 @@ import { ApiRequestError } from '../utils/api';
 import {
   CATEGORY_FILTERS, GENDER_FILTERS, MAX_IMAGE_EDGE,
   describeSearchFailure, describeSearchOutcome, describeWebFailure, describeWebOutcome,
-  purchasableColor, catalogPhotoPath, catalogTarget, samePhoto, matchingPart, purchasable, fitWithin, safeHttpUrl, validateImageFile,
+  purchasableColor, catalogPhotoPath, catalogTarget, samePhoto, matchingPart, purchasable, fitWithin, photoHandoff, safeHttpUrl, validateImageFile,
 } from '../utils/imageSearch';
 import type { SearchView, WebView } from '../utils/imageSearch';
 import { normalizeProduct } from '../utils/productNormalization';
@@ -278,6 +278,13 @@ export default function SearchByImagePage() {
     searchPart(first, match ? preferred : !first.catalog && first.id === 18
       ? CATEGORY_FILTERS.findIndex(filter => filter.label === '아우터') : 0);
   }, [searchPart, categoryIndex, selected]);
+
+  // 첫 화면에서 올린 사진이 있으면 이어받아 바로 찾습니다. 꺼낸 뒤 비워 뒤로 갔다 와도 다시 찾지 않습니다.
+  useEffect(() => {
+    const file = photoHandoff.current;
+    photoHandoff.current = null;
+    void handleFile(file);
+  }, [handleFile]);
 
   // 붙여넣기(Ctrl/⌘+V)로 클립보드의 이미지를 받습니다.
   useEffect(() => {

@@ -2,19 +2,18 @@
  * Footer.module.css - 푸터 컴포넌트 스타일
  */
 
-/* DUPE 푸터: 회색 면 위에 작은 회색 글씨.
+/* DUPE 푸터: 회색 바탕 위에 작은 회색 글씨.
  * 모바일 하단 탭바에 가리지 않는 건 body의 padding-bottom(--tabbar-height)이 맡고,
  * 비교함이나 구매 버튼에 마지막 고지 문구가 가리지 않는 건 아래 --bottom-bar가 맡습니다. */
 .footer {
   width: 100%;
-  background: var(--color-bg-secondary);
-  margin-top: var(--space-16);
+  background: var(--color-page);
   padding: var(--space-10) var(--page-gutter) calc(var(--space-12) + var(--bottom-bar));
 }
 
-/* 본문 폭(1520px)에서 양옆 여백을 뺀 값. 머리글의 로고와 왼쪽 끝이 맞습니다. */
+
 .container {
-  max-width: 1440px;
+  max-width: calc(var(--site-width) - var(--page-gutter) * 2);
   margin: 0 auto;
 }
 
@@ -136,7 +135,6 @@
 /* 반응형 — 600px 이하에서 섹션을 세로 배치 */
 @media (max-width: 600px) {
   .footer {
-    margin-top: var(--space-12);
     /* 맨 아래까지 내렸을 때 "맨 위로" 버튼(높이 48px)이 고지 아래의 빈 곳에 오게 합니다. */
     padding: var(--space-8) var(--page-gutter) calc(var(--space-20) + var(--bottom-bar));
   }

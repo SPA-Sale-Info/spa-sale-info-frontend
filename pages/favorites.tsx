@@ -95,7 +95,7 @@ export default function Favorites() {
             <div className={styles.emptyState}>
               <h2 className={styles.emptyTitle}>아직 찜한 상품이 없어요</h2>
               <p className={styles.emptyDescription}>마음에 드는 상품을 찜해 두면 가격이 내려갈 때 여기서 다시 볼 수 있어요.</p>
-              <Link href="/" className={styles.emptyButton}>
+              <Link href="/sale" className={styles.emptyButton}>
                 세일 상품 보러 가기
               </Link>
             </div>

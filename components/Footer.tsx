@@ -71,7 +71,7 @@ export default function Footer() {
    * 브라우저는 **접속한 해**를 계산합니다. 평소에는 두 값이 같아 문제가 없다가,
    * 해가 바뀌는 순간(재배포 전 1월 1일) 모든 페이지에서 에러가 터지는 지뢰였습니다.
    *
-   * 해결책은 pages/index.tsx의 todayKey와 같은 "2단계 렌더" 패턴입니다.
+   * 해결책은 pages/sale.tsx의 todayKey와 같은 "2단계 렌더" 패턴입니다.
    * - 첫 렌더(서버 HTML + hydration 시점): null → 연도를 아예 그리지 않습니다.
    *   → 서버와 브라우저의 출력이 동일해지므로 불일치가 발생할 수 없습니다.
    * - 마운트 이후 useEffect: 브라우저의 진짜 현재 연도로 채웁니다.
@@ -126,13 +126,13 @@ export default function Footer() {
             <nav className={styles.nav} aria-label="서비스">
               {/**
                * Link 컴포넌트: Next.js 내부 링크 (SPA 방식 네비게이션)
-               * href="/": 루트 경로 → 메인 페이지(pages/index.tsx)로 이동
+               * href="/sale": 세일 목록(pages/sale.tsx)으로 이동
                * href="/favorites": 찜 페이지(pages/favorites.tsx)로 이동
                *
                * 일반 <a href="/">와 달리, Link는 전체 페이지를 다시 불러오지 않고
                * JavaScript로 URL과 컴포넌트만 교체합니다 (더 빠름).
                */}
-              <Link href="/" className={styles.link}>
+              <Link href="/sale" className={styles.link}>
                 세일 상품
               </Link>
               <Link href="/favorites" className={styles.link}>

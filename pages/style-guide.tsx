@@ -182,7 +182,7 @@ export default function StyleGuide() {
         <TopBar title="스타일 가이드" />
         <main>
           <p className={styles.lead}>
-            코디 팁 100가지를 분류별로 모았어요. 입을 옷은 <Link href="/">세일 상품</Link>에서 찾아보세요.
+            코디 팁 100가지를 분류별로 모았어요. 입을 옷은 <Link href="/sale">세일 상품</Link>에서 찾아보세요.
           </p>
 
           {STYLE_GUIDES.map(({ label, tips }) => (

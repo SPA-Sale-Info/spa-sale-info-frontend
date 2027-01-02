@@ -1,12 +1,13 @@
 /**
- * utils/listFilters.ts - 홈 목록의 조건을 주소(URL)와 서로 바꾸는 순수 함수
+ * utils/listFilters.ts - 세일 목록의 조건을 주소(URL)와 서로 바꾸는 함수
  *
- * 홈은 조건을 따로 저장하지 않고 주소 하나만 기준으로 삼습니다.
- * 예: /?brand=ZARA&minDiscount=30 → { brand: 'ZARA', discount: 30, ... }
- * 그래서 공유 링크, 새로고침, 뒤로 가기, 로고를 눌러 처음 화면으로 돌아가기가 모두 같은 규칙으로 동작합니다.
+ * 세일 목록(/sale)은 조건을 따로 저장하지 않고 주소 하나만 기준으로 삼습니다.
+ * 예: /sale?brand=ZARA&minDiscount=30 → { brand: 'ZARA', discount: 30, ... }
+ * 그래서 공유 링크, 새로고침, 뒤로 가기, 세일 탭을 눌러 전체 목록으로 돌아가기가 모두 같은 규칙으로 동작합니다.
  */
 import { BRAND_METADATA, DEFAULT_SORT_VALUE, SORT_OPTIONS, isBrand } from '../types';
 import type { Brand, Category, Gender } from '../types';
+import { parseSearchQuery } from './parseSearchQuery';
 
 export interface ListFilters {
   brand: Brand | 'all';
@@ -69,3 +70,36 @@ export function activeConditions(filters: ListFilters): { key: string; label: st
   if (filters.keyword) list.push({ key: 'keyword', label: `“${filters.keyword}”`, reset: { keyword: '' } });
   return list;
 }
+
+/**
+ * 검색창의 글자를 조건과 안내 문구로 바꿉니다. 첫 화면과 세일 목록이 함께 씁니다.
+ * 예) "5만원 이하 30% 유니클로 니트" → 5만원 이하, 30% 이상, UNIQLO, 상의, 검색어 "니트"
+ */
+export function readSearch(input: string, collected: Brand[]): { found: Partial<ListFilters>; notice: string | null } {
+  const { keyword, brand, gender, category, maxPrice, minDiscount, ignoredMinPrice } = parseSearchQuery(input.trim());
+  const named = brand && brand !== 'all' ? brand : null;
+  const isCollected = named !== null && collected.includes(named);
+  return {
+    found: {
+      keyword,
+      ...(isCollected && { brand: named }),
+      ...(gender && { gender }),
+      ...(category && { category }),
+      ...(maxPrice && { price: maxPrice }),
+      ...(minDiscount && { discount: minDiscount }),
+    },
+    notice: named && !isCollected ? `${BRAND_METADATA[named].name} 상품은 아직 모으지 않아요. 수집을 준비하고 있어요.`
+      : ignoredMinPrice ? '가격은 “5만원 이하”처럼 최대 금액으로만 찾을 수 있어요. 최소 금액은 빼고 찾았어요.'
+      : null,
+  };
+}
+
+/**
+ * 첫 화면에서 검색하고 세일 목록으로 넘어갈 때 건네는 상자
+ *
+ * 주소에는 해석한 조건만 담깁니다. 적은 글자 그대로와 안내 문구는 여기에 담아 목록이 꺼내 봅니다.
+ * key는 조건을 글자로 바꾼 값입니다. 목록의 조건과 같을 때만 씁니다.
+ */
+export const searchHandoff: {
+  current: { key: string; input: string; found: Partial<ListFilters>; notice: string | null } | null;
+} = { current: null };
