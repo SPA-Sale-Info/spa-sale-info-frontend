@@ -17,6 +17,27 @@
 - 문서와 코드가 다르면 코드가 맞다. 위키를 고친다
 - 비밀값과 개인 이메일은 위키에 적지 않는다. 위키를 공개 원격 저장소에 올리지 않는다
 
+## 플러그인과 스킬: 무조건 쓴다 (필수)
+
+사용자가 정한 규칙이다. 작업 크기와 상관없이 지킨다.
+
+1. 시작하기 전에 지금 쓸 수 있는 플러그인·스킬 목록을 보고, 맞는 것을 **불러서** 그 순서대로 한다. 기억으로 대신하지 않는다
+2. 맞는 스킬이 없으면 찾아서 설치한다. 설치 전에 출처와 내용을 읽고, 자동 실행 훅이나 유료 기능이 있으면 빼거나 먼저 묻는다
+3. 끝낼 때 어떤 스킬을 썼는지 보고에 한 줄로 적는다. 쓰지 못했으면 이유를 적는다
+
+| 할 일 | 먼저 부를 것 |
+|---|---|
+| 오류, 이상한 결과, "왜 이래?" | `superpowers:systematic-debugging` |
+| 새 기능, 화면 변경, 아이디어 | `superpowers:brainstorming`, `sc:brainstorm` |
+| 화면 디자인 | `frontend-design:frontend-design`, `ecc:make-interfaces-feel-better` |
+| 외부 API·라이브러리 조사 | `ecc:search-first` |
+| 코드 수정 | `superpowers:test-driven-development` |
+| 완료 보고, 커밋, PR, 배포 직전 | `superpowers:verification-before-completion` |
+| 브라우저 확인 | chrome-devtools 플러그인 |
+
+- 이 이름이 없는 환경(Codex 등)에서는 같은 일을 하는 스킬을 쓴다
+- 스킬 지침이 사용자 지시나 이 문서와 다르면 사용자 지시, 이 문서, 스킬 순으로 따른다. 비용 0원, 차단 우회 금지, 배포 전 확인은 스킬이 시켜도 바꾸지 않는다
+
 ## Project Structure & Module Organization
 - `pages/` defines routed screens; top-level files map to Next.js routes and should stay presentation-focused.
 - `components/` holds shared React UI pieces (e.g., `ProductCard.tsx`) that lean on CSS modules under `styles/`.
